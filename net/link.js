@@ -3,7 +3,7 @@
 // or an open MQTT service if that one is down. Only the hello goes that way; the match never does.
 import { MqttDoor } from './mqtt.js';
 
-const APP = 'rcbl1'; // change this when the messages change, so old and new pages never meet
+const APP = 'rcbl2'; // change this when the messages change, so old and new pages never meet
 export const LETTERS = 'BCDFGHJKLMNPQRSTVWXZ'; // no vowels, so a code never spells a word
 export const newCode = () => [...crypto.getRandomValues(new Uint32Array(3))].map((n) => LETTERS[n % LETTERS.length]).join('');
 export const cleanCode = (s) => String(s).toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3);
@@ -11,7 +11,7 @@ const rid = () => [...crypto.getRandomValues(new Uint8Array(12))].map((n) => (n 
 const turn = (at) => ({ urls: `turn:${at}.turn.peerjs.com:3478`, username: 'peerjs', credential: 'peerjsp' });
 const ICE = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }, turn('eu-0'), turn('us-0')] }; // the last two carry the match when a direct line is impossible
 
-// The hello holds network addresses, so it is locked with a key only the two browsers share.
+// Anyone can listen on the open MQTT services, so there the hello is locked with a key only the two browsers share.
 const b64 = (b) => btoa(String.fromCharCode(...new Uint8Array(b))), un64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 class Lock {
   static async make() { const l = new Lock(); l.pair = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveKey']); l.pub = b64(await crypto.subtle.exportKey('raw', l.pair.publicKey)); return l; }
@@ -20,7 +20,8 @@ class Lock {
   async open(s) { const [iv, x] = s.split('.').map(un64); return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, this.key, x))); }
 }
 
-// The PeerJS message service: you pick a name, others can write to that name.
+// The PeerJS message service: you pick a name, others can write to that name. It only passes on PeerJS's own
+// messages (OFFER, ANSWER, CANDIDATE, in PeerJS's shape) and hangs up on anyone who sends something else.
 class PeerDoor {
   constructor(id, on) { this.id = `${APP}-${id}`; this.on = on; this.token = rid(); this.ready = false; this.wait = 1000; this.open(); }
   open() {
@@ -29,36 +30,70 @@ class PeerDoor {
       if (ws !== this.ws) return; let m; try { m = JSON.parse(e.data); } catch { return; }
       if (m.type === 'OPEN') { this.ready = true; this.wait = 1000; clearInterval(this.beat); this.beat = setInterval(() => ws.readyState === 1 && ws.send('{"type":"HEARTBEAT"}'), 5000); this.on.ready(this); }
       else if (m.type === 'ID-TAKEN') this.on.taken();
-      else if (m.payload && m.src?.startsWith(APP + '-')) this.on.say(m.payload, m.src.slice(APP.length + 1), this);
+      else if (m.payload?.connectionId && m.src?.startsWith(APP + '-')) this.on.mail(m.type, m.payload, m.src.slice(APP.length + 1), this);
     };
     ws.onclose = () => { if (ws !== this.ws || this.shut) return; this.ready = false; clearInterval(this.beat); this.again = setTimeout(() => this.open(), this.wait); this.wait = Math.min(8000, this.wait * 2); };
   }
   wake(fresh) { if (fresh || !this.ws || this.ws.readyState > 1) { clearTimeout(this.again); this.wait = 1000; const old = this.ws; this.ready = false; this.open(); if (old !== this.ws) old?.close(); } } // fresh: a phone can leave a dead line looking open
-  send(to, d) { if (this.ws?.readyState === 1) this.ws.send(JSON.stringify({ type: 'CANDIDATE', dst: `${APP}-${to}`, payload: d })); }
+  post(to, id, d) {
+    const about = { type: 'data', connectionId: id }, offer = d.sdp?.type === 'offer';
+    const m = d.sdp ? { type: offer ? 'OFFER' : 'ANSWER', payload: { sdp: { type: d.sdp.type, sdp: d.sdp.sdp }, ...about, ...(offer && { label: id, reliable: true, serialization: 'json' }) } } : { type: 'CANDIDATE', payload: { candidate: d.ice, ...about } };
+    if (this.ws?.readyState === 1) this.ws.send(JSON.stringify({ ...m, dst: `${APP}-${to}` }));
+  }
   close() { this.shut = true; clearInterval(this.beat); clearTimeout(this.again); this.ws?.close(); }
 }
 
 // on: { state(name, extra), message(data) }. States: opening, waiting (host), taken (host), looking, found, trying (guest), full, open, lost.
 export class Link {
-  constructor(on) { this.on = on; this.doors = []; this.fails = 0; }
+  constructor(on) { this.on = on; this.doors = []; this.fails = 0; this.hold = 0; }
   host(code) { this.role = 'host'; this.code = code; this.id = 'room-' + code; this.start(); }
   join(code) { this.role = 'guest'; this.code = code; this.id = 'g-' + rid(); this.start(); this.knock(); this.timer = setInterval(() => this.knock(), 2500); }
   start() {
     this.on.state('opening'); this.began = Date.now(); this.me = rid(); // `me` tells two rooms with one code apart
-    const on = { ready: (d) => { if (this.role === 'guest') this.knock(); else { if (d.shared) d.send(this.id, { k: 'who', me: this.me }); if (!this.up) this.on.state('waiting'); } }, taken: () => { if (this.role === 'host') { this.close(); this.on.state('taken'); } }, say: (m, from, d) => { this.busy = (this.busy || Promise.resolve()).then(() => this.dead || this.hear(m, from, d)).catch((e) => console.warn('hello', e)); } };
+    const next = (f) => { this.busy = (this.busy || Promise.resolve()).then(() => this.dead || f()).catch((e) => console.warn('hello', e)); }; // one at a time
+    const on = { ready: (d) => { if (this.role === 'guest') this.knock(); else { if (d.shared) d.send(this.id, { k: 'who', me: this.me }); if (!this.up) this.on.state('waiting'); } }, taken: () => { if (this.role === 'host') { this.close(); this.on.state('taken'); } }, say: (...a) => next(() => this.hear(...a)), mail: (...a) => next(() => this.mail(...a)) };
     this.doors = [new PeerDoor(this.id, on), ...['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'].map((u) => new MqttDoor(u, APP, this.id, on))];
     this.pulse = setInterval(() => this.check(), 1000);
   }
   get reachable() { return this.doors.some((d) => d.ready); }
   wake(long) { for (const d of this.doors) d.wake(long && !this.up); if (this.role === 'guest') this.knock(); } // back from another app
 
+  // host: may this newcomer have the seat? The same friend can call through two services at once: the first call counts
+  seat(id, from) {
+    const s = this.s, young = s && Date.now() - s.t < 12000; if (!s) return 'free';
+    if (s.from === from) return young ? 'wait' : 'free';
+    return this.up || (s.pc && young) ? 'full' : 'free';
+  }
+
+  // PeerJS: the guest's offer is the hello
+  async mail(type, m, from, door) {
+    const id = m.connectionId;
+    if (type === 'CANDIDATE') { const s = [this.s, this.p, this.extra].find((x) => x?.id === id); if (s?.set) await s.pc.addIceCandidate(m.candidate).catch(() => {}); else s?.ice.push(m.candidate); return; }
+    if (type === 'OFFER' && this.role === 'host') {
+      if (this.s?.id === id) { if (!this.up && this.s.pc?.localDescription) door.post(from, id, { sdp: this.s.pc.localDescription }); return; }
+      const seat = this.seat(id, from); if (seat === 'wait' || this.extra?.id === id) return;
+      const s = { id, from, door, plain: true, t: Date.now(), ice: [] };
+      if (seat === 'full') { this.extra?.pc.close(); this.extra = s; this.line(s).ondatachannel = ({ channel: c }) => { if (c.label !== 'sure') return; const say = () => { c.send('{"t":"full"}'); setTimeout(() => { s.pc.close(); if (this.extra === s) this.extra = null; }, 3000); }; if (c.readyState === 'open') say(); else c.onopen = say; }; }
+      else { if (this.up) this.drop(); this.end(); this.s = s; this.line(s).ondatachannel = (e) => this.channel(e.channel, s); }
+      return this.answer(s, m.sdp);
+    }
+    if (type === 'ANSWER' && this.role === 'guest' && this.p?.id === id && !this.s?.pc) { const s = this.s = this.p; this.p = null; s.t = Date.now(); if (!this.hold) this.on.state('found'); return this.take(s, m.sdp); }
+  }
+  async take(s, sdp) { await s.pc.setRemoteDescription(sdp); s.set = true; for (const c of s.ice.splice(0)) await s.pc.addIceCandidate(c).catch(() => {}); }
+  async answer(s, sdp) { await this.take(s, sdp); await s.pc.setLocalDescription(await s.pc.createAnswer()); await this.tell(s, { sdp: s.pc.localDescription }); }
+  async offer(door) { // the same offer again and again, now with every address found so far, until the host is there
+    if (Date.now() < this.hold) return; let s = this.p;
+    if (!s || Date.now() - s.t > 45000) { s?.pc.close(); s = this.p = { id: 'dc_' + rid(), from: 'room-' + this.code, door, plain: true, t: Date.now(), ice: [] }; await this.lines(s).catch(() => {}); }
+    if (s === this.p && s.pc.localDescription) door.post(s.from, s.id, { sdp: s.pc.localDescription });
+  }
+
   async hear(m, from, door) {
     if (this.role === 'host') {
       if (m.k === 'who') { if (m.me !== this.me) door.send(this.id, { k: 'here', me: this.me, to: m.me }); return; }
       if (m.k === 'here') { if (m.to === this.me && !this.up && Date.now() - this.began < 6000) { this.close(); this.on.state('taken'); } return; }
       if (m.k === 'knock') {
-        const s = this.s; if (s && s.id !== m.s && s.from !== from && (this.up || (s.pc && Date.now() - s.t < 12000))) return door.send(from, { k: 'full', s: m.s });
-        if (s && s.id === m.s) { if (!s.pc) door.send(from, { k: 'come', s: s.id, pub: s.lock.pub }); return; }
+        const s = this.s; if (s && s.id === m.s) { if (!s.pc) door.send(from, { k: 'come', s: s.id, pub: s.lock.pub }); return; }
+        const seat = this.seat(m.s, from); if (seat !== 'free') return seat === 'full' && door.send(from, { k: 'full', s: m.s });
         if (this.up) this.drop(); // they noticed the line was gone before we did
         const lock = await Lock.make(); await lock.meet(m.pub); this.end(); this.s = { id: m.s, from, lock, t: Date.now(), ice: [] }; return door.send(from, { k: 'come', s: m.s, pub: lock.pub });
       }
@@ -66,39 +101,36 @@ export class Link {
     const s = this.s; if (!s || m.s !== s.id) return;
     if (this.role === 'guest') {
       if (m.k === 'full') return this.up || s.pc || this.on.state('full');
-      if (m.k === 'come' && !s.pc) { await s.lock.meet(m.pub); s.door = door; s.from = from; s.t = Date.now(); this.on.state('found'); return this.call(); }
+      if (m.k === 'come' && !s.pc) { this.p?.pc.close(); this.p = null; await s.lock.meet(m.pub); s.door = door; s.from = from; s.t = Date.now(); this.on.state('found'); return this.call(); }
     }
-    if (!m.x || !s.lock.key) return; const d = await s.lock.open(m.x);
+    if (!m.x || !s.lock?.key) return; const d = await s.lock.open(m.x);
     if (d.sdp) {
-      if (this.role === 'host') { if (s.pc) return; s.door = door; this.line(); s.pc.ondatachannel = (e) => this.channel(e.channel); }
-      else if (s.pc.remoteDescription) return;
-      await s.pc.setRemoteDescription(d.sdp); s.set = true; for (const c of s.ice.splice(0)) await s.pc.addIceCandidate(c).catch(() => {});
-      if (this.role === 'host') { await s.pc.setLocalDescription(await s.pc.createAnswer()); await this.whisper(s, { sdp: s.pc.localDescription }); }
+      if (this.role === 'host') { if (s.pc) return; s.door = door; this.line(s).ondatachannel = (e) => this.channel(e.channel, s); return this.answer(s, d.sdp); }
+      if (!s.pc.remoteDescription) await this.take(s, d.sdp);
     } else if (d.ice) { if (s.set) await s.pc.addIceCandidate(d.ice).catch(() => {}); else s.ice.push(d.ice); }
   }
-  async whisper(s, d) { s.door.send(s.from, { k: 'x', s: s.id, x: await s.lock.shut(d) }); }
+  async tell(s, d) { if (s.plain) s.door.post(s.from, s.id, d); else s.door.send(s.from, { k: 'x', s: s.id, x: await s.lock.shut(d) }); }
 
   // guest: ask until somebody answers
   async knock() {
     if (this.role !== 'guest' || this.dead || this.up || this.s?.pc || this.knocking) return;
-    if (!this.s) { this.knocking = true; const lock = await Lock.make(); this.knocking = false; if (this.dead) return; this.s = { id: rid(), lock, t: Date.now(), ice: [] }; }
-    for (const d of this.doors) if (d.ready) d.send('room-' + this.code, { k: 'knock', s: this.s.id, pub: this.s.lock.pub });
+    if (!this.s) { this.knocking = true; const lock = await Lock.make(); this.knocking = false; if (this.dead || this.s) return; this.s = { id: rid(), lock, t: Date.now(), ice: [] }; }
+    for (const d of this.doors) if (d.ready && !d.shared) await this.offer(d); else if (d.ready && this.s && !this.s.pc) d.send('room-' + this.code, { k: 'knock', s: this.s.id, pub: this.s.lock.pub });
     if (this.reachable && !this.asked) { this.asked = true; this.on.state('looking'); }
   }
-  line() {
-    const s = this.s, pc = s.pc = new RTCPeerConnection(ICE);
-    pc.onicecandidate = (e) => { if (e.candidate) this.whisper(s, { ice: e.candidate }).catch(() => {}); };
+  line(s) {
+    const pc = s.pc = new RTCPeerConnection(ICE);
+    pc.onicecandidate = (e) => { if (e.candidate) this.tell(s, { ice: e.candidate }).catch(() => {}); };
     pc.onconnectionstatechange = () => { if (s === this.s && pc.connectionState === 'failed') this.drop(); };
     return pc;
   }
-  async call() {
-    const s = this.s, pc = this.line(); this.channel(pc.createDataChannel('sure')); this.channel(pc.createDataChannel('fast', { ordered: false, maxRetransmits: 0 }));
-    await pc.setLocalDescription(await pc.createOffer()); await this.whisper(s, { sdp: pc.localDescription });
-  }
-  channel(c) {
-    const s = this.s; s[c.label] = c;
-    c.onopen = () => { if (s === this.s && !this.up && s.sure?.readyState === 'open' && s.fast?.readyState === 'open') { this.up = true; this.fails = 0; this.heard = Date.now(); this.on.state('open'); } };
-    c.onmessage = (e) => { if (s !== this.s) return; this.heard = Date.now(); let m; try { m = JSON.parse(e.data); } catch { return; } if (!this.up) c.onopen(); if (m.t === 'ping') this.send({ t: 'pong', at: m.at }); else if (m.t === 'pong') this.delay = performance.now() - m.at; else this.on.message(m); };
+  async lines(s) { const pc = this.line(s); this.channel(pc.createDataChannel('sure'), s); this.channel(pc.createDataChannel('fast', { ordered: false, maxRetransmits: 0 }), s); await pc.setLocalDescription(await pc.createOffer()); }
+  async call() { const s = this.s; await this.lines(s); await this.tell(s, { sdp: s.pc.localDescription }); }
+  // the line counts as open once both channels are, and the host has said "in" and not "full"
+  channel(c, s) {
+    s[c.label] = c;
+    c.onopen = () => { if (s === this.s && !this.up && (this.role === 'host' || s.in) && s.sure?.readyState === 'open' && s.fast?.readyState === 'open') { this.up = true; this.fails = 0; this.heard = Date.now(); if (this.role === 'host') this.send({ t: 'in' }); this.on.state('open'); for (const m of s.early?.splice(0) || []) this.on.message(m); } };
+    c.onmessage = (e) => { if (s !== this.s) return; this.heard = Date.now(); let m; try { m = JSON.parse(e.data); } catch { return; } if (m.t === 'full' && !s.in) { this.end(); this.hold = Date.now() + 6000; return this.on.state('full'); } s.in = true; if (!this.up) c.onopen(); if (m.t === 'in') return; if (!this.up) return (s.early ||= []).push(m); if (m.t === 'ping') this.send({ t: 'pong', at: m.at }); else if (m.t === 'pong') this.delay = performance.now() - m.at; else this.on.message(m); };
     c.onclose = () => { if (s === this.s && this.up) this.drop(); };
     if (c.readyState === 'open') c.onopen();
   }
@@ -109,10 +141,10 @@ export class Link {
   }
   // sure: must arrive, in order. Otherwise a late one is worthless and may be lost.
   send(m, sure = true) { const c = sure ? this.s?.sure : this.s?.fast; if (this.up && c?.readyState === 'open' && (sure || c.bufferedAmount < 48000)) c.send(JSON.stringify(m)); }
-  end() { const s = this.s; this.s = null; this.up = false; this.away = false; for (const c of [s?.sure, s?.fast, s?.pc]) try { c?.close(); } catch {} }
+  end() { const s = this.s, p = this.p; this.s = this.p = null; this.up = false; this.away = false; for (const c of [s?.sure, s?.fast, s?.pc, p?.pc]) try { c?.close(); } catch {} }
   drop(quiet) { // this line is gone. The room stays open, and a guest starts asking again
     const was = this.up; this.end(); if (this.dead) return; if (!was) this.fails++;
     if (was && !quiet) this.on.state('lost'); else if (this.role === 'guest') this.on.state('trying', this.fails); if (this.role === 'guest') this.knock();
   }
-  close() { this.dead = true; clearInterval(this.timer); clearInterval(this.pulse); this.end(); for (const d of this.doors) d.close(); }
+  close() { this.dead = true; clearInterval(this.timer); clearInterval(this.pulse); this.end(); this.extra?.pc.close(); for (const d of this.doors) d.close(); }
 }

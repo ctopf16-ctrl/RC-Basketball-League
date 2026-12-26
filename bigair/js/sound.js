@@ -11,9 +11,10 @@ const clap = (f, t, vol, at = 0) => { const n = ctx.createBufferSource(), b = ct
 export function sound(e) {
   if (!ctx || !on || ctx.state !== 'running') return;
   switch (e.type) {
-    case 'hit': { const v = Math.min(0.9, 0.15 + e.power * 0.018); tone(118, 38, 0.24, v); clap(700, 0.05, v * 0.6); break; }
+    case 'hit': { const v = Math.min(0.9, 0.15 + e.power * 0.018); tone(118, 38, 0.24, v); clap(700, 0.05, v * 0.6); if (e.on) { tone(392, 392, 0.12, 0.13, 'triangle', 0.05); tone(587, 587, 0.2, 0.13, 'triangle', 0.13); } break; }
     case 'bounce': { const v = Math.min(0.5, e.power * 0.014); if (e.hit === 'rim') { tone(330, 318, 0.4, v, 'triangle'); tone(871, 850, 0.2, v * 0.4); } else if (e.hit === 'net') clap(2600, 0.15, 0.2); else tone(86, 40, 0.2, v * 1.4); break; }
     case 'jump': tone(150, 330, 0.12, 0.14, 'triangle'); break; case 'flip': clap(1200, 0.16, 0.3); tone(220, 90, 0.18, 0.18, 'triangle'); break;
+    case 'pop': tone(110, 420, 0.16, 0.3, 'triangle'); break;
     case 'land': tone(70, 40, 0.1, Math.min(0.4, e.power * 0.012)); break; case 'bump': case 'wreck': clap(420, 0.1, 0.4); tone(95, 50, 0.12, 0.3); break;
     case 'basket': clap(3400, 0.3, 0.5); [196, 247, 294, 392].forEach((f, i) => { tone(f, f, 0.34, 0.2, 'sawtooth', 0.1 + i * 0.09); }); for (let i = 0; i < 9; i++) clap(1500, 0.05, 0.25, 0.5 + i * 0.14); break;
     case 'count': tone(196, 196, 0.12, 0.25, 'square'); break; case 'go': tone(392, 392, 0.35, 0.22, 'square'); break; case 'tick': clap(2000, 0.04, 0.3); break; case 'buzzer': case 'over': tone(147, 145, 0.8, 0.3, 'sawtooth'); break;

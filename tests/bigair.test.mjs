@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Match, STEP, shell, strike, moveBall } from '../bigair/js/sim.js';
-import { HOOP, CAR, BALL } from '../bigair/js/config.js';
+import { Match, STEP, shell, strike, moveBall, aim, flight, send, preview } from '../bigair/js/sim.js';
+import { HOOP, CAR, BALL, HIT } from '../bigair/js/config.js';
 const idle = { x: 0, y: 0, jump: false, jets: false };
 const run = (m, s, inp = idle, each) => { for (let i = 0; i < s / STEP; i++) { m.step(typeof inp === 'function' ? inp(m) : inp); each && each(m); } };
 const free = () => { const m = new Match({ practice: true, seed: 4 }); m.phase = 'play'; return m; };
@@ -12,7 +12,7 @@ test('a jump into the underside of the ball sends up a tall arc', () => {
 });
 test('driving into a resting ball throws a rainbow, and some speeds score', () => {
   let made = [], peak = 0; for (let d = 6; d < 30; d += 1) { const m = free(), c = m.cars[0]; c.p.x = -d; Object.assign(m.ball.p, { x: 0, y: BALL.radius }); run(m, 4, { ...idle, x: 1 }, () => { peak = Math.max(peak, m.ball.p.y); for (const e of m.events.splice(0)) if (e.type === 'basket') made.push(d); }); }
-  console.log('run-ups that score from halfway', made.join(' '), 'peak', peak.toFixed(1)); assert.ok(peak > 20 && made.length > 0 && made.length < 14);
+  console.log('run-ups that score from halfway', made.join(' '), 'peak', peak.toFixed(1)); assert.ok(peak > 20 && made.length > 5 && made.length < 24, 'many run-ups score, but not all of them');
 });
 test('the ball only counts on the way down', () => {
   const p = { x: HOOP.x, y: 8 }, v = { x: 0, y: 45 }; let hi = 0; for (let i = 0; i < 200; i++) { moveBall(p, v, STEP); hi = Math.max(hi, p.y); } assert.ok(hi < HOOP.y);
@@ -26,6 +26,42 @@ test('cars climb walls, fly on jets and come back onto their wheels', () => {
   const f = free(), d = f.cars[0]; top = 0; run(f, 1.6, (m) => ({ x: 0, y: 1, jump: m.time < 0.2, jets: true }), () => { top = Math.max(top, d.p.y); }); console.log('flew', top.toFixed(1)); assert.ok(top > 14 && top < 47);
   run(f, 4); assert.ok(d.grounded && Math.abs(Math.sin(d.a)) < 0.2 && Math.cos(d.a) * d.m > 0.9);
 });
+test('a hit that is nearly right is bent into the hoop, and only by so much', () => {
+  const p = { x: 0, y: 5 }, off = (v, w) => Math.hypot(v.x - w.x, v.y - w.y), near = { x: 24, y: 38 }, bent = aim(p, near, 0, HIT.bend);
+  assert.equal(flight(p, near).side, 0); assert.equal(flight(p, bent).side, 1); assert.ok(off(near, bent) <= HIT.bend + 1e-6);
+  const wild = { x: 45, y: 20 }; assert.ok(off(wild, aim(p, wild, 0, HIT.bend)) <= HIT.bend + 1e-6);
+  const away = { x: -25, y: 34 }; assert.deepEqual(aim(p, away, 0, HIT.bendFlip, true), away);
+});
+test('a flip shoots better than a drive, for both teams', () => {
+  for (const team of [0, 1]) { const dir = team ? -1 : 1, n = [0, 0]; for (let x = -40; x <= 40; x += 4) for (const ny of [-0.6, 0, 0.5, 0.95]) for (const s of [26, 34, 42]) for (const flip of [false, true]) {
+    const p = { x: x * dir, y: 5 }, nx = Math.sqrt(1 - ny * ny) * dir, v = send(p, { x: 0, y: 0 }, { x: nx, y: ny }, { x: s * dir, y: 2 }, team, flip); if (flight(p, v).side === dir) n[+flip]++; }
+    console.log('team', team, 'drives in', n[0], 'flips in', n[1]); assert.ok(n[1] > n[0] * 1.3 && n[1] < 252 * 0.8); }
+});
+test('driving through the ball the wrong way pops it up and gets you behind it', () => {
+  const m = free(), c = m.cars[0]; c.p.x = 10; Object.assign(m.ball.p, { x: 0, y: BALL.radius }); run(m, 1, { ...idle, x: -1 }); console.log('car', c.p.x.toFixed(1), 'ball', m.ball.p.x.toFixed(1)); assert.ok(c.p.x < m.ball.p.x - 2);
+});
+test('the dots tell the truth: a white line goes in if you carry on', () => {
+  let white = 0, inn = 0, dark = 0, darkIn = 0; for (let d = 5; d < 30; d += 0.5) for (const y of [BALL.radius, 5]) { const m = free(), c = m.cars[0]; c.p.x = -d; Object.assign(m.ball.p, { x: 0, y }); let q = null, hit = false; const inp = { ...idle, x: 1 };
+    run(m, 3, inp, () => { for (const e of m.events.splice(0)) if (e.type === 'hit' && !hit) { hit = true; const on = m.ball.going === 1; if (q?.good) { white++; inn += on; } else if (q) { dark++; darkIn += on; } } if (!hit) q = preview(m, c, inp) || q; }); }
+  console.log(`white ${inn}/${white}, dark ${darkIn}/${dark}`); assert.ok(white > 10 && inn >= white * 0.95); assert.ok(darkIn <= dark * 0.1);
+});
+test('a flip near the ball leans towards it, far away it goes where you point', () => {
+  const go = (bx) => { const m = free(), c = m.cars[0]; Object.assign(c.p, { x: 0, y: 12 }); Object.assign(m.ball.p, { x: bx, y: 18 }); c.grounded = false; m.step({ ...idle, x: 1, jump: true }); return c.v.y; };
+  assert.ok(go(5) > go(30) + 4);
+});
+test('a car is never left lying down', () => {
+  // stacked on another car: it can slide or jump off
+  const m = new Match({ seed: 2 }); m.phase = 'play'; const [a, b] = m.cars; b.bot = null; b.human = true; Object.assign(b.p, { x: 0, y: CAR.ride }); Object.assign(a.p, { x: 0.2, y: 4 }); a.grounded = false; a.a = Math.PI; m.ball.p.x = 30; run(m, 1.5); assert.ok(a.grounded && b.grounded);
+  // holding up while it drops tail first
+  const f = free(), c = f.cars[0]; Object.assign(c.p, { x: 0, y: 8 }); c.grounded = false; c.a = Math.PI / 2; f.ball.p.x = -30; run(f, 1.4, { ...idle, y: 1 }); assert.ok(c.grounded);
+});
+test('a ball squeezed between two cars pops out', () => {
+  const m = new Match({ seed: 2 }); m.phase = 'play'; const [a, b] = m.cars; a.p.x = -3; b.p.x = 3; b.bot = null; b.human = true; Object.assign(m.ball.p, { x: 0, y: 4.3 }); let pop = false;
+  for (let i = 0; i < 3 / STEP && !pop; i++) { m.ball.v.x = m.ball.v.y = 0; Object.assign(m.ball.p, { x: 0, y: 4.3 }); m.step(idle); pop = m.events.splice(0).some(e => e.type === 'pop'); } assert.ok(pop && m.ball.v.y > 20);
+});
+test('a shot a rival only gets a tyre to still counts for the shooter', () => {
+  const m = new Match({ seed: 2 }); m.phase = 'play'; const [a, b] = m.cars; Object.assign(m.ball, { last: b, rival: { car: a, value: 3, alley: false, t: m.time } }); m.basket(0); assert.equal(m.score[0], 3); assert.equal(a.stats.makes, 1);
+});
 test('turning round is quick', () => { const m = free(), c = m.cars[0]; m.ball.p.x = 40; run(m, 0.6, { ...idle, x: 1 }); assert.ok(c.v.x > 15); run(m, 0.3, { ...idle, x: -1 }); assert.ok(c.v.x < 0 && c.m === -1); });
 test('wild driving never leaves the court', () => {
   const m = new Match({ seed: 9, skill: 2, size: 2 }), o = {};
@@ -33,7 +69,13 @@ test('wild driving never leaves the court', () => {
 });
 test('bot games finish with believable scores', () => {
   for (const size of [1, 2]) for (const skill of [0, 1, 2]) { const T = []; for (const seed of [3, 14, 25]) {
-    const m = new Match({ size, skill, minutes: 3, allBots: true, seed: seed + skill }), n = {}; let t = 0; while (m.phase !== 'over' && t < 1200) { m.step(idle); t += STEP; for (const e of m.events.splice(0)) n[e.type] = (n[e.type] || 0) + 1; }
-    T.push(`${m.score.join('-')}${m.overtime ? ' ot' : ''} (hits ${n.hit}, alley ${m.cars.reduce((a, c) => a + c.stats.alleys, 0)}, 3s ${m.cars.reduce((a, c) => a + c.stats.threes, 0)}, blocks ${n.block || 0}, own ${m.score[0] + m.score[1] - m.cars.reduce((a, c) => a + c.stats.pts, 0)})`); assert.equal(m.phase, 'over'); assert.ok(m.score[0] + m.score[1] > 1 && m.score[0] + m.score[1] < 60);
+    const m = new Match({ size, skill, minutes: 3, allBots: true, seed: seed + skill }), n = {}; let t = 0, quiet = 0, since = 0; while (m.phase !== 'over' && t < 1200) { m.step(idle); t += STEP; if (m.phase === 'play') since += STEP; for (const e of m.events.splice(0)) { n[e.type] = (n[e.type] || 0) + 1; if (e.type === 'hit') since = 0; } quiet = Math.max(quiet, since); }
+    T.push(`${m.score.join('-')}${m.overtime ? ' ot' : ''} (hits ${n.hit}, alley ${m.cars.reduce((a, c) => a + c.stats.alleys, 0)}, 3s ${m.cars.reduce((a, c) => a + c.stats.threes, 0)}, blocks ${n.block || 0}, own ${m.score[0] + m.score[1] - m.cars.reduce((a, c) => a + c.stats.pts, 0)})`); assert.equal(m.phase, 'over'); assert.ok(quiet < 12, `nobody touched the ball for ${quiet}s`); assert.ok(m.score[0] + m.score[1] > 1 && m.score[0] + m.score[1] < 70);
   } console.log(`${size}v${size} skill ${skill}: ${T.join('  ')}`); }
+});
+test('better bots score more against a parked car', () => {
+  const pts = [0, 1, 2].map((skill) => { let n = 0; for (let seed = 1; seed <= 30; seed++) { const m = new Match({ skill, minutes: 2, seed }); m.score[0] = 1; for (let i = 0; i < 200 / STEP && m.phase !== 'over'; i++) { m.step(idle); m.events.length = 0; } n += m.score[1]; } return n / 30; }); console.log('points a game by level', pts.map(p => p.toFixed(1)).join(' ')); assert.ok(pts[0] < pts[1] && pts[1] < pts[2] && pts[0] < pts[2] * 0.75);
+});
+test('nobody knocks a clean hit into their own hoop', () => {
+  for (const team of [0, 1]) { const dir = team ? -1 : 1; for (let x = -26; x < 10; x += 1) for (const s of [15, 22, 30, 38, 46]) for (const ny of [0, 0.4, 0.7]) { const p = { x: x * dir, y: 6 }, v = send(p, { x: 0, y: 0 }, { x: -Math.sqrt(1 - ny * ny) * dir, y: ny }, { x: -s * dir, y: 0 }, team, false); if (v) assert.notEqual(flight(p, v).side, -dir); } }
 });

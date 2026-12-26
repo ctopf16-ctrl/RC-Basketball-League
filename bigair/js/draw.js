@@ -7,12 +7,13 @@ const PALE = '#ffe08a';
 
 export class Poster {
   constructor(el, coarse) { this.el = el; this.g = el.getContext('2d', { alpha: false }); this.cap = coarse ? 1.75 : 2; this.t = 0; this.cam = { x: 0, y: 22, w: 100 }; this.reset(); this.resize(); }
-  reset(m) { this.trails = m ? m.cars.map(() => []) : []; this.band = []; this.marks = []; this.flood = null; this.shake = 0; this.cheer = 0; this.net = [0, 0]; this.roll = [0, 1].map(() => ({ now: 0, old: 0, t: 1 })); this.looks = m ? m.cars.map(c => ({ m: c.m, spin: 0 })) : []; this.fresh = true; }
+  reset(m) { this.trails = m ? m.cars.map(() => []) : []; this.band = []; this.marks = []; this.flood = null; this.shake = 0; this.cheer = 0; this.net = [0, 0]; this.roll = [0, 1].map(() => ({ now: 0, old: 0, t: 1 })); this.looks = m ? m.cars.map(c => ({ m: c.m, spin: 0 })) : []; this.fresh = true; this.dots = null; this.lit = [0, 0]; this.said = 0; }
   resize() { const d = min(devicePixelRatio || 1, this.cap); this.W = innerWidth; this.H = innerHeight; this.el.width = this.W * d; this.el.height = this.H * d; this.d = d; }
   event(e) {
     if (e.type === 'hit') { this.marks.push({ x: e.x, y: e.y, t: 0, p: e.power, c: e.flip ? WHITE : INK }); if (e.hard) this.shake = max(this.shake, min(0.8, e.power / 60)); }
     if (e.type === 'basket') { this.flood = { x: e.x, y: e.y, team: e.team, t: 0 }; this.net[e.team] = 1; this.cheer = 1; }
     if (e.type === 'bounce' && (e.hit === 'net' || e.hit === 'rim')) this.net[e.x > 0 ? 0 : 1] = max(this.net[e.x > 0 ? 0 : 1], 0.4);
+    if (e.type === 'pop') this.marks.push({ x: e.x, y: e.y, t: 0, p: 30, c: WHITE });
     if (e.type === 'block' || e.type === 'overtime' || e.type === 'over') this.cheer = 1;
   }
   circle(x, y, r, c) { const g = this.g; g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }
@@ -52,19 +53,20 @@ export class Poster {
 
   frame(m, me, dt, calm) { // camera: keep car, ball and a nearby ring in view
     const { W, H, cam } = this, asp = W / H, b = m.ball.p, tall = asp < 1; let x, y, w;
-    if (tall) { w = 44; const room = w / 2 - 6; x = clamp(mix(me.p.x, b.x, 0.42), me.p.x - room, me.p.x + room); x = clamp(x, -COURT.halfL - 2 + w / 2, COURT.halfL + 2 - w / 2); y = 14; }
+    if (tall) { w = clamp(abs(me.p.x - b.x) * 0.9 + 26, 46, 60); const room = w / 2 - 6; x = clamp(mix(me.p.x, b.x, 0.42), me.p.x - room, me.p.x + room); x = clamp(x, -COURT.halfL - 2 + w / 2, COURT.halfL + 2 - w / 2); const k = W / w, gap = max(0, H - 330 - COURT.height * k); y = (H / 2 - 262 - gap * 0.35) / k; } // the thumbs get the bottom of the screen
     else { const xs = [me.p.x, b.x], ys = [me.p.y, b.y, 0]; for (const s of [-1, 1]) if (abs(b.x - s * HOOP.x) < 26 || abs(me.p.x - s * HOOP.x) < 10) { xs.push(s * (HOOP.x + 5)); ys.push(HOOP.y + 7); }
       const lo = min(...xs) - 10, hi = max(...xs) + 10, top = max(...ys) + 6, need = max(hi - lo, (top + 7) * asp); w = clamp(need, 66, max(98, 0)); const h = w / asp; x = clamp((lo + hi) / 2, -48.5 + w / 2, 48.5 - w / 2); y = -6.5 + h / 2; if (h < top + 7) y = max(y, top - h / 2); y = min(y, COURT.height + 2.5 - h / 2 > -6.5 + h / 2 ? COURT.height + 2.5 - h / 2 : 1e9); }
     const f = this.fresh ? 1 : 1 - exp(-dt * 3.4), fw = this.fresh ? 1 : 1 - exp(-dt * (w > cam.w ? 4 : 1.3)); cam.x += (x - cam.x) * f; cam.y += (y - cam.y) * f; cam.w += (w - cam.w) * fw; this.fresh = false; this.k = W / cam.w;
   }
 
-  draw(m, alpha, dt, { calm = false, hold = false } = {}) {
+  draw(m, alpha, dt, { calm = false, hold = false, next = null } = {}) {
     const g = this.g, { W, H, d } = this, me = m.cars[0]; this.t += dt; this.frame(m, me, dt, calm); const k = this.k, sdt = hold ? 0 : dt, tight = calm ? 1 : 1 - 0.45 * m.hang;
     this.cheer = max(0, this.cheer - dt * 0.4); this.shake = max(0, this.shake - dt * 2.4); this.net = this.net.map(n => n * exp(-2.6 * dt));
     m.score.forEach((s, i) => { const r = this.roll[i]; if (s !== r.now) Object.assign(r, { old: r.now, now: s, t: 0 }); r.t += dt / (calm ? 0.01 : 0.7); });
     const jx = calm ? 0 : (Math.random() - 0.5) * this.shake * 14, jy = calm ? 0 : (Math.random() - 0.5) * this.shake * 14;
     g.setTransform(d, 0, 0, d, 0, 0); g.fillStyle = INK; g.fillRect(0, 0, W, H);
     const world = () => g.setTransform(d * k, 0, 0, -d * k, d * (this.sx(0) + jx), d * (this.sy(0) + jy)); world();
+    this.shell();
     // the field, cut to the shape of the court
     const { halfL: L, height: T, corner: C } = COURT; g.save(); g.beginPath(); g.roundRect(-L, 0, 2 * L, T, C); g.clip(); g.fillStyle = FIELD; g.fillRect(-L, 0, 2 * L, T);
     const rings = (hot) => { for (const s of [-1, 1]) { const c = hot ? 'rgba(255,253,245,.28)' : '#ffd255', own = TEAMS[s > 0 ? 1 : 0].css, x = s * HOOP.x; for (let i = 0; i < 4; i++) this.ring(x, HOOP.y, 15.5 + i * 3.4, 1.7, hot ? c : i === 0 ? own : i === 1 ? WHITE : c); } };
@@ -87,6 +89,7 @@ export class Poster {
     // hoops: board and net behind the ball, ring in front
     [0, 1].forEach((t) => { const x = hoopX(t), s = t ? -1 : 1, n = this.net[t], sway = sin(this.t * 13) * n * 1.3; g.fillStyle = INK; g.fillRect(x + s * (HOOP.board + 4), HOOP.y + 1.6, s * 14, 1.1); g.fillRect(x + s * HOOP.board - 0.34, HOOP.y + HOOP.low - 0.3, 0.68, HOOP.high - HOOP.low + 0.6); g.fillRect(x + s * HOOP.board, HOOP.y + 1.6, s * 5, 1.1); this.poly(INK, x + s * HOOP.board, HOOP.y - 0.3, x + s * (HOOP.board + 5), HOOP.y + 1.8, x + s * HOOP.board, HOOP.y + 1.8);
       for (let i = 0; i < 6; i++) { const u = (i / 5 - 0.5) * 2, w = 0.21, x0 = x + u * (HOOP.half - 0.35), x1 = x + u * (HOOP.half * (0.56 + n * 0.25)) + sway, y1 = HOOP.y - HOOP.net - n * 1.6; this.poly(WHITE, x0 - w, HOOP.y, x0 + w, HOOP.y, x1 + w, y1, x1 - w, y1); } });
+    this.target(m, dt, calm); this.aim(next, dt);
     this.ball(bx, by, b.a, b.squash, b.sx, b.sy);
     [0, 1].forEach((t) => { const x = hoopX(t), col = TEAMS[1 - t].css; g.fillStyle = col; g.fillRect(x - HOOP.half, HOOP.y - 0.36, HOOP.half * 2 + 0, 0.72); this.circle(x - HOOP.half, HOOP.y, 0.62, INK); this.circle(x + HOOP.half, HOOP.y, 0.62, INK); });
     g.restore(); world();
@@ -94,9 +97,28 @@ export class Poster {
     if (!m.menu) { const y = me.p.y + 3.3 + sin(this.t * 5) * 0.15; this.poly(INK, me.p.x - 0.95, y + 1.3, me.p.x + 0.95, y + 1.3, me.p.x, y); }
     // where bodies met: a flat burst of bars
     this.marks = this.marks.filter(q => (q.t += dt / 0.34) < 1); for (const q of this.marks) { const r = ease(q.t) * (2.5 + q.p * 0.13), n = 10; for (let i = 0; i < n; i++) { g.save(); g.translate(q.x, q.y); g.rotate(i / n * TAU + 0.3); g.fillStyle = i % 2 ? WHITE : q.c; const l = r * (1 - q.t) + 0.1; g.fillRect(r, -0.24 * (1 - q.t), l, 0.48 * (1 - q.t)); g.restore(); } }
-    this.crowd(m);
+    this.crowd(m); this.sign(m, me, dt, calm);
     // an arrow for a ball off the edge of the screen
     const X = this.sx(bx), Y = this.sy(by); if (X < -10 || X > W + 10 || Y < -10) { g.setTransform(d, 0, 0, d, 0, 0); const px = clamp(X, 34, W - 34), py = clamp(Y, 90, H - 60), a = atan2(Y - py, X - px); this.circle(px, py, 24, WHITE); g.save(); g.translate(px, py); g.rotate(a); this.poly(INK, 17, 0, -8, -13, -8, 13); g.restore(); }
+  }
+  shell() { // three stripes round the outside of the court
+    const g = this.g, { halfL: L, height: T, corner: C } = COURT; g.save(); g.beginPath(); g.rect(-L - 9, 0, 2 * L + 18, T + 9); g.clip(); g.lineWidth = 1.15;
+    [TEAMS[0].css, WHITE, TEAMS[1].css].forEach((c, i) => { const o = 1.5 + i * 1.75; g.strokeStyle = c; g.beginPath(); g.roundRect(-L - o, -20, 2 * L + 2 * o, T + 20 + o, C + o); g.stroke(); }); g.restore();
+  }
+  aim(next, dt) { // where the next hit will send the ball: small dark dots, or big white ones if it goes in
+    if (next) this.dots = { ...next, age: 0 }; else if (this.dots && (this.dots.age += dt) > 0.14) this.dots = null;
+    const q = this.dots; if (!q) return; q.pts.forEach((p, i) => { if (!i) return; const r = max(0.24, (q.good ? 0.82 : 0.46) * (1 - i * 0.012)); if (q.good) this.circle(p.x, p.y, r + 0.26, INK); this.circle(p.x, p.y, r, q.good ? WHITE : INK); });
+  }
+  target(m, dt, calm) { // rings close in on a hoop while a shot is on its way to it
+    [0, 1].forEach((t) => { const on = m.phase === 'play' && m.ball.going === (t ? -1 : 1); this.lit[t] = clamp(this.lit[t] + (on ? dt * 9 : -dt * 5), 0, 1); const k = this.lit[t]; if (!k) return;
+      const x = hoopX(t), u = calm ? 0.5 : 1 - this.t * 1.5 % 1; for (const [d, c] of [[0, INK], [0, WHITE]]) this.ring(x, HOOP.y, 6 + u * 5 + d, (c === INK ? 1.5 : 0.8) * k * (1.1 - u * 0.6), c); this.ring(x, HOOP.y, 6, 0.7 * k, TEAMS[t].css); });
+  }
+  sign(m, me, dt, calm) { // before the first ball: which hoop is yours, and which car
+    const first = !m.practice && m.score[0] + m.score[1] === 0 && !m.overtime, show = first && m.phase === 'ready' || m.time < (m.practice ? 5 : 4); this.said = clamp(this.said + (show ? dt * 6 : -dt * 4), 0, 1); if (!this.said) return;
+    const g = this.g, d = this.d, k = ease(this.said), big = clamp(this.W * 0.03, 20, 34), hop = calm ? 0 : abs(sin(this.t * 5)) * 7; g.save(); g.setTransform(d, 0, 0, d, 0, 0); g.font = `italic 800 ${big}px Barlow`; g.textBaseline = 'middle'; g.textAlign = 'center';
+    const tag = (text, x, y, c, dir) => { const w = (g.measureText(text).width + big) * k, h = big * 1.5; g.fillStyle = c; g.fillRect(x - w / 2, y - h / 2, w, h); if (dir) this.poly(c, x + w / 2 - 1, y - h / 2, x + w / 2 + h * 0.55, y, x + w / 2 - 1, y + h / 2); else this.poly(c, x - h * 0.4, y + h / 2 - 1, x + h * 0.4, y + h / 2 - 1, x, y + h * 0.95); if (k > 0.9) { g.fillStyle = WHITE; g.fillText(text, x, y + 1); } };
+    const X = this.sx(hoopX(0)), Y = this.sy(HOOP.y + 3.4) - big - hop, half = g.measureText('Score here').width / 2 + big; if (X < this.W - 20) tag('Score here', min(X, this.W - half), max(Y, 84), TEAMS[0].css); else tag('Score this way', this.W - half * 1.35 - 8 + hop, this.sy(HOOP.y), TEAMS[0].css, 1);
+    if (m.phase === 'ready') tag('You', this.sx(me.p.x), this.sy(me.p.y + 3.4) - big, INK); g.restore();
   }
   crowd(m) { const { H, cam, k } = this, rows = min(H > this.W ? 4 : 6, Math.ceil((H / 2 / k - cam.y) / 2.6) + 1), x0 = cam.x - cam.w / 2, x1 = cam.x + cam.w / 2;
     for (let r = 0; r < rows; r++) for (let i = Math.floor(x0 / 3.4) - 1; i < x1 / 3.4 + 1; i++) { const x = (i + (r % 2) / 2) * 3.4, h = abs((i * 7 + r * 13) % 5), wave = max(0, sin(this.t * (2 + this.cheer * 5) - x * 0.14)) * (0.25 + this.cheer * 0.95), y = -3.6 - r * 2.6 + wave; if (y < cam.y - H / 2 / k - 2) continue; const g = this.g; g.fillStyle = h === 0 ? WHITE : h === 3 ? FIELD : TEAMS[x > 0 ? 1 : 0].css; g.beginPath(); g.arc(x, y, 1.3, 0, PI); g.fill(); } }

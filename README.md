@@ -15,6 +15,8 @@ Locally: `npm start`, then open the address it prints.
 | Drive | WASD / arrows | left thumb | stick + triggers |
 | Flip (no ball) | Space or Shift | Flip | A or B |
 | Shoot (with the ball: hold, let go) | Space or Shift | Shoot | A or B |
+| Steer the shot | Q or E for a hook | slide along Shoot | LB or RB for a hook |
+| Pump fake (keep the ball) | | slide off the bottom of Shoot | |
 | Left tyre: roll left, hook left | Q | L | LB |
 | Right tyre: roll right, hook right | E | R | RB |
 | Drift | F / X | Drift | X |
@@ -37,6 +39,7 @@ In Rooftop:
 - **Only a flip takes the ball.** Bumps just shove. The arrow over the carrier turns gold when you are close enough.
 - **Steering is from the car's point of view**, with the camera behind it, so holding a direction always keeps turning. `C` locks the camera onto the ball instead.
 - **Drive near a loose ball** and it hops on.
+- **On a phone, Shoot is one sliding button.** Hold it to load, slide left or right and the ball bends that way, by as much as you slide. Slide off the bottom and the tyres drop with the ball still on board; slide back up to load again.
 
 In Shoebox:
 

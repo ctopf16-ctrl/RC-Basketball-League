@@ -46,7 +46,7 @@ function tap(k) {
   if (k === 'pause') pause(view === 'play'); if (k === 'hide' && view === 'play') pause(true);
 }
 const poll = listen({ onKind: (k) => { body.dataset.input = k; hintText(); }, onTap: tap });
-const hintText = () => { $('hint').textContent = { keys: 'WASD to drive. Space flips: faster, and the way to take the ball. With the ball, hold Space and let go to shoot', touch: 'Tap Flip for speed and to take the ball. With the ball, hold Shoot, then let go', pad: 'Triggers drive. A flips: faster, and the way to take the ball. With the ball, hold A and let go to shoot' }[pad.kind]; };
+const hintText = () => { $('hint').textContent = { keys: 'WASD to drive. Space flips: faster, and the way to take the ball. With the ball, hold Space and let go to shoot', touch: 'Flip for speed and to take the ball. Hold Shoot, slide to steer, let go. Slide off the bottom to fake', pad: 'Triggers drive. A flips: faster, and the way to take the ball. With the ball, hold A and let go to shoot' }[pad.kind]; };
 pad.kind = coarse ? 'touch' : 'keys'; body.dataset.input = pad.kind; hintText();
 
 // ── heads-up display ──
@@ -58,7 +58,7 @@ function hud(force) {
   put('s0', m.score[0]); put('s1', m.score[1]);
   const t = m.practice || m.overtime ? m.clock : Math.ceil(m.clock); put('clock', (m.overtime ? '+' : '') + Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0'));
   $('clock').classList.toggle('low', !m.practice && !m.overtime && m.clock < 10);
-  const held = m.ball.holder === me, up = me.arms.map(a => a.state === 'up' ? a.q : 0), on = up[0] + up[1] > 0.02; $('meter').hidden = !on; $('tyres').classList.toggle('ball', held); put('mid', held ? 'Shoot' : 'Flip');
+  const held = m.ball.holder === me, up = me.arms.map(a => a.state === 'up' ? a.q : 0), on = up[0] + up[1] > 0.02; $('meter').hidden = !on; $('tyres').classList.toggle('ball', held); put('mid', held ? 'Shoot' : 'Flip'); $('fake').hidden = !held;
   if (on) { $('mL').style.setProperty('--v', up[0]); $('mR').style.setProperty('--v', up[1]); put('range', !held ? '' : up[0] && up[1] ? (m.aim(me).three ? '3 points' : '2 points') : up[0] ? 'Hook, bends left' : 'Hook, bends right'); }
 }
 function announce(e) {
@@ -66,6 +66,7 @@ function announce(e) {
   switch (e.type) {
     case 'basket': toast(e.dunk ? 'Drop-in dunk' : e.volley ? 'Volley' : e.hook ? 'Hook shot' : e.swish ? 'Swish' : e.by ? 'Bucket' : 'Lucky bounce', `${e.by ? who(e.by) : TEAMS[e.team].name}, +${e.pts}${e.assist ? `, assist ${who(e.assist).toLowerCase()}` : ''}`, 't' + e.team, 2.2); buzz(e.team === 0 ? 60 : 20); break;
     case 'steal': if (e.car === me) { toast('Took it', '', 't0 small', 1); buzz(25); } else if (e.victim === me) { toast('They took it', '', 't1 small', 1); buzz(40); } break;
+    case 'fake': if (e.car === me && e.q > 0.08) { toast('Pump fake', '', 'small', 0.7); buzz(12); } break;
     case 'block': toast('Blocked', who(e.car), 't' + e.car.team, 1.2); break;
     case 'thru': if (e.car === me && m.phase === 'play') toast('Through the hoop', '', 'small', 0.8); break;
     case 'wreck': if (e.by === me) toast('Rolled them', '', 't0 small', 1); break;

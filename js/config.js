@@ -68,6 +68,7 @@ export const ARM = {
   top: 1.75,           // fully raised angle, radians
   whip: 15,            // whip speed (radians/s) from a tap...
   whipPower: 11,       // ...plus this much from fully raised
+  lower: 14,           // pump fake: how fast raised tyres come back down (radians/s)
   recover: 0.12,       // rest before that arm can lift again
   grace: 0.06,         // let go of both within this and they count as together
 };
@@ -80,6 +81,9 @@ export const THROW = {
   hookYaw: 0.5,         // one tyre: ball leaves at this angle...
   hookCurl: 0.62,        // ...and bends back this fast (radians/s)
   hookPower: 0.96,
+  steerYaw: 0.26,        // thumb steering on a phone: at the end of the pad the ball leaves this far to that side (radians)...
+  steerCurl: 0.36,       // ...and keeps bending that way this fast (radians/s)
+  steerEase: 22,         // how quickly the shot follows your thumb; lower = smoother
   tapTime: 0.16,         // both tyres tapped quicker than this = pass (or a pop with no team-mate)
   threeLine: 33,         // distance from the hoop that counts as a three
 };

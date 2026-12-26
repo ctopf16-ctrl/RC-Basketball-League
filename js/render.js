@@ -116,7 +116,7 @@ export class Stage {
     const ball = this.ball = new T.Mesh(new T.SphereGeometry(BALL.radius, 28, 20), new T.MeshStandardMaterial({ map: ballTexture(), roughness: 0.7 })); ball.castShadow = true; this.ballBox = new T.Group(); this.ballBox.add(ball); s.add(this.ballBox);
     this.mark = new T.Mesh(new T.RingGeometry(1.5, 1.85, 32).rotateX(-PI / 2), new T.MeshBasicMaterial({ color: 0xfff3c4, transparent: true, opacity: 0.8, depthWrite: false })); s.add(this.mark);
     this.sparks = new Sparks(s);
-    const dots = this.dots = new T.InstancedMesh(new T.SphereGeometry(0.17, 8, 6), new T.MeshBasicMaterial({ color: 0xffffff }), 36); dots.frustumCulled = false; dots.visible = false; s.add(dots);
+    const dots = this.dots = new T.InstancedMesh(new T.SphereGeometry(0.17, 8, 6), new T.MeshBasicMaterial({ color: 0xffffff }), 72); dots.frustumCulled = false; dots.visible = false; this.dotUp = new T.Color(1, 1, 1); this.dotFloor = new T.Color(0x3a1f6b); for (let i = 0; i < 72; i++) dots.setColorAt(i, this.dotUp); s.add(dots);
     this.arrow = new T.Mesh(new T.ConeGeometry(0.42, 0.8, 4).rotateX(PI), new T.MeshBasicMaterial({ color: 0xffffff, toneMapped: false })); this.arrow.visible = false; s.add(this.arrow);
     // a chevron on the floor round your car: points at the ball, or at your hoop once you have it
     const w = new T.Shape(); [[-1.15, -0.55], [0, 0.55], [1.15, -0.55], [1.15, 0.15], [0, 1.25], [-1.15, 0.15]].forEach(([x, y], i) => i ? w.lineTo(x, y) : w.moveTo(x, y)); w.closePath();
@@ -234,9 +234,10 @@ export class Stage {
       Y.set(L(c.prev.u.x, c.u.x), L(c.prev.u.y, c.u.y), L(c.prev.u.z, c.u.z)).normalize(); Z.set(L(c.prev.f.x, c.f.x), L(c.prev.f.y, c.f.y), L(c.prev.f.z, c.f.z)).normalize(); X.crossVectors(Y, Z).normalize(); M.makeBasis(X, Y, Z); o.root.quaternion.setFromRotationMatrix(M);
       for (const w of o.spin) w.rotation.x += (c.speed + (c.flip.t < FLIP.time ? 14 : 0)) * dt / ARM.tyre;
       // each arm swings on its own; the car stands up on whichever tyres are left on the ground
-      const th = c.arms.map(a => a.th < a.prev ? L(a.prev, a.th + PI) : L(a.prev, a.th)), h = th.map(t => sin(t) * ARM.length);
+      const th = c.arms.map(a => a.prev - a.th > 2 ? L(a.prev, a.th + PI) : L(a.prev, a.th)), h = th.map(t => sin(t) * ARM.length);
       th.forEach((t, k) => { o.arm[k].rotation.x = t; }); o.tilt.position.y = (h[0] + h[1]) / 2 - (m.ball.holder === c && m.ball.holdT < 0.36 ? 0.3 * sin(m.ball.holdT / 0.36 * PI) : 0) - (c.flip.t > FLIP.time && c.flip.t < FLIP.time + 0.16 ? 0.24 * sin((c.flip.t - FLIP.time) / 0.16 * PI) : 0); // sags as it takes the weight or lands a flip
-      o.tilt.rotation.z = Math.atan2(h[0] - h[1], 2 * ARM.track);
+      const lean = c.bend !== null && c.arms[0].state === 'up' ? -0.3 * c.bend * c.arms[0].q : 0; o.lean = (o.lean || 0) + (lean - (o.lean || 0)) * min(1, dt * 18); // tips toward where the shot will bend
+      o.tilt.rotation.z = Math.atan2(h[0] - h[1], 2 * ARM.track) + o.lean;
       // the body leans back as the tyres lift, then snaps forward with the whip
       const pose = c.arms.reduce((n, a) => n + (a.state === 'up' ? -0.24 * a.q : a.state === 'whip' ? 0.2 * sin(min(PI, a.t * 14)) : 0), 0); o.body.rotation.x += (pose - o.body.rotation.x) * min(1, dt * 22);
       // big hits send the car rolling; it lands on whichever side is up
@@ -258,8 +259,9 @@ export class Stage {
     this.cheer = max(0, this.cheer - dt * 0.33); this.fans.forEach((g, i) => { g.position.y = abs(sin(this.t * (3 + this.cheer * 7) + i * 1.7)) * (0.12 + this.cheer * 1.0); });
     // aiming arc
     // only the first part of the flight is drawn: judging the rest is the skill
+    // a steered shot also marks the floor under it, so the bend shows even when the arc leaves the screen
     const D = this.dots, up = m.raised(me), aiming = opt.aim && b.holder === me && (up[0] > 0.04 || up[1] > 0.04); D.visible = !!aiming;
-    if (aiming) { const v = m.throwOf(me, up), p = { x: bx, y: by, z: bz }, o = new T.Object3D(), n = opt.line ? 36 : 14; D.count = n; D.material.color.set(up[0] !== null && up[1] !== null ? 0xffffff : 0xffd166); for (let i = 0; i < n; i++) { for (let q = 0; q < 4; q++) moveBall(p, v, 1 / 60); o.position.set(p.x, p.y, p.z); o.scale.setScalar(opt.line ? 1.3 : 1.6 - i * 0.08); o.updateMatrix(); D.setMatrixAt(i, o.matrix); } D.instanceMatrix.needsUpdate = true; }
+    if (aiming) { const v = m.throwOf(me, up), p = { x: bx, y: by, z: bz }, o = new T.Object3D(), n = opt.line ? 36 : 14; D.count = me.bend === null ? n : n * 2; D.material.color.set(up[0] !== null && up[1] !== null ? 0xffffff : 0xffd166); for (let i = 0; i < n; i++) { for (let q = 0; q < 4; q++) moveBall(p, v, 1 / 60); o.position.set(p.x, p.y, p.z); o.scale.setScalar(opt.line ? 1.3 : 1.6 - i * 0.08); o.updateMatrix(); D.setMatrixAt(i, o.matrix); D.setColorAt(i, this.dotUp); if (me.bend !== null) { o.position.y = 0.12; o.scale.set(3, 0.12, 3); o.updateMatrix(); D.setMatrixAt(n + i, o.matrix); D.setColorAt(n + i, this.dotFloor); } } D.instanceColor.needsUpdate = true; D.instanceMatrix.needsUpdate = true; }
     // a marker over whoever has the ball
     const h = b.holder; this.arrow.visible = !!h && h !== me && !opt.menu; if (h) { this.arrow.position.set(h.p.x, h.p.y + 4.4 + sin(this.t * 6) * 0.2, h.p.z); this.arrow.rotation.y = this.t * 3; this.arrow.material.color.set(TEAMS[h.team].color);
       // it jumps and turns gold when a flip from here would take the ball

@@ -23,6 +23,7 @@ export function sound(e, me) {
     case 'bounce': { const v = Math.min(0.5, e.power * 0.022); if (e.hit === 'rim') { tone(410, 0.5, { type: 'triangle', to: 380, vol: v }); tone(1130, 0.25, { vol: v * 0.4 }); } else if (e.hit === 'board') { tone(170, 0.2, { to: 110, vol: v }); hiss(900, 0.08, { vol: v }); } else { tone(118, 0.24, { to: 40, vol: Math.min(0.6, v * 1.6) }); tone(210, 0.07, { type: 'triangle', to: 90, vol: v * 0.6 }); hiss(320, 0.07, { vol: v * 0.6 }); } break; }
     case 'basket': hiss(5200, 0.34, { to: 1600, vol: 0.5, q: 0.7 }); [523, 659, 784, 1047].slice(0, e.pts === 3 ? 4 : 3).forEach((f, i) => tone(f * (e.team === me.team ? 1 : 0.75), 0.3, { type: 'triangle', vol: 0.2, at: 0.12 + i * 0.08 })); break;
     case 'shoot': hiss(600, 0.3, { to: 2600, vol: 0.3 * near }); tone(180, 0.16, { type: 'square', to: 420, vol: 0.1 * near }); break;
+    case 'fake': tone(260, 0.12, { type: 'triangle', to: 130, vol: 0.18 * near }); hiss(900, 0.1, { to: 400, vol: 0.12 * near }); break;
     case 'pass': case 'throw': hiss(500, 0.2, { to: 1500, vol: 0.22 * near }); break;
     case 'flip': hiss(500 + e.chain * 180, 0.36, { to: 2300 + e.chain * 500, vol: 0.4 * near, q: 0.8 }); tone(150 + e.chain * 45, 0.26, { type: 'triangle', to: 420 + e.chain * 110, vol: 0.2 * near }); break;
     case 'bat': tone(210, 0.18, { to: 80, vol: 0.45 * near }); hiss(1400, 0.1, { vol: 0.35 * near }); break;

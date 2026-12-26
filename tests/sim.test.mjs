@@ -37,6 +37,22 @@ test('with the ball each arm works alone, holds while held, and rears the car up
   run(m, 1, idle); assert.equal(c.arms[0].state, 'down'); assert.equal(m.ball.holder, null);
 });
 
+test('thumb steering bends the shot smoothly, further the further you slide, and the forecast agrees', () => {
+  const end = (bend) => { const m = new Match({ practice: true }), c = place(m, -40, 0, 1, 0); let l = null, z = null; run(m, 4, () => ({ ...idle, left: c.arms[0].q < 0.5 && !l, right: c.arms[0].q < 0.5 && !l, bend }), () => { if (m.ball.holder) return; l ??= m.landing(m.ball.p, m.ball.v); if (z === null && m.ball.v.y < 0 && m.ball.p.y < HOOP.y) z = m.ball.p.z; }); assert.ok(Math.abs(l.z - z) < 1, `${l.z} ${z}`); return z; };
+  const z = [-1, -0.5, -0.2, 0, 0.2, 0.5, 1].map(end); console.log('steered landings', z.map(v => v.toFixed(1)).join(' '));
+  for (let i = 1; i < z.length; i++) assert.ok(z[i] > z[i - 1] + 0.5); assert.ok(Math.abs(z[3]) < 0.1 && z[6] > 6 && Math.abs(z[0] + z[6]) < 0.2);
+});
+test('a steered shot can score with the nose off the hoop, and counts as a shot', () => {
+  let n = 0; for (let q = 0.1; q < 1; q += 0.02) for (const bend of [0.4, 0.6, 0.8]) { const m = new Match({ practice: true }), a = -0.25, c = place(m, H.x - 26, 0, H.x - 26 + Math.cos(a), Math.sin(a)); let done = false; run(m, 4, () => { if (c.arms[0].q >= q) done = true; return { ...idle, left: !done, right: !done, bend }; }); if (c.stats.makes) n++; }
+  assert.ok(n > 2, String(n));
+});
+test('a pump fake lowers the tyres, keeps the ball, and can be loaded again', () => {
+  const m = new Match({ practice: true }), c = place(m, 0, 0, 1, 0), B = { ...idle, left: true, right: true, bend: 0 }, seen = [], log = () => seen.push(...m.events.splice(0).map(e => e.type));
+  run(m, 0.8, B, log); assert.ok(c.arms[0].q > 0.5); run(m, 0.3, { ...idle, fake: true }, log); assert.ok(c.arms.every(a => a.state === 'down' && a.th === 0));
+  run(m, 0.5, idle, log); assert.equal(m.ball.holder, c); assert.equal(seen.filter(t => t === 'fake').length, 1); assert.ok(!seen.includes('shoot') && !seen.includes('throw'));
+  run(m, 0.5, B, log); run(m, 0.02, { ...idle, fake: true }, log); run(m, 0.5, B, log); assert.ok(c.arms[0].state === 'up' && c.arms[0].q > 0.2); run(m, 0.3, idle, log); assert.equal(m.ball.holder, null);
+});
+
 // ── turning ──
 const away = (m) => { Object.assign(m.ball.p, { x: -60, y: 1.7, z: -36 }); m.ball.v = { x: 0, y: 0, z: 0 }; return m; };
 test('holding a direction keeps turning: a quick, tight U-turn and no angle where it stalls', () => {

@@ -3,10 +3,11 @@ import { COURT, HOOP, THROW, CAR } from './config.js';
 import { HOOPS, flat, clamp, steerToward } from './sim.js';
 
 //                    rookie  pro   all-star
-const MISS  = [8.5, 5.5, 3.4];          // how far long or short their shots drift
+const MISS  = [10, 5.8, 3.4];          // how far long or short their shots drift
 const REACT = [0.5, 0.6, 0.28];     // seconds in range before they flip for the ball
 const PUSH  = [0.83, 0.86, 0.94];    // throttle
 const COOL  = [3, 2, 1.2];           // seconds between flips
+const EASY = [1.1, 1.1, 1];           // the ring makes Flip Shot and Pop Shot easier, so they miss by more
 const V = CAR.maxSpeed * 0.95;
 const { abs, hypot, max, min, cos, sin, sign } = Math;
 
@@ -38,20 +39,19 @@ const plan = (m, c) => { // pick a place to shoot from for this possession
 function trick(m, c, hoop, a, front, foe, fd) {
   const k = c.bot, b = m.ball, S = m.skill, fly = m.preview(c), l = fly && m.landing(b.p, fly);
   const past = l ? ((l.x - hoop.x) * (hoop.x - b.p.x) + (l.z - hoop.z) * (hoop.z - b.p.z)) / (hypot(hoop.x - b.p.x, hoop.z - b.p.z) || 1) : -99;
+  const miss = clamp(k.miss * EASY[S], -9, 12); // within what this way of shooting can reach
   const was = k.past; k.past = past; const on = front && abs(a.ang) * a.D < (S ? 4.5 : 6), pressed = m.time - k.since > 9;
-  // go round again if this run got too close
-  if (b.holder === c && (k.away || a.D < 13)) { k.away = a.D < 36; drive(m, c, hoop.x - sign(hoop.x) * 46, c.p.z > 0 ? 14 : -14); return true; }
   if (b.pop === c) {
     drive(m, c, hoop.x, hoop.z); out.throttle = c.speed > 22 ? 0 : 0.6; const wide = abs(a.ang) * a.D;
-    out.action = wide < 3 && !c.was && (was - k.miss) * (past - k.miss) <= 0; return true;
+    out.action = wide < 3 && !c.was && (was - miss) * (past - miss) <= 0; return true;
   }
   if (!on || a.D > 54 || c.p.y > 3) return false;
   drive(m, c, hoop.x, hoop.z);
   if (m.shot === 'flip') {
-    if (past > k.miss + 2.5) out.throttle = c.speed > 4 ? -0.8 : 0; // too much on it: slow down until it lands short enough
+    if (past > miss + 2.5) out.throttle = c.speed > 4 ? -0.8 : 0; // too much on it: slow down until it lands short enough
     // nearly stopped and still too long: throw it anyway, never sit there waiting
-    out.action = !c.was && (abs(past - k.miss) < 1.5 || (past > k.miss && c.speed < 8)) && (a.D < k.spot.d + 16 || pressed || fd < 16 || c.speed < 8);
-  } else out.action = !c.was && a.D < k.spot.d + 14 && a.D > 20;
+    out.action = !c.was && (abs(past - miss) < 1.5 || (past > miss && c.speed < 8)) && (a.D < k.spot.d + 16 || pressed || (S && fd < 16) || c.speed < 8);
+  } else out.action = !c.was && a.D < k.spot.d + (S ? 16 : 20) && a.D > 18;
   return true;
 }
 
@@ -73,9 +73,11 @@ function decide(m, c, dt) {
     if (!c.was && m.size > 1 && fd < 6 && c.safe <= 0 && k.wait <= 0) {
       k.wait = 0.5;
       const open = m.cars.some(o => o !== c && o.team === c.team && flat(o.p, hoop) < a.D + 8 && m.cars.every(e => e.team === c.team || flat(e.p, o.p) > 8));
-      if (open && m.rand() < 0.55) { if (m.shot === 'aim') k.tap = 0.06; else if (b.holder === c) { out.action = out.pass = true; drive(m, c, hoop.x, hoop.z); return out; } }
+      if (open && m.rand() < (m.shot === 'aim' ? 0.55 : 0.3)) { if (m.shot === 'aim') k.tap = 0.06; else if (b.holder === c) { out.action = out.pass = true; drive(m, c, hoop.x, hoop.z); return out; } }
     }
     if (k.tap > 0) { k.tap -= dt; out.action = k.tap > 0; drive(m, c, hoop.x, hoop.z); return out; }
+    // too close to shoot: go back out and come round again
+    if (b.holder === c && !(k.fire && c.arms[0].state === 'up') && (k.away || a.D < 13)) { k.away = a.D < 34; k.fire = false; drive(m, c, hoop.x - sign(hoop.x) * 46, c.p.z > 0 ? 14 : -14); return out; }
     if (m.shot !== 'aim' && trick(m, c, hoop, a, front, foe, fd)) return out;
     const late = m.time - k.since > 7 || (m.clock < 2.5 && !m.overtime);
     if (!k.fire && front && abs(a.ang) < 0.5 && (a.D < k.spot.d + 6 || (late && a.D < 52)) && a.D > 12.5 && c.p.y < 3) k.fire = true;

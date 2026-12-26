@@ -107,6 +107,15 @@ test('Pop Shot: a rival can flip into a low popped ball, but popping it under th
   const { m: n } = trick('pop', H.x - 3); n.step(B2); run(n, 2.5, idle); assert.equal(n.score[0], 0);
 });
 
+test('your own shot is never spoiled by driving in after it', () => {
+  for (const shot of ['flip', 'pop']) { let made = 0, shots = 0; for (let w = 0; w < 24; w++) { const m = new Match({ practice: true, shot }), c = place(m, 5, 0, H.x, 0); let done = false, over = false, scooped = false; run(m, 0.4, { ...idle, throttle: 0.8 }); if (shot === 'pop') { m.step(B2); run(m, 0.1 + w * 0.05, { ...idle, throttle: 0.8 }); } else run(m, w * 0.05, { ...idle, throttle: 0.8 });
+    if (!m.owner) continue; m.events.length = 0; m.step({ ...B2, throttle: 1 }); if (!m.ball.shot) continue; shots++; run(m, 3, { ...idle, throttle: 1 }, () => { for (const e of m.events.splice(0)) { if (e.type === 'basket' && !over) made++; if (['basket', 'miss'].includes(e.type)) over = true; if (['basket', 'miss', 'bounce'].includes(e.type)) done = true; if (e.type === 'grab' && !done) scooped = true; } }); assert.ok(!scooped, shot); }
+    console.log(`${shot}: ${made}/${shots} drop with the car driving in behind`); assert.ok(made >= 3); }
+});
+test('Pop Shot: floating into the hoop without hitting it never scores', () => {
+  for (let d = 14; d <= 44; d += 2) for (const z of [0, 2]) { const m = new Match({ practice: true, shot: 'pop' }); place(m, H.x - d, z, H.x, 0); run(m, 0.4, { ...idle, throttle: 1 }); if (m.phase !== 'play') continue; m.step({ ...B2, throttle: 1 }); run(m, 3, { ...idle, throttle: 1 }); assert.equal(m.score[0], 0, `from ${d}`); }
+});
+
 // ── picking up ──
 test('driving near a loose ball is enough to pick it up', () => {
   for (const off of [-6, -4, 0, 4, 6]) { const m = new Match({ practice: true }), c = place(m, -15, off, 1, off, false); Object.assign(m.ball.p, { x: 5, y: 1.62, z: 0 }); m.ball.v = { x: 0, y: 0, z: 0 }; let got = false; run(m, 1.2, { ...idle, throttle: 1 }, () => { got ||= m.ball.holder === c; }); assert.ok(got, `missed at ${off}`); }

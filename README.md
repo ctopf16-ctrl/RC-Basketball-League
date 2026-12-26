@@ -34,7 +34,7 @@ The three big buttons at the top of the menu. Same court, cars and driving, but 
 | **Flip Shot** | Midnight, lime and violet neon | Just flip. The flip throws the ball, and your speed sets the distance |
 | **Pop Shot** | Sunny morning, blue and red | Tap to pop the ball up, tap again to flip up and hit it. Its height sets the distance |
 
-In Flip Shot and Pop Shot a ring on the floor and a see-through ball show where the shot comes down. They turn gold on the hoop. A roll (one tyre) sends the ball round that side and back to the same spot, and a flip toward a team-mate is a pass. In Flip Shot, back up and flip to throw it over your shoulder. In Pop Shot, leave the ball alone and it drops back onto the car.
+In Flip Shot and Pop Shot a ring on the floor and a see-through ball show where the shot comes down. They turn gold on the hoop, and so does the button on a phone. A roll (one tyre) sends the ball round that side and back to the same spot, and a flip toward a team-mate is a pass. In Flip Shot, back up and flip to throw it over your shoulder. In Pop Shot, leave the ball alone and it drops back onto the car.
 
 ## Two other games
 
@@ -44,7 +44,7 @@ Each menu links to the others.
 |---|---|---|---|
 | **Rooftop** (`/`) | Painted 3D rooftop | Behind the car | Flip for speed and to take the ball; three ways to shoot; ride the walls to dunk |
 | **Shoebox** (`/shoebox/`) | Handmade cardboard diorama | Fixed, looking down at the box | Point and go, one button. Zip into a rival to take the ball, hold and let go to shoot, hit a kicker to slam. Play never stops |
-| **Big Air** (`/bigair/`) | Flat sports-poster shapes and stripes | Side on | Jump, jet and flip through the air. The ball is never carried, only hit |
+| **Big Air** (`/bigair/`) | Flat sports-poster shapes and stripes | Side on | Jump, jet and flip through the air. The ball is never carried, only hit. A flip is your shot |
 
 In Rooftop:
 
@@ -66,7 +66,14 @@ In Shoebox:
 | Drive | WASD / arrows | left thumb | point | stick |
 | Zip, shoot | Space | the big button | click | A |
 
-Every version has its own `js/config.js` tuning sheet. The files below are for Rooftop.
+In Big Air:
+
+- **Score on the right.** Get behind the ball and hit it that way.
+- **Flip to shoot.** Jump by the ball, then jump again. A flip pulls the ball towards the hoop.
+- **Watch the dots.** They show where your next hit will go. Big white dots mean it goes in.
+- **Wrong side of the ball?** Drive through it. It pops up and you come out behind it.
+
+Every game has its own `js/config.js` tuning sheet. The files below are for Rooftop.
 
 ## Make it yours
 

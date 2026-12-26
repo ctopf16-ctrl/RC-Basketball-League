@@ -123,7 +123,7 @@ export class Match {
     const row = [0, 13, -13];
     for (const c of this.cars) {
       const s = c.team === 0 ? -1 : 1;
-      const back = conceded === null ? 22 : conceded === c.team ? 16 : 26;
+      const back = conceded === null ? 22 : conceded === c.team ? 12 : 32; // whoever was scored on gets to the ball first
       set(c.p, V(s * (back + c.slot * 5), CAR.rideHeight, row[c.slot]));
       set(c.v, V()); set(c.f, V(-s)); set(c.u, V(0, 1));
       Object.assign(c, { w: 0, speed: 0, noCatch: 0, safe: 0, fire: -1, stun: 0, tumble: 9 }); Object.assign(c.flip, { t: 9, chain: 0, buf: 0, turn: 0 });
@@ -525,6 +525,7 @@ export class Match {
       const d = V(b.p.x - c.p.x, b.p.y - c.p.y, b.p.z - c.p.z);
       if (hypot(d.x, d.y, d.z) > 8) continue;
       if (this.flipHits(c)) continue; if (b.pop) continue;
+      if (b.shot && b.shot.by === c && !b.shot.touched) continue; // your own shot flies past you: driving in after it never spoils it
       const l0 = (this.lift(c, 0) + this.lift(c, 1)) / 2, rr = cross(c.f, c.u), lf = dot(d, c.f), lu = dot(d, c.u) - l0, lr = dot(d, rr);
       // near is good enough: it hops into the cradle from any side. Only a ball that was just thrown is off limits.
       if (c.noCatch <= 0 && c.stun <= 0 && b.freeT > 0.35 && !(b.shot && b.v.y > 0) && hypot(lf - 0.5, lr) < (this.flipping(c) ? SCOOP.flipReach : SCOOP.reach) && lu > -2.2 && lu < SCOOP.high
@@ -546,6 +547,10 @@ export class Match {
     const b = this.ball, c = b.pop, p = b.p, k = 1 - exp(-16 * dt), rest = c.p.y + 0.6 + BALL.radius, vy = b.v.y - POPSHOT.gravity * dt;
     p.x += c.v.x * dt; p.z += c.v.z * dt; p.x += (c.p.x - p.x) * k; p.z += (c.p.z - p.z) * k; p.y += vy * dt; set(b.v, V(c.v.x, vy, c.v.z));
     if (underNet(p, b.v, BALL.radius)) b.v.y = -4;
+    // it can't float into the hoop by itself: it stops at the front of the rim, and you have to hit it
+    const edge = COURT.halfL - HOOP.S - HOOP.R - BALL.radius - 0.4, was = abs(b.prev.x);
+    if (p.y > HOOP.y - 3.5 && c.p.y < HOOP.y && was <= edge + 0.01 && abs(p.x) > edge && abs(p.z) < HOOP.R + BALL.radius) p.x = sign(p.x) * edge;
+    if (flat(p, c.p) > 6) { b.pop = null; b.freeT = 0; b.v.x = b.v.z = 0; return null; }
     if (c.stun > 0 || this.phase !== 'play') { b.pop = null; b.freeT = 0; return null; } // knocked over: it's loose
     const hit = hitRim(p, b.v, BALL.radius, BALL.rimBounce); if (hit) { b.pop = null; b.freeT = 0; return { hit: 'rim', power: hit }; }
     if (b.v.y < 0 && p.y <= rest + 0.15) { b.pop = null; b.holder = c; b.holdT = 0; set(b.from, p); this.emit('catch', { car: c }); }

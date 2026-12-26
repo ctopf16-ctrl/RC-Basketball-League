@@ -103,5 +103,6 @@ export function makeCar(paint, wheels, team) {
   for (const s of [-1, 1]) { const g = new T.Sprite(new T.SpriteMaterial({ map: glow(), color: 0xff4fd8, blending: T.AdditiveBlending, depthWrite: false, opacity: 0.75 })); g.position.set(s * 0.52, 0.15, 2.1); g.scale.setScalar(1.25); body.add(g); }
   const under = new T.Mesh(new T.PlaneGeometry(7.6, 7.6).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: glow(), color: team, transparent: true, opacity: 0.6, blending: T.AdditiveBlending, depthWrite: false }));
   under.position.y = 0.06 - ARM.tyre; tilt.add(body); root.add(tilt, under);
-  return { root, tilt, arm, body, spin, flames, mat, under };
+  const own = [under.geometry, ...flames.map(f => f.geometry)]; // made for this car alone, freed with it
+  return { own, root, tilt, arm, body, spin, flames, mat, under };
 }

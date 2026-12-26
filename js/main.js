@@ -27,7 +27,7 @@ function menu(v = 'menu') {
 }
 // swap to another way of shooting: new rules, new time of day
 function version(id) {
-  save.version = id; keep(); ver = dress(id); stage.build(ver.look); stage.resize(); stage.setCars(m, save); stage.fresh = true; words();
+  save.version = id; keep(); if (location.search) history.replaceState(null, '', location.pathname); ver = dress(id); stage.build(ver.look); stage.resize(); stage.setCars(m, save); stage.fresh = true; words();
 }
 function words() { // everything on screen that depends on the version
   document.title = ver.title === 'RC Basketball League' ? ver.title : ver.title + ' · RC Basketball League';
@@ -35,6 +35,7 @@ function words() { // everything on screen that depends on the version
   document.querySelectorAll('[data-version]').forEach(b => { if (b !== body) b.setAttribute('aria-pressed', b.dataset.version === save.version); });
   $('howShoot').innerHTML = ver.how.map(([a, b]) => `<li><b>${a}.</b> ${b}</li>`).join('');
   $('howKeys').innerHTML = ver.keys.map((r) => `<tr>${r.map((c, i) => i ? `<td>${c}</td>` : `<th>${c}</th>`).join('')}</tr>`).join('');
+  $('howPad').textContent = 'Flip, ' + (save.version === 'pop' ? 'Pop, Hit it' : ver.pads[1]);
   $('howName').textContent = 'How to play: ' + ver.name;
 }
 function play() {
@@ -75,7 +76,7 @@ function hud(force) {
   const t = m.practice || m.overtime ? m.clock : Math.ceil(m.clock); put('clock', (m.overtime ? '+' : '') + Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0'));
   $('clock').classList.toggle('low', !m.practice && !m.overtime && m.clock < 10);
   const held = m.owner === me, aims = m.shot === 'aim', up = me.arms.map(a => a.state === 'up' ? a.q : null), on = aims && (up[0] !== null || up[1] !== null), popped = m.ball.pop === me;
-  $('dial').hidden = !on; if (held && !pad.slide && pad.kind !== 'touch') pad.aim = 0.45; pad.slide = held && aims; $('tyres').classList.toggle('ball', held); $('tyres').classList.toggle('slide', held && aims); $('tyres').classList.toggle('hot', popped);
+  $('dial').hidden = !on; if (held && !pad.slide && pad.kind !== 'touch') pad.aim = 0.45; pad.slide = held && aims; $('tyres').classList.toggle('ball', held); $('tyres').classList.toggle('slide', held && aims); $('tyres').classList.toggle('hot', popped); $('tyres').classList.toggle('good', held && !!stage.good);
   put('padL', held ? ver.pads[0] : 'L'); put('mid', !held ? 'Flip' : popped ? 'Hit it' : ver.pads[1]); put('padR', held ? ver.pads[2] : 'R'); $('fake').hidden = !held;
   if (on) { // a dial that tilts with the ball, stretched so every change shows
     const q = up[0] ?? up[1]; $('needle').style.transform = `rotate(${-6 - 78 * q}deg)`; put('range', up[0] !== null && up[1] !== null ? (m.aim(me).three ? '3 points' : '2 points') : up[0] !== null ? 'Bends left' : 'Bends right');

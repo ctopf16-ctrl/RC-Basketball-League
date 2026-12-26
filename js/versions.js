@@ -80,12 +80,14 @@ const TWIN = { twin: true, pads: ['L', 'Flip', 'R'], tip: '', keys: [], teams: [
 const DRIVE = [['Drive', 'Left stick, left wheels. Right stick, right wheels. Both up to go, one further than the other to turn, one up and one down to spin on the spot.'],
   ['Flip a side', 'Let go of a stick while you are pushing it and that side flips: up rolls you round that way at speed, down swings you round sharply. The wheels roll on for a moment while your thumb comes back.'],
   ['Full flip', 'Let go of both together for speed, and to take the ball off a rival. Again as you land and each one is faster. Pull both back and let go to come out facing the other way.'],
-  ['Don\'t flip', 'Slide your thumb back to the middle before you lift it.']];
-const KEYS2 = 'W and S for the left wheels, up and down arrows for the right, A and D to turn. Letting go flips, unless you hold Space. ', PAD2 = 'Each stick drives the wheels on its side. Let one spring back to flip that side. ', TOUCH2 = 'Each thumb drives the wheels on its side. Lift off to flip that side. ';
+  ['Don\'t flip', 'Slide your thumb back to the middle before you lift it.'],
+  ['On a keyboard', 'W and S for the left wheels, up and down arrows (or I and K) for the right, A and D to turn. Letting go of a key flips. Hold Space while you let go and it doesn\'t.'],
+  ['On a gamepad', 'Left stick and right stick. Let one spring back to flip, ease it back to stop.']];
+const KEYS2 = 'W and S for the left wheels, up and down arrows for the right, A and D to turn. Letting go flips, unless you hold Space. ', PAD2 = 'Each stick drives the wheels on its side. Let one spring back to flip that side. ', TOUCH2 = 'Each thumb drives its own side. Lift it to flip that side. ';
 const say = (t) => ({ keys: KEYS2 + t, pad: PAD2 + t, touch: TOUCH2 + t });
 Object.assign(VERSIONS, {
   quick: { ...TWIN, shot: 'flip', name: 'Quick Flick', line: 'Let go of both to shoot', title: 'Quick Flick', lead: 'A stick for the wheels on each side. Let go of both and the flip throws the ball.', css: { night: '#0d3340', sun: '#ffcf4a', ink: '#0d3340' }, drive: DRIVE,
-    hint: say('With the ball, let go of both when the ring is under the hoop'),
+    hint: say('With the ball, let go of both when the ring turns gold'),
     how: [['Shoot', 'With the ball, let go of both sticks together. The flip throws it off the roof, and the faster you go the further it lands. Go when the ring turns gold.'], ['Dodge', 'Let go of one stick and you roll to that side with the ball still on board.'], ['Bend it', 'Let go while you are turning and the ball bends that way. The dots show it.'], ['Over the shoulder', 'Back up toward the hoop with both sticks down and let go.'], ['Pass', 'Flick toward a team-mate instead of the hoop.']] },
   sling: { ...TWIN, shot: 'aim', name: 'Slingshot', line: 'Pull back, let go to shoot', title: 'Slingshot', lead: 'A stick for the wheels on each side. Pull both back like a slingshot and let go to shoot.', css: { night: '#0d3340', sun: '#ffcf4a', ink: '#0d3340' }, drive: DRIVE,
     hint: say('With the ball, pull both back to aim and let go to shoot'),

@@ -96,3 +96,5 @@ header b{min-width:66px;padding:8px 10px;color:#141236;transform:skewX(-9deg)}he
 .rail[data-on=held]{border-color:#ffffffaa}.rail[data-on=go]{border-color:var(--chalk)}.rail[data-on=go] b{background:var(--chalk);box-shadow:0 0 0 5px #ffffff40}
 #twin.ball .rail:is([data-on=go],[data-on=pull]){border-color:#e8762c}#twin.ball .rail:is([data-on=go],[data-on=pull]) b{background:#ff9446}#twin.good .rail b,#twin.good .rail[data-on] b{background:#ffd23e;box-shadow:0 0 0 6px #ffd23e66}#twin.good .rail{border-color:#ffd23e}
 .corner{z-index:2}.family b{color:var(--sun)}
+[data-twin=true][data-input=touch] #hint{top:auto;bottom:calc(10px + var(--B));max-width:min(360px,calc(100% - 270px - var(--L) - var(--R)));text-wrap:balance}
+@media(max-aspect-ratio:1/1){[data-twin=true][data-input=touch] #hint{bottom:calc(206px + var(--B));max-width:92%}.rail{left:calc(70px + var(--L))}#twin>div+div .rail{left:calc(100% - 70px - var(--R))}.family{display:none}}

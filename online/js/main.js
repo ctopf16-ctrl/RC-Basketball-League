@@ -8,7 +8,7 @@ const GAMES = {
   aim: { name: 'Rooftop', line: 'Aim up and down', page: '../index.html?net', bg: 'linear-gradient(160deg,#6a3f98,#e2617e 60%,#ffa765)' },
   flip: { name: 'Flip Shot', line: 'Your flip throws it', page: '../index.html?net', bg: 'linear-gradient(160deg,#0c1440,#3f56b8 60%,#b45cff)' },
   pop: { name: 'Pop Shot', line: 'Pop it up, hit it', page: '../index.html?net', bg: 'linear-gradient(160deg,#1c6fd0,#4aa5ee 60%,#ff4b5c)' },
-  quick: { name: 'Quick Flick', line: 'Two sticks, let go to shoot', page: '../index.html?net', bg: 'linear-gradient(160deg,#10394f,#1f7a7d 60%,#ff8a1f)' },
+  quick: { name: 'Quick Flick', line: 'Two sticks, let go', page: '../index.html?net', bg: 'linear-gradient(160deg,#10394f,#1f7a7d 60%,#ff8a1f)' },
   sling: { name: 'Slingshot', line: 'Two sticks, pull back', page: '../index.html?net', bg: 'linear-gradient(160deg,#10394f,#1f7a7d 60%,#ffcf4a)' },
   onetwo: { name: 'One-Two', line: 'Two sticks, pop and hit', page: '../index.html?net', bg: 'linear-gradient(160deg,#10394f,#1f7a7d 60%,#9b4dff)' },
   shoebox: { name: 'Shoebox', line: 'Toy cars, one button', page: '../shoebox/index.html?net', bg: 'linear-gradient(160deg,#7d5426,#a8763c 60%,#4f9a3a)' },

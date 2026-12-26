@@ -1,5 +1,5 @@
 // Computer drivers. They use the same controls a player has.
-import { COURT } from './config.js';
+import { COURT, THROW } from './config.js';
 import { HOOPS, flat, clamp, steerToward } from './sim.js';
 
 //                    rookie  pro   all-star
@@ -10,7 +10,7 @@ const TURBO = [0.25, 0.7, 1];         // how freely they boost
 const { abs, hypot, max, min, cos, sin, sign } = Math;
 
 const out = { steer: 0, throttle: 0, boost: false, drift: false, action: false, left: false, right: false, direct: true };
-const REACH = 5.2, HIGH = 6.5; // when a swung tyre is worth trying
+const REACH = 5.6, HIGH = 7.2; // when a swung tyre is worth trying
 
 function drive(m, c, x, z, { stop = 0, boost = false } = {}) {
   x = clamp(x, 3 - COURT.halfL, COURT.halfL - 3); z = clamp(z, 3 - COURT.halfW, COURT.halfW - 3);
@@ -25,7 +25,7 @@ function drive(m, c, x, z, { stop = 0, boost = false } = {}) {
 }
 
 const plan = (m, c) => { // pick a place to shoot from for this possession
-  const three = m.rand() < 0.3, d = three ? 30 + m.rand() * 3 : 15 + m.rand() * 9, a = (m.rand() - 0.5) * (three ? 1.7 : 2.0);
+  const three = m.rand() < 0.3, d = three ? THROW.threeLine + 1 + m.rand() * 3 : 16 + m.rand() * 11, a = (m.rand() - 0.5) * (three ? 1.7 : 2.0);
   const h = HOOPS[c.team], s = -sign(h.x);
   c.bot.spot = { x: h.x + s * cos(a) * d, z: sin(a) * d, d };
   c.bot.miss = (m.rand() + m.rand() + m.rand() - 1.5) / 0.75 * 2 * MISS[m.skill];
@@ -55,9 +55,9 @@ function decide(m, c, dt) {
     }
     if (k.tap > 0) { k.tap -= dt; out.action = k.tap > 0; drive(m, c, hoop.x, hoop.z); return out; }
     const late = m.time - k.since > 7 || (m.clock < 2.5 && !m.overtime);
-    if (!k.fire && front && abs(a.ang) < 0.5 && (a.D < k.spot.d + 6 || (late && a.D < 46)) && a.D > 12.5 && c.p.y < 3) k.fire = true;
+    if (!k.fire && front && abs(a.ang) < 0.5 && (a.D < k.spot.d + 6 || (late && a.D < 52)) && a.D > 12.5 && c.p.y < 3) k.fire = true;
     if (k.fire) { // settle, rear up, and let go when the flight looks about right
-      const want = a.D > 32 ? 14 : a.D > 24 ? 6 : 0;
+      const want = a.D > 44 ? 10 : a.D > 30 ? 4 : 0;
       drive(m, c, hoop.x, hoop.z); out.boost = false; out.throttle = c.speed > want + 3 ? -0.7 : c.speed < want - 2 ? 0.5 : 0;
       const [q] = m.raised(c), v = m.throwOf(c, [q || 0, q || 0]), l = m.landing(b.p, v);
       const past = l ? ((l.x - hoop.x) * (hoop.x - b.p.x) + (l.z - hoop.z) * (hoop.z - b.p.z)) / (a.D || 1) : -99;

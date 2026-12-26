@@ -17,6 +17,7 @@ button:hover{background:#ffffff3a}button:active{transform:translateY(1px)}
 :focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 .go{background:var(--sun);color:#1d1b4b;font-size:30px;padding:12px 44px;min-height:58px;transform:skewX(-7deg)}.go:hover{background:#ffe09a}.go:active{transform:skewX(-7deg) translateY(2px)}
 nav{display:flex;flex-wrap:wrap;gap:10px}
+.more{align-items:center;gap:4px 16px}.more span{color:#cfc8ff}.more a{color:var(--sun);min-height:44px;display:flex;align-items:center;text-underline-offset:4px}
 .rows{display:grid;gap:8px}.pick{display:flex;flex-wrap:wrap;gap:4px}
 .pick button{min-width:76px}.pick [aria-pressed=true]{background:var(--volt);color:#0c2430}
 [data-free=true] .vs{opacity:.35;pointer-events:none}
@@ -61,3 +62,6 @@ header b{min-width:66px;padding:8px 10px;color:#141236;transform:skewX(-9deg)}he
 @media(prefers-reduced-motion:reduce){#toast.on,#count.on{animation:none}}
 @media(max-height:430px){main{padding-top:calc(12px + var(--T));padding-bottom:calc(12px + var(--B))}.lead{display:none}.swatch{max-width:none}.swatch button{width:44px;height:44px}}
 @media(max-aspect-ratio:1/1){main[data-screen=garage]{background:linear-gradient(#1d1b4be0 0,#1d1b4b00 16%,#1d1b4b00 30%,#1d1b4bf2 46%)}.swatch{max-width:none}}
+
+@media(min-aspect-ratio:1/1){.more{position:absolute;right:calc(22px + var(--R));bottom:calc(10px + var(--B));padding:0 14px;background:#1d1b4bb8;border-radius:6px}}
+@media(min-aspect-ratio:1/1) and (max-height:600px){main[data-screen=menu]{gap:9px}main[data-screen=menu] h1{font-size:46px;max-width:none}}

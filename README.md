@@ -21,6 +21,18 @@ Locally: `npm start`, then open the address it prints.
 | Camera | C | Cam | Y |
 | Pause | P / Esc | Pause | Start |
 
+## Three versions
+
+One idea, three different games. Each main menu links to the other two.
+
+| | Look | Camera | How it moves and scores |
+|---|---|---|---|
+| **Rooftop** (`/`) | Turquoise and hot pink rooftop at dusk | Behind the car | Twin swing arms throw, hook and bat the ball; ride the walls to dunk |
+| **Shoebox** (`/shoebox/`) | Handmade cardboard diorama | Fixed, looking down at the box | Pull-back toy cars: wind up, let go, roll. A spoon catapult lobs the ball |
+| **Big Air** (`/bigair/`) | Flat sports-poster shapes and stripes | Side on | Jump, jet and flip through the air. The ball is never carried, only hit |
+
+Every version has its own `js/config.js` tuning sheet. The files below are for Rooftop.
+
 ## Make it yours
 
 - `js/config.js`: every tuning number (speed, grip, boost, arm swing, throw power, hoop size, court size, colours), with comments

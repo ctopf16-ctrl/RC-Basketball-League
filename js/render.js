@@ -100,7 +100,7 @@ class Sparks { // one pooled point cloud for all effects
 
 export class Stage {
   constructor(el, mobile) {
-    this.mobile = mobile; this.cars = []; this.shake = 0; this.cheer = 0; this.dir = new T.Vector3(1, 0, 0); this.cam = new T.Vector3(); this.look = new T.Vector3(); this.kick = [0, 0]; this.t = 0;
+    this.mobile = mobile; this.cars = []; this.shake = 0; this.cheer = 0; this.dir = new T.Vector3(1, 0, 0); this.cam = new T.Vector3(); this.look = new T.Vector3(); this.kick = [0, 0]; this.t = 0; this.squash = 0; this.sq = 0; this.air = 0;
     const r = this.r = new T.WebGLRenderer({ canvas: el, antialias: !mobile, powerPreference: 'high-performance' });
     r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.12; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap;
     this.scale = min(devicePixelRatio || 1, mobile ? 1.75 : 2);
@@ -110,12 +110,12 @@ export class Stage {
     const pm = new T.PMREMGenerator(r), es = new T.Scene(); es.add(new T.Mesh(new T.SphereGeometry(50, 24, 16), new T.MeshBasicMaterial({ map: sky, side: T.BackSide }))); for (let i = 0; i < 4; i++) { const l = new T.Mesh(new T.BoxGeometry(9, 1, 5), new T.MeshBasicMaterial({ color: new T.Color(6, 6, 6) })); l.position.set(i < 2 ? 14 : -14, 22, i % 2 ? 12 : -12); es.add(l); }
     s.environment = pm.fromScene(es, 0.03).texture; s.environmentIntensity = 0.75;
     s.add(new T.HemisphereLight(0xffe3d0, 0x6b4a70, 1.5));
-    const sun = this.sun = new T.DirectionalLight(0xffe2b8, 2.6); sun.position.set(-24, 62, 27); sun.castShadow = true; const q = 2048; sun.shadow.mapSize.set(q, q); Object.assign(sun.shadow.camera, { left: -62, right: 62, top: 46, bottom: -46, near: 5, far: 150 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; s.add(sun, sun.target);
+    const sun = this.sun = new T.DirectionalLight(0xffe2b8, 2.6); sun.position.set(-24, 62, 27); sun.castShadow = true; const q = 2048; sun.shadow.mapSize.set(q, q); Object.assign(sun.shadow.camera, { left: -72, right: 72, top: 54, bottom: -54, near: 5, far: 160 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; s.add(sun, sun.target);
     this.court(); this.outside(); this.crowd(); this.hoops();
-    const ball = this.ball = new T.Mesh(new T.SphereGeometry(BALL.radius, 28, 20), new T.MeshStandardMaterial({ map: ballTexture(), roughness: 0.7 })); ball.castShadow = true; s.add(ball);
-    this.mark = new T.Mesh(new T.RingGeometry(1.2, 1.5, 32).rotateX(-PI / 2), new T.MeshBasicMaterial({ color: 0xfff3c4, transparent: true, opacity: 0.8, depthWrite: false })); s.add(this.mark);
+    const ball = this.ball = new T.Mesh(new T.SphereGeometry(BALL.radius, 28, 20), new T.MeshStandardMaterial({ map: ballTexture(), roughness: 0.7 })); ball.castShadow = true; this.ballBox = new T.Group(); this.ballBox.add(ball); s.add(this.ballBox);
+    this.mark = new T.Mesh(new T.RingGeometry(1.5, 1.85, 32).rotateX(-PI / 2), new T.MeshBasicMaterial({ color: 0xfff3c4, transparent: true, opacity: 0.8, depthWrite: false })); s.add(this.mark);
     this.sparks = new Sparks(s);
-    const dots = this.dots = new T.InstancedMesh(new T.SphereGeometry(0.17, 8, 6), new T.MeshBasicMaterial({ color: 0xffffff }), 26); dots.frustumCulled = false; dots.visible = false; s.add(dots);
+    const dots = this.dots = new T.InstancedMesh(new T.SphereGeometry(0.17, 8, 6), new T.MeshBasicMaterial({ color: 0xffffff }), 36); dots.frustumCulled = false; dots.visible = false; s.add(dots);
     this.arrow = new T.Mesh(new T.ConeGeometry(0.42, 0.8, 4).rotateX(PI), new T.MeshBasicMaterial({ color: 0xffffff })); this.arrow.visible = false; s.add(this.arrow);
     this.resize();
   }
@@ -208,13 +208,15 @@ export class Stage {
     const S = this.sparks;
     switch (e.type) {
       case 'basket': { const p = e.hoop, t = TEAMS[e.team].color; this.kick[e.team] = 1; this.cheer = 1; this.shake = max(this.shake, e.pts === 3 ? 0.5 : 0.3); S.burst(p, e.pts === 3 ? 150 : 100, [t, 0xffd166, 0xffffff], 15, 0.5, 1.7, 14); break; }
-      case 'bounce': if (e.hit === 'rim') this.shake = max(this.shake, 0.08); break;
+      case 'bounce': { const b = this.ballBox.position; // the ball is heavy: it squashes, thumps and kicks up dust
+        if (!e.car && e.power > 6) this.squash = max(this.squash, min(1, e.power / 34));
+        if (e.hit === 'rim') this.shake = max(this.shake, 0.14); else if (e.hit === 'floor' && e.power > 14) { this.shake = max(this.shake, min(0.34, e.power * 0.011) * max(0, 1 - this.cam.distanceTo(b) / 60)); for (let i = 0; i < 14; i++) { const a = i / 14 * 2 * PI; S.add(b.x + cos(a) * 1.3, 0.25, b.z + sin(a) * 1.3, cos(a) * e.power * 0.32, 1.2, sin(a) * e.power * 0.32, 0xffe3c0, 0.8, 0.5, 0, 3); } } break; }
       case 'steal': S.burst(e.victim.p, 26, [0xffffff, TEAMS[e.car.team].color], 12, 0.4, 0.6); break;
       case 'block': S.burst(e.car.p, 40, [0xffffff, TEAMS[e.car.team].color], 14, 0.45, 0.7, 10, 1); this.shake = max(this.shake, 0.3); this.cheer = max(this.cheer, 0.6); break;
       case 'bump': S.burst(e.p, min(30, e.power * 1.6 | 0), [0xffd166, 0xffffff], 9, 0.28, 0.45); break;
       case 'wreck': S.burst(e.car.p, 50, [0xffd166, 0xff7a1a, 0xffffff], 14, 0.45, 0.8); this.shake = max(this.shake, 0.45); break;
       case 'shoot': S.burst({ x: e.car.p.x, y: e.car.p.y + 3, z: e.car.p.z }, 16, 0xffffff, 8, 0.34, 0.5, 4); break;
-      case 'bat': S.burst(this.ball.position, 22, [0xffffff, TEAMS[e.car.team].color], 11, 0.4, 0.5, 8); this.shake = max(this.shake, 0.2); break;
+      case 'bat': S.burst(this.ballBox.position, 22, [0xffffff, TEAMS[e.car.team].color], 11, 0.4, 0.5, 8); this.shake = max(this.shake, 0.2); break;
       case 'thru': this.kick[e.end] = 1; break;
       case 'pad': S.burst({ x: e.car.p.x, y: 0.8, z: e.car.p.z }, e.big ? 22 : 9, 0xffd166, 7, 0.3, 0.45, 4); break;
       case 'overtime': case 'over': this.cheer = 1; break;
@@ -237,7 +239,7 @@ export class Stage {
       for (const w of o.spin) w.rotation.x += (c.speed + (c.boosting ? 6 : 0)) * dt / ARM.tyre;
       // each arm swings on its own; the car stands up on whichever tyres are left on the ground
       const th = c.arms.map(a => a.th < a.prev ? L(a.prev, a.th + PI) : L(a.prev, a.th)), h = th.map(t => sin(t) * ARM.length);
-      th.forEach((t, k) => { o.arm[k].rotation.x = t; }); o.tilt.position.y = (h[0] + h[1]) / 2; o.tilt.rotation.z = Math.atan2(h[0] - h[1], 2 * ARM.track);
+      th.forEach((t, k) => { o.arm[k].rotation.x = t; }); o.tilt.position.y = (h[0] + h[1]) / 2 - (m.ball.holder === c && m.ball.holdT < 0.36 ? 0.3 * sin(m.ball.holdT / 0.36 * PI) : 0); // sags as it takes the weight o.tilt.rotation.z = Math.atan2(h[0] - h[1], 2 * ARM.track);
       // the body leans back as the tyres lift, then snaps forward with the whip
       const pose = c.arms.reduce((n, a) => n + (a.state === 'up' ? -0.24 * a.q : a.state === 'whip' ? 0.2 * sin(min(PI, a.t * 14)) : 0), 0); o.body.rotation.x += (pose - o.body.rotation.x) * min(1, dt * 22);
       // big hits send the car rolling; it lands on whichever side is up
@@ -249,7 +251,7 @@ export class Stage {
     });
     const b = m.ball, B = this.ball; const bx = L(b.prev.x, b.p.x), by = L(b.prev.y, b.p.y), bz = L(b.prev.z, b.p.z);
     if (!b.holder) { const a = X.set(b.v.z, 0, -b.v.x), l = a.length(); if (l > 0.1) B.rotateOnWorldAxis(a.divideScalar(l), l * dt / BALL.radius * 0.7); }
-    B.position.set(bx, by, bz); this.mark.visible = !b.holder && by > 1.6; this.mark.position.set(bx, 0.09, bz); this.mark.scale.setScalar(1 + by * 0.05);
+    this.sq += (this.squash - this.sq) * min(1, dt * 40); this.squash *= exp(-11 * dt); if (this.sq > 0.02 && !b.holder) { const k = this.sq * 0.24; this.ballBox.scale.set(1 + k * 0.6, 1 - k, 1 + k * 0.6); } else this.ballBox.scale.setScalar(1); this.ballBox.position.set(bx, by, bz); this.mark.visible = !b.holder && by > 1.6; this.mark.position.set(bx, 0.09, bz); this.mark.scale.setScalar(1 + by * 0.05);
     if (b.shot && !b.holder) for (let i = 0; i < 2; i++) this.sparks.add(bx, by, bz, (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 2, i ? 0xffd166 : 0xff8a3c, 0.7, 0.4);
     m.pads.forEach((p, i) => { const g = this.pads[i], on = p.t <= 0; g.userData.e.visible = on; if (g.userData.gem) { g.userData.gem.visible = on; g.userData.gem.rotation.y = this.t * 2; g.userData.gem.position.y = 1.5 + sin(this.t * 3 + i) * 0.15; } });
     this.nets.forEach((n, i) => { if (this.kick[i] > 0.01) { this.kick[i] *= exp(-3.2 * dt); n.userData.shape(this.kick[i] * abs(cos(this.t * 11))); } });
@@ -257,7 +259,7 @@ export class Stage {
     // aiming arc
     // only the first part of the flight is drawn: judging the rest is the skill
     const D = this.dots, up = m.raised(me), aiming = opt.aim && b.holder === me && (up[0] > 0.04 || up[1] > 0.04); D.visible = !!aiming;
-    if (aiming) { const v = m.throwOf(me, up), p = { x: bx, y: by, z: bz }, o = new T.Object3D(), n = opt.line ? 26 : 11; D.count = n; D.material.color.set(up[0] !== null && up[1] !== null ? 0xffffff : 0xffd166); for (let i = 0; i < n; i++) { for (let q = 0; q < 4; q++) moveBall(p, v, 1 / 60); o.position.set(p.x, p.y, p.z); o.scale.setScalar(opt.line ? 1.3 : 1.5 - i * 0.09); o.updateMatrix(); D.setMatrixAt(i, o.matrix); } D.instanceMatrix.needsUpdate = true; }
+    if (aiming) { const v = m.throwOf(me, up), p = { x: bx, y: by, z: bz }, o = new T.Object3D(), n = opt.line ? 36 : 14; D.count = n; D.material.color.set(up[0] !== null && up[1] !== null ? 0xffffff : 0xffd166); for (let i = 0; i < n; i++) { for (let q = 0; q < 4; q++) moveBall(p, v, 1 / 60); o.position.set(p.x, p.y, p.z); o.scale.setScalar(opt.line ? 1.3 : 1.6 - i * 0.08); o.updateMatrix(); D.setMatrixAt(i, o.matrix); } D.instanceMatrix.needsUpdate = true; }
     // a marker over whoever has the ball
     const h = b.holder; this.arrow.visible = !!h && h !== me && !opt.menu; if (h) { this.arrow.position.set(h.p.x, h.p.y + 4.4 + sin(this.t * 6) * 0.2, h.p.z); this.arrow.rotation.y = this.t * 3; this.arrow.material.color.set(TEAMS[h.team].color); }
     this.sparks.step(dt); this.view(m, me, dt, opt, bx, by, bz); this.r.render(this.scene, this.camera);
@@ -266,23 +268,25 @@ export class Stage {
   view(m, me, dt, opt, bx, by, bz) {
     const C = this.camera, p = this.cars[opt.me || 0].root.position, tall = innerHeight > innerWidth, sh = {};
     if (opt.menu) { // showroom orbit
-      const a = 0.62 + sin(this.t * 0.22) * 0.42, d = tall ? 13 : 9.8; C.position.set(p.x + cos(a) * d, tall ? 4 : 3.2, p.z + sin(a) * d); C.fov = tall ? 58 : 46; C.updateProjectionMatrix();
-      const s = tall ? 0 : opt.garage ? 2.2 : 2.7; C.lookAt(p.x - sin(a) * s, tall ? (opt.garage ? -1.4 : -0.6) : 1.75, p.z + cos(a) * s); this.dir.set(me.f.x, 0, me.f.z); this.cam.copy(C.position); this.look.copy(p); this.fresh = true; return;
+      const a = 0.62 + sin(this.t * 0.22) * 0.42, d = tall ? 17 : 10.4; C.position.set(p.x + cos(a) * d, tall ? 5 : 3.2, p.z + sin(a) * d); C.fov = tall ? 58 : 46; C.updateProjectionMatrix();
+      const s = tall ? 0 : opt.garage ? 2.2 : 2.7; C.lookAt(p.x - sin(a) * s, tall ? (opt.garage ? -1.4 : 0.9) : 1.9, p.z + cos(a) * s); this.dir.set(me.f.x, 0, me.f.z); this.cam.copy(C.position); this.look.copy(p); this.fresh = true; return;
     }
     let dx = me.f.x, dz = me.f.z, ty = 2.2, tx = p.x + dx * 8, tz = p.z + dz * 8;
     const l0 = hypot(dx, dz); if (l0 < 0.35) { dx = this.dir.x; dz = this.dir.z; }
     if (opt.ballCam) {
       const mine = m.ball.holder === me, h = HOOPS[me.team], qx = mine ? h.x : bx, qz = mine ? h.z : bz, qy = mine ? h.y : by, ax = qx - p.x, az = qz - p.z, d = hypot(ax, az), k = min(1, max(0, (d - 3) / 5));
       if (d > 0.1) { dx = mix(this.dir.x, ax / d, k); dz = mix(this.dir.z, az / d, k); }
-      tx = p.x + dx * 8; tz = p.z + dz * 8; ty = mix(2.2, min(qy, 15), min(0.75, 8 / max(d, 5))); if (d < 6 && qy < 4) ty = 2.2;
+      tx = p.x + dx * 8; tz = p.z + dz * 8; ty = mix(2.2, min(qy, 18), min(0.75, 8 / max(d, 5))); if (d < 6 && qy < 4) ty = 2.2;
     }
     const f = this.fresh ? 1 : 1 - exp(-(opt.ballCam ? 4.2 : 4) * dt); this.dir.x += (dx - this.dir.x) * f; this.dir.z += (dz - this.dir.z) * f; this.dir.y = 0; if (this.dir.lengthSq() < 0.01) this.dir.set(me.f.x, 0, me.f.z); this.dir.normalize();
-    const back = tall ? 21 : 17.5, want = new T.Vector3(p.x - this.dir.x * back, p.y + (tall ? 9.5 : 7.6), p.z - this.dir.z * back);
+    // a tall shot pulls the camera back so you see the whole rainbow and still see your car
+    const high = opt.ballCam && !m.ball.holder ? min(1, max(0, (by - 9) / 13)) : 0; this.air += (high - this.air) * (this.fresh ? 1 : 1 - exp(-3 * dt));
+    const back = (tall ? 21 : 18.5) + this.air * 7, want = new T.Vector3(p.x - this.dir.x * back, p.y + (tall ? 9.5 : 7.9) + this.air * 1.5, p.z - this.dir.z * back);
     for (let i = 0; i < 3; i++) { shell(want, sh); if (sh.d < 0.8) { want.x += sh.x * (0.8 - sh.d); want.y += sh.y * (0.8 - sh.d); want.z += sh.z * (0.8 - sh.d); } }
     this.cam.lerp(want, this.fresh ? 1 : 1 - exp(-10 * dt));
     const lk = new T.Vector3(p.x + this.dir.x * 7, ty, p.z + this.dir.z * 7); this.look.lerp(lk, this.fresh ? 1 : 1 - exp(-7 * dt)); this.fresh = false;
     this.shake = max(0, this.shake - dt * 1.1); const s = opt.calm ? 0 : this.shake * this.shake * 1.6;
     C.position.set(this.cam.x + (Math.random() - 0.5) * s, this.cam.y + (Math.random() - 0.5) * s, this.cam.z + (Math.random() - 0.5) * s); C.lookAt(this.look);
-    const fov = (tall ? 78 : 66) + (me.boosting && !opt.calm ? 7 : 0); C.fov += (fov - C.fov) * min(1, dt * 5); C.updateProjectionMatrix();
+    const fov = (tall ? 78 : 66) + this.air * 6 + (me.boosting && !opt.calm ? 7 : 0); C.fov += (fov - C.fov) * min(1, dt * 5); C.updateProjectionMatrix();
   }
 }

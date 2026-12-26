@@ -3,7 +3,7 @@ import { CAR, ARM, THROW, BALL, WORLD, COURT, HOOP, PADS } from './config.js';
 import { think } from './bots.js';
 
 export const STEP = 1 / 120;
-const G = WORLD.gravity;
+const G = WORLD.gravity, GB = BALL.gravity; // cars, ball
 const { abs, max, min, sqrt, hypot, sign, atan2, sin, cos, exp, PI } = Math;
 export const clamp = (v, a, b) => max(a, min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -62,8 +62,8 @@ const underNet = (p, v, r) => v.y > 0 && p.y + r > HOOP.y - 2.4 && p.y < HOOP.y 
 // v.k is side spin: it bends the flight until something is hit.
 export function moveBall(p, v, dt) {
   const r = BALL.radius;
-  p.x += v.x * dt; p.y += v.y * dt - 0.5 * G * dt * dt; p.z += v.z * dt;
-  v.y -= G * dt;
+  p.x += v.x * dt; p.y += v.y * dt - 0.5 * GB * dt * dt; p.z += v.z * dt;
+  v.y -= GB * dt;
   if (v.k) { const x = v.x, a = v.k * dt; v.x -= v.z * a; v.z += x * a; }
   let hit = null, power = 0;
   shell(p, sh);
@@ -195,7 +195,7 @@ export class Match {
     this.pathT = 0.12; this.path.length = 0;
     const b = this.ball; if (b.holder) return;
     const p = { ...b.p }, v = { ...b.v };
-    for (let i = 0; i < 100; i++) { moveBall(p, v, 1 / 40); if (i % 4 === 3) this.path.push({ x: p.x, y: p.y, z: p.z, t: (i + 1) / 40 }); }
+    for (let i = 0; i < 130; i++) { moveBall(p, v, 1 / 40); if (i % 4 === 3) this.path.push({ x: p.x, y: p.y, z: p.z, t: (i + 1) / 40 }); }
   }
 
   // Where the hoop is from this car's point of view.
@@ -221,8 +221,8 @@ export class Match {
 
   // Where a flight comes back down to rim height, or null if it never gets there.
   landing(p, v) {
-    const k = v.y * v.y - 2 * G * (HOOP.y - p.y); if (k < 0) return null;
-    const t = (v.y + sqrt(k)) / G; return { x: p.x + v.x * t, z: p.z + v.z * t, t };
+    const k = v.y * v.y - 2 * GB * (HOOP.y - p.y); if (k < 0) return null;
+    const t = (v.y + sqrt(k)) / GB; return { x: p.x + v.x * t, z: p.z + v.z * t, t };
   }
   // Does this look like a shot, as opposed to a clearance or a pop?
   isShot(c, v) {
@@ -249,9 +249,9 @@ export class Match {
       const s = open - ang * 4 - D * 0.1; if (s > bs) { bs = s; best = o; }
     }
     this.drop(0.6); c.shotT = 0; b.last = c;
-    const D = flat(best.p, b.p), t = 0.45 + D / 44, X = COURT.halfL - 5, Z = COURT.halfW - 5;
+    const D = flat(best.p, b.p), t = 0.75 + D / 40, X = COURT.halfL - 5, Z = COURT.halfW - 5;
     const to = V(clamp(best.p.x + best.v.x * t, -X, X), 2, clamp(best.p.z + best.v.z * t, -Z, Z));
-    set(b.v, V((to.x - b.p.x) / t, (to.y - b.p.y) / t + G * t / 2, (to.z - b.p.z) / t)); b.v.k = 0;
+    set(b.v, V((to.x - b.p.x) / t, (to.y - b.p.y) / t + GB * t / 2, (to.z - b.p.z) / t)); b.v.k = 0;
     b.lastPass = { from: c, t: this.time };
     this.emit('pass', { car: c, to: best });
   }
@@ -275,7 +275,7 @@ export class Match {
     const b = this.ball;
     this.drop(0.9);
     set(b.v, V(by.p.x - victim.p.x, 0, by.p.z - victim.p.z)); norm(b.v);
-    b.v.x = b.v.x * 7 + (this.rand() - 0.5) * 8; b.v.z = b.v.z * 7 + (this.rand() - 0.5) * 8; b.v.y = 9;
+    b.v.x = b.v.x * 7 + (this.rand() - 0.5) * 8; b.v.z = b.v.z * 7 + (this.rand() - 0.5) * 8; b.v.y = 11;
     b.last = by; b.lastPass = null; by.stats.steals++;
     this.emit('steal', { car: by, victim });
   }
@@ -327,7 +327,7 @@ export class Match {
       norm(n); if (d < R) add(b.p, n, R - d);
       const vn = dot(b.v, n) - dot(v, n); if (vn >= 0) continue;
       const block = b.shot && b.shot.by.team !== c.team, kn = dot(v, n);
-      add(b.v, n, -vn * (whip ? 1.6 : 1.45));
+      add(b.v, n, -vn * (whip ? 1.45 : 1.3)); if (whip) add(c.v, n, vn * BALL.mass * 0.4);
       if (whip) { a.hit = true; for (const x of ['x', 'y', 'z']) b.v[x] += (v[x] - n[x] * kn) * 0.35; } // tread grip drags the ball along
       b.v.k = 0; b.shot = null; b.last = c; this.pathT = 0;
       if (block) { c.stats.blocks++; this.emit('block', { car: c }); }
@@ -432,7 +432,7 @@ export class Match {
     const b = this.ball, c = b.holder;
     if (c) {
       b.holdT += dt;
-      const [l, r] = [this.lift(c, 0), this.lift(c, 1)], up = 1.85 + (l + r) / 2, bk = -0.35 * (l + r) / 2, sd = (r - l) * -0.25, k = min(1, b.holdT / 0.14), q = cross(c.f, c.u);
+      const [l, r] = [this.lift(c, 0), this.lift(c, 1)], up = 0.6 + BALL.radius + (l + r) / 2, bk = -0.35 * (l + r) / 2, sd = (r - l) * -0.25, k = min(1, b.holdT / 0.14), q = cross(c.f, c.u);
       const at = V(c.p.x + c.u.x * up + c.f.x * bk + q.x * sd, c.p.y + c.u.y * up + c.f.y * bk + q.y * sd, c.p.z + c.u.z * up + c.f.z * bk + q.z * sd), was = b.p.y;
       set(b.p, V(lerp(b.from.x, at.x, k), lerp(b.from.y, at.y, k), lerp(b.from.z, at.z, k)));
       set(b.v, c.v);
@@ -464,7 +464,7 @@ export class Match {
       const l0 = (this.lift(c, 0) + this.lift(c, 1)) / 2, down = c.arms[0].th + c.arms[1].th < 0.4;
       const lf = dot(d, c.f), lu = dot(d, c.u) - l0, rr = cross(c.f, c.u), lr = dot(d, rr);
       if (down && c.noCatch <= 0 && !(b.shot && b.v.y > 0 && b.shot.by.team === c.team)) {
-        if (hypot(lf - 1.5, lu - 0.7, lr) < 2.55 || hypot(lf, lu - 1.7, lr) < 2) {
+        if (hypot(lf - 1.5, lu - 0.9, lr) < 2.85 || hypot(lf, lu - 2, lr) < 2.35) {
           const catchable = hypot(b.v.x - c.v.x, b.v.y - c.v.y, b.v.z - c.v.z) < CAR.catchSpeed;
           if (catchable) { this.grab(c); return; }
         }
@@ -476,7 +476,7 @@ export class Match {
         const n = V((rr.x * ex + c.u.x * ey + c.f.x * ez) / l, (rr.y * ex + c.u.y * ey + c.f.y * ez) / l, (rr.z * ex + c.u.z * ey + c.f.z * ez) / l);
         add(b.p, n, BALL.radius - l);
         const vn = dot(b.v, n) - dot(c.v, n);
-        if (vn < 0) { add(b.v, n, -vn * 1.5); add(c.v, n, vn * 0.12); if (b.shot && b.shot.by !== c) b.shot = null; b.last = c; b.v.k = 0; this.pathT = 0; if (vn < -3) this.emit('bounce', { hit: 'car', power: -vn }); }
+        if (vn < 0) { add(b.v, n, -vn * 1.35); add(c.v, n, vn * BALL.mass); if (b.shot && b.shot.by !== c) b.shot = null; b.last = c; b.v.k = 0; this.pathT = 0; if (vn < -3) this.emit('bounce', { hit: 'car', power: -vn }); }
       }
     }
   }

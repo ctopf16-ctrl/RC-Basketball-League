@@ -16,7 +16,7 @@ function shot(x, z, q, { left = true, right = true, turn = 0 } = {}) {
 const made = (e) => e.some(e => e.type === 'basket');
 
 test('every distance has a power that scores, and at most a third of the range does', () => {
-  for (const d of [14, 18, 24, 30, 38]) {
+  for (const d of [14, 18, 24, 30, 38, 46]) {
     let n = 0; for (let q = 0.05; q < 1; q += 0.02) if (made(shot(H.x - d, 0, q))) n++;
     console.log(`from ${d}: ${n}/48 power levels score`); assert.ok(n >= 2 && n <= 16, `${d}: ${n}`);
   }
@@ -42,13 +42,13 @@ test('a swung tyre bats a loose ball forward', () => {
   run(m, 0.3, idle, () => { for (const e of m.events.splice(0)) if (e.type === 'bat') bat = m.ball.v.x; }); console.log('bat speed', bat); assert.ok(bat > 10);
 });
 test('a car can climb the wall, drop through the hoop and dunk', () => {
-  const m = new Match({ practice: true }), c = place(m, 34, 9, 60, 9); let top = 0, phase = 0, dunk = false;
+  const m = new Match({ practice: true }), c = place(m, COURT.halfL - 22, 9, COURT.halfL + 4, 9); let top = 0, phase = 0, dunk = false;
   run(m, 5, () => { // up the wall beside the hoop, turn across above it, let go
     if (phase === 0 && c.p.y > 14) phase = 1; if (phase === 1 && c.p.z < 4) phase = 2;
     return { ...idle, throttle: [1, 0.6, 0][phase], boost: phase === 0, steer: phase === 1 && c.f.z > -0.9 && c.grounded ? -1 : 0 };
   }, () => { top = Math.max(top, c.p.y); for (const e of m.events.splice(0)) if (e.type === 'basket' && e.dunk) dunk = true; });
   console.log('climbed to', top.toFixed(1), 'dunk by driving', dunk); assert.ok(top > HOOP.y + 3 && dunk);
-  const n = new Match({ practice: true }), d = place(n, H.x, 0, 60, 0); d.p.y = 16; let ok = false, low = 99;
+  const n = new Match({ practice: true }), d = place(n, H.x, 0, 90, 0); d.p.y = 16; let ok = false, low = 99;
   run(n, 1.1, idle, () => { low = Math.min(low, d.p.y); for (const e of n.events.splice(0)) if (e.type === 'basket') ok = e.dunk; }); assert.ok(ok && low < 6, `${ok} ${low}`);
 });
 test('the net blocks cars and balls coming up from below', () => {

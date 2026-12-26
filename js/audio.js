@@ -20,7 +20,7 @@ export function sound(e, me) {
   if (!ctx || !on || ctx.state !== 'running') return;
   const mine = e.car === me, d = e.car ? Math.hypot(e.car.p.x - me.p.x, e.car.p.z - me.p.z) : 0, near = mine ? 1 : Math.max(0.15, 1 - d / 45);
   switch (e.type) {
-    case 'bounce': { const v = Math.min(0.5, e.power * 0.022); if (e.hit === 'rim') { tone(410, 0.5, { type: 'triangle', to: 380, vol: v }); tone(1130, 0.25, { vol: v * 0.4 }); } else if (e.hit === 'board') { tone(170, 0.2, { to: 110, vol: v }); hiss(900, 0.08, { vol: v }); } else { tone(150, 0.16, { to: 62, vol: v * 1.2 }); hiss(500, 0.05, { vol: v * 0.5 }); } break; }
+    case 'bounce': { const v = Math.min(0.5, e.power * 0.022); if (e.hit === 'rim') { tone(410, 0.5, { type: 'triangle', to: 380, vol: v }); tone(1130, 0.25, { vol: v * 0.4 }); } else if (e.hit === 'board') { tone(170, 0.2, { to: 110, vol: v }); hiss(900, 0.08, { vol: v }); } else { tone(118, 0.24, { to: 40, vol: Math.min(0.6, v * 1.6) }); tone(210, 0.07, { type: 'triangle', to: 90, vol: v * 0.6 }); hiss(320, 0.07, { vol: v * 0.6 }); } break; }
     case 'basket': hiss(5200, 0.34, { to: 1600, vol: 0.5, q: 0.7 }); [523, 659, 784, 1047].slice(0, e.pts === 3 ? 4 : 3).forEach((f, i) => tone(f * (e.team === me.team ? 1 : 0.75), 0.3, { type: 'triangle', vol: 0.2, at: 0.12 + i * 0.08 })); break;
     case 'shoot': hiss(600, 0.3, { to: 2600, vol: 0.3 * near }); tone(180, 0.16, { type: 'square', to: 420, vol: 0.1 * near }); break;
     case 'pass': case 'throw': hiss(500, 0.2, { to: 1500, vol: 0.22 * near }); break;

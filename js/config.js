@@ -17,7 +17,7 @@ export const CAR = {
   grip: 8.5,           // sideways grip; lower = more slidey
   driftGrip: 1.8,      // grip while the drift button is held
   driftTurn: 1.45,     // extra turning while drifting
-  carrySpeed: 0.95,    // speed multiplier while holding the ball
+  carrySpeed: 0.92,    // speed multiplier while holding the ball
   boostDrain: 27,      // boost used per second (tank is 100)
   rideHeight: 0.98,
   maxHeight: 20,       // the highest a car can ride a wall
@@ -47,26 +47,28 @@ export const ARM = {
 // Where the ball goes when the tyres fling it. There is no aim assist: it leaves along
 // your nose, plus whatever speed the car already has.
 export const THROW = {
-  up: 12, upPower: 17,   // lift from a tap, plus this much from fully raised
-  out: 3, outPower: 27,  // forward speed, same idea
+  up: 21, upPower: 20,   // lift from a tap, plus this much from fully raised. More = taller rainbow
+  out: 1.5, outPower: 24, // forward speed, same idea
   hookYaw: 0.5,         // one tyre: ball leaves at this angle...
-  hookCurl: 0.85,        // ...and bends back this fast (radians/s)
+  hookCurl: 0.62,        // ...and bends back this fast (radians/s)
   hookPower: 0.96,
   tapTime: 0.16,         // both tyres tapped quicker than this = pass (or a pop with no team-mate)
-  threeLine: 29,         // distance from the hoop that counts as a three
+  threeLine: 33,         // distance from the hoop that counts as a three
 };
 
 export const BALL = {
-  radius: 1.25,
-  bounce: 0.74,        // floor bounce
-  wallBounce: 0.8,       // lively, so banking it in takes touch
-  rimBounce: 0.55,
+  radius: 1.62,
+  gravity: 35,           // heavier than the cars, so it drops with some weight
+  mass: 0.34,            // how much it shoves back on a car that hits it (0 = weightless)
+  bounce: 0.62,          // floor bounce
+  wallBounce: 0.68,
+  rimBounce: 0.45,
 };
 
 export const WORLD = { gravity: 30 };
 
 export const COURT = {
-  halfL: 56, halfW: 36, corner: 17, fillet: 7.5, ceiling: 36, wall: 23,
+  halfL: 66, halfW: 42, corner: 19, fillet: 7.5, ceiling: 60, wall: 23,
 };
 
 // D-shaped hoop: the flat side is bolted to the end wall. Big enough to drop a car through.
@@ -90,7 +92,7 @@ export const PAINTS = [
 
 export const PADS = [
   // x, z, big?
-  [0, 29, 1], [0, -29, 1], [39, 26, 1], [39, -26, 1], [-39, 26, 1], [-39, -26, 1],
-  [15, 13, 0], [15, -13, 0], [-15, 13, 0], [-15, -13, 0], [29, 0, 0], [-29, 0, 0],
-  [20, 28, 0], [20, -28, 0], [-20, 28, 0], [-20, -28, 0], [45, 13, 0], [45, -13, 0], [-45, 13, 0], [-45, -13, 0],
+  [0, 34, 1], [0, -34, 1], [46, 30, 1], [46, -30, 1], [-46, 30, 1], [-46, -30, 1],
+  [18, 15, 0], [18, -15, 0], [-18, 15, 0], [-18, -15, 0], [34, 0, 0], [-34, 0, 0],
+  [24, 33, 0], [24, -33, 0], [-24, 33, 0], [-24, -33, 0], [53, 15, 0], [53, -15, 0], [-53, 15, 0], [-53, -15, 0],
 ];

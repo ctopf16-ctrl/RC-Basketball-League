@@ -51,6 +51,7 @@ The **Other games** button. New games to try out go here: add a line to `js/othe
 
 | | Look | How it plays |
 |---|---|---|
+| **Twin Stick** (`?v=quick`, `?v=sling`, `?v=onetwo`) | Rooftop at sunrise | A stick for the wheels on each side. Letting go of a pushed stick flips that side. Three ways to shoot |
 | **Big Air** (`/bigair/`) | Flat sports-poster shapes and stripes, side on | Jump, jet and flip through the air. The ball is never carried, only hit. A flip is your shot |
 
 In Rooftop:
@@ -75,6 +76,26 @@ In Shoebox:
 | Drive | WASD / arrows | left thumb | point | stick |
 | Zip, shoot | Space | the big button | click | A |
 
+In Twin Stick:
+
+- **Left stick, left wheels. Right stick, right wheels.** Both up goes straight, uneven turns, one up and one down spins on the spot.
+- **Let go while pushing and that side flips.** One side rolls you over sideways. Both together is a full flip: faster, and it takes the ball off a rival. Both let go while pulling back flips you round to face the other way.
+- **Slide back to the middle before you lift** and nothing flips.
+
+| | How the flicks shoot |
+|---|---|
+| **Quick Flick** (`?v=quick`) | Flick both sticks to throw the ball. Your speed sets the distance. One side is a dodge that keeps the ball |
+| **Slingshot** (`?v=sling`) | Pull both sticks back to aim, further back goes further, and let go to shoot. Push back up to keep the ball |
+| **One-Two** (`?v=onetwo`) | One flick pops the ball up, the next one hits it. Its height sets the distance |
+
+| | Keyboard | Phone | Gamepad |
+|---|---|---|---|
+| Left wheels | W S | left thumb | left stick |
+| Right wheels | up and down arrows, or I K | right thumb | right stick |
+| Turn both at once | A D, or left and right arrows | | |
+| Flick | let go of the key | lift your thumb | let the stick spring back |
+| Let go without a flip | hold Space or Shift | slide to the middle first | ease the stick back |
+
 In Big Air:
 
 - **Score on the right.** Get behind the ball and hit it that way.
@@ -87,16 +108,18 @@ Every game has its own `js/config.js` tuning sheet. The files below are for Roof
 ## Make it yours
 
 - `js/config.js`: every tuning number (speed, turning, flips, ball pick-up, aiming, Flip Shot, Pop Shot, hoop size, court size), with comments
-- `js/versions.js`: the three rooftop versions: words, team names, colours, sky, floor and lights
+- `js/versions.js`: the three rooftop versions and the three Twin Stick ones: words, team names, colours, sky, floor and lights
 - `js/carmodel.js`: the car's shape, built from code
 - `js/sim.js`: physics and rules
 - `js/bots.js`: computer drivers
 - `js/render.js`: court, crowd, effects, camera
 - `js/main.js`, `js/input.js`, `js/audio.js`: menus and HUD, controls, sound
+- `js/twin.js`: the two sticks of Twin Stick, on a touch screen, keyboard or gamepad
+- `tools/person.mjs`: a pretend player with slow eyes and clumsy thumbs, for trying out Twin Stick numbers: `node tools/person.mjs aim twin 6`
 - `js/other.js`: the games in the Other category
 - `net/`: online play. `link.js` finds the friend and connects, `sync.js` keeps the two copies of a match together, `state.js` turns a match into data
 - `online/`: the lobby. It holds the connection and runs the games in a frame inside it
 
-`npm test` checks the turning, the flips and steals, the pick-up, all three ways to shoot, dunks, the arena limits, full bot matches, and online matches over a poor connection.
+`npm test` checks the turning, the flips and steals, the pick-up, all three ways to shoot, the Twin Stick flicks, dunks, the arena limits, full bot matches, and online matches over a poor connection.
 
 Uses [three.js](https://threejs.org) (MIT) and Barlow Condensed (OFL); licences sit beside the files.

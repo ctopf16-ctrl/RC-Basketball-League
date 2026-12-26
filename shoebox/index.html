@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Shoebox Hoops</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="description" content="Basketball in a cardboard box, played by wind-up toy cars. Pull back, let go, lob it in.">
+<meta name="theme-color" content="#c79a63">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-view="menu">
+<canvas id="view" aria-label="Game view"></canvas>
+<p id="load">Cutting out the crowd…</p>
+<p id="nogl" hidden>This game needs WebGL. Try an up-to-date browser, or turn on hardware acceleration.</p>
+
+<main data-screen="menu">
+  <div class="title"><h1 class="cut">Shoebox Hoops</h1><p class="slip">Pull back, let go, lob it in.</p></div>
+  <div class="tray">
+    <div id="rules">
+      <div class="pick" data-pick="mode" role="group" aria-label="Mode"><button value="1">1v1</button><button value="2">2v2</button><button value="0">Free shoot</button></div>
+      <div class="pick vs" data-pick="skill" role="group" aria-label="Rivals"><button value="0">Easy</button><button value="1">Fair</button><button value="2">Tough</button></div>
+      <div class="pick vs" data-pick="minutes" role="group" aria-label="Match length"><button value="2">2 min</button><button value="3">3 min</button></div>
+    </div>
+    <div class="ends"><button class="go" data-do="play">Play</button><button data-do="how">How to play</button></div>
+    <nav><span>Other versions</span><a href="../index.html">Rooftop</a><a href="../bigair/index.html">Big Air</a></nav>
+  </div>
+</main>
+
+<main data-screen="how" class="sheet" hidden><div>
+  <h2>How to play</h2>
+  <ul>
+    <li><b>Wind up and go.</b> Your car runs on a spring. The longer you pull back, the faster it leaves. Steer a little as it rolls. Winding again brakes.</li>
+    <li><b>Lob it.</b> Drive into the ball to scoop it. Hold Shoot and the yellow cross slides away from you. Let go when it sits on the round spot under the hoop. It goes where your nose points.</li>
+    <li><b>Slam it.</b> Hit a yellow kicker at speed with the ball on board.</li>
+    <li><b>Get it back.</b> Flick your spoon next to a rival, or ram them. A big hit tips them over.</li>
+    <li><b>Score.</b> Two inside the big arc or by slam, three outside. In 2v2, tap Shoot to pass.</li>
+  </ul>
+  <table><tr><th></th><th>Keyboard</th><th>Touch, mouse</th><th>Gamepad</th></tr><tr><th>Point</th><td>WASD, arrows</td><td>Drag back</td><td>Stick</td></tr><tr><th>Wind, go</th><td>Hold Space</td><td>Drag, let go</td><td>A</td></tr><tr><th>Shoot, flick</th><td>J, E, Enter</td><td>Button, right click</td><td>B</td></tr></table>
+  <label><input type="checkbox" data-set="sound"> Sound</label><label><input type="checkbox" data-set="calm"> Less movement</label>
+  <button class="go" data-do="menu">Done</button></div>
+</main>
+
+<section data-screen="play" id="hud" hidden>
+  <div id="zone"></div>
+  <div id="pull"><i></i></div>
+  <header><b class="t0" id="s0">0</b><span id="clock">2:00</span><b class="t1" id="s1">0</b></header>
+  <button id="pause" data-do="pause">Pause</button>
+  <p id="hint"></p>
+  <div id="note" aria-live="polite"><b></b><span></span></div>
+  <div id="count"></div>
+  <button id="shoot">Shoot</button>
+</section>
+
+<main data-screen="pause" class="sheet" hidden><div><h2>Paused</h2><button class="go" data-do="resume">Resume</button><label><input type="checkbox" data-set="sound"> Sound</label><label><input type="checkbox" data-set="calm"> Less movement</label><p class="row"><button data-do="restart">Restart</button><button data-do="menu">Menu</button></p></div></main>
+<main data-screen="over" class="sheet" hidden><div><h2 id="verdict">You win</h2><p id="final"></p><table><thead><tr><th></th><th>Points</th><th>Shots</th><th>Steals</th><th>Slams</th></tr></thead><tbody id="box"></tbody></table><p class="row"><button class="go" data-do="again">Rematch</button><button data-do="menu">Menu</button></p></div></main>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

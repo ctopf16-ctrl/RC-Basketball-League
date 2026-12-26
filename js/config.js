@@ -114,6 +114,26 @@ export const POPSHOT = {
   wait: 0.25,
 };
 
+// Twin stick versions: one stick for the wheels on each side. Letting go of a stick you were pushing flips that side.
+export const TWIN = {
+  flick: 0.35,         // let go with the stick further from the middle than this (0 to 1) and it flips. Slide back to the middle first and it doesn't
+  pair: 0.12,          // seconds between your two thumbs that still count as letting go together
+  buffer: 0.3,         // a flick this early, before the last flip is done, still happens
+  hang: 0.4,           // seconds a flicked side keeps rolling, so the car runs straight while your thumb comes back
+  turn: 0.5,           // how hard one stick up and one in the middle turns the car (one up, one down is 1)
+  turnCurve: 1,        // above 1: small differences between your thumbs turn it less
+  same: 0.08,          // thumbs this close to level drive dead straight
+  spinBrake: 20,       // slow-down while the sticks point opposite ways, so it turns on the spot
+  pivot: 1.5, spin: 2.6, // one side flicked backward turns you this far (radians); one each way spins you this far
+  carryFlip: 0.8,      // flip speed while you keep the ball, compared with without it
+  pop: { up: 20, gravity: 18, out: 15, low: 26, high: 28 }, // One-Two: like POPSHOT, but it hangs longer and the ring moves slower, as a thumb has to come back down first
+  again: 0.2,          // One-Two: seconds after the pop before a flick can hit the ball, so letting go unevenly doesn't
+  bend: 0.28,          // Quick Flick: let go while turning and the ball bends that way, up to this fast (radians/s)
+  bendFrom: 0.3,       // ...once your thumbs are this far apart
+  pullBrake: 85,       // Slingshot: slow-down while you pull back
+  pullTurn: 0.55,      // Slingshot: turning while you pull back, for lining up
+};
+
 export const BALL = {
   radius: 1.62,
   gravity: 35,           // heavier than the cars, so it drops with some weight

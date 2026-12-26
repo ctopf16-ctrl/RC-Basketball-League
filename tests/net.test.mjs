@@ -8,7 +8,8 @@ import { think as boxBrain } from '../shoebox/js/bots.js';
 import { Sync } from '../net/sync.js';
 
 const GAMES = [
-  ['aim', Roof, { shot: 'aim' }, ROOFTOP], ['flip', Roof, { shot: 'flip' }, ROOFTOP], ['pop', Roof, { shot: 'pop' }, ROOFTOP], ['shoebox', Box, {}, SHOEBOX],
+  ['aim', Roof, { shot: 'aim' }, ROOFTOP], ['flip', Roof, { shot: 'flip' }, ROOFTOP], ['pop', Roof, { shot: 'pop' }, ROOFTOP],
+  ['quick', Roof, { shot: 'flip', twin: true }, ROOFTOP], ['sling', Roof, { shot: 'aim', twin: true }, ROOFTOP], ['onetwo', Roof, { shot: 'pop', twin: true }, ROOFTOP], ['shoebox', Box, {}, SHOEBOX],
 ];
 const wire = (o) => JSON.parse(JSON.stringify(o));
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
@@ -42,8 +43,11 @@ function pair(Match, o, game, { lag = 0.06, jitter = 0.02, loss = 0.05, seed = 5
 const roofGo = (k) => () => ({ steer: Math.sin(k + performance.now() / 700) * 0.8, throttle: 1, drift: false, left: Math.floor(performance.now() / 900) % 3 === 0, right: Math.floor(performance.now() / 900) % 3 === 0, aim: 0.5, bend: null });
 const boxGo = (k) => () => ({ aim: { x: Math.cos(k * 3 + performance.now() / 800), z: Math.sin(k * 2 + performance.now() / 600) }, btn: Math.floor(performance.now() / 400) % 3 === 0 });
 
+// two sticks: weave, and let go of one or both now and then. The controls count how often each was let go
+const twinGo = (k) => () => { const t = performance.now() / 1000 + k * 0.4, n = Math.floor(t / 1.1), up = t % 1.1 < 0.8, dir = n % 4 === 3 ? -0.8 : 1, one = n % 3 === 0, l = up ? dir * (0.7 + 0.3 * Math.sin(t)) : 0, r = up || one ? dir : 0, c = n + (up ? 0 : 1), cr = c - Math.floor((c + 2) / 3); return { steer: 0, throttle: 0, twin: [l, r, dir, dir, c % 4, cr % 4] }; };
+
 for (const [name, Match, o, game] of GAMES) {
-  const go = name === 'shoebox' ? boxGo : roofGo;
+  const go = name === 'shoebox' ? boxGo : o.twin ? twinGo : roofGo;
   test(`${name}: both sides end up in the same match over a poor connection`, () => {
     const w = pair(Match, o, game, { lag: 0.08, jitter: 0.04, loss: 0.1 }); let off = 0, n = 0, ahead = 0;
     try {

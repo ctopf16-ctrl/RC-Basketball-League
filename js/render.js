@@ -255,10 +255,10 @@ export class Stage {
     m.cars.forEach((c, i) => {
       const o = this.cars[i], S = this.sparks; o.root.position.set(L(c.prev.p.x, c.p.x), L(c.prev.p.y, c.p.y), L(c.prev.p.z, c.p.z));
       Y.set(L(c.prev.u.x, c.u.x), L(c.prev.u.y, c.u.y), L(c.prev.u.z, c.u.z)).normalize(); Z.set(L(c.prev.f.x, c.f.x), L(c.prev.f.y, c.f.y), L(c.prev.f.z, c.f.z)).normalize(); X.crossVectors(Y, Z).normalize(); M.makeBasis(X, Y, Z); o.root.quaternion.setFromRotationMatrix(M);
-      for (const w of o.spin) w.rotation.x += (c.speed + (c.flip.t < FLIP.time ? 14 : 0)) * dt / ARM.tyre;
+      o.spin.forEach((w, k) => { w.rotation.x += (c.speed + (c.flip.t < FLIP.time ? 14 : 0) + (c.sticks ? (k < 2 ? -6 : 6) * c.w : 0)) * dt / ARM.tyre; }); // with two sticks each side turns at its own speed
       // each arm swings on its own; the car stands up on whichever tyres are left on the ground
       const th = c.arms.map(a => a.prev - a.th > 2 ? L(a.prev, a.th + PI) : L(a.prev, a.th)), h = th.map(t => sin(t) * ARM.length);
-      th.forEach((t, k) => { o.arm[k].rotation.x = t; }); o.tilt.position.y = (h[0] + h[1]) / 2 - (m.ball.holder === c && m.ball.holdT < 0.36 ? 0.3 * sin(m.ball.holdT / 0.36 * PI) : 0) - (c.flip.t > FLIP.time && c.flip.t < FLIP.time + 0.16 ? 0.24 * sin((c.flip.t - FLIP.time) / 0.16 * PI) : 0); // sags as it takes the weight or lands a flip
+      th.forEach((t, k) => { o.arm[k].rotation.x = c.arms[k].dir < 0 ? -t : t; }); o.tilt.position.y = (h[0] + h[1]) / 2 - (m.ball.holder === c && m.ball.holdT < 0.36 ? 0.3 * sin(m.ball.holdT / 0.36 * PI) : 0) - (c.flip.t > FLIP.time && c.flip.t < FLIP.time + 0.16 ? 0.24 * sin((c.flip.t - FLIP.time) / 0.16 * PI) : 0); // sags as it takes the weight or lands a flip
       const lean = c.bend !== null && c.arms[0].state === 'up' ? -0.3 * c.bend * c.arms[0].q : 0; o.lean = (o.lean || 0) + (lean - (o.lean || 0)) * min(1, dt * 18); // tips toward where the shot will bend
       o.tilt.rotation.z = Math.atan2(h[0] - h[1], 2 * ARM.track) + o.lean;
       // the body leans back as the tyres lift, then snaps forward with the whip

@@ -1,4 +1,5 @@
 // Keyboard, touch and gamepad, folded into one set of controls.
+import { twin, listenTwin, clearTwin, readTwin } from './twin.js';
 const $ = (id) => document.getElementById(id);
 export const pad = { keys: new Set(), stick: { x: 0, y: 0, on: false }, touch: {}, gp: null, kind: 'keys', tapped: {}, aim: 0.45, mouse: { on: false, bend: 0 }, slide: false, arrows: false, cancel: false, drifted: false }; // slide: you have the ball and Shoot aims it
 const AIM = { rate: 0.95, mouse: 230 }; // aim per second on keys and sticks; mouse pixels from lowest to highest
@@ -16,12 +17,13 @@ export function listen({ onKind, onTap }) {
   const scheme = (arrows) => { const other = arrows ? /^Key[WASD]$/ : /^Arrow/; if (!pad.slide && ![...pad.keys].some(c => other.test(c))) pad.arrows = arrows; };
   addEventListener('keyup', (e) => { pad.keys.delete(e.code); });
   let tid = null, shooting = false, faked = false; // the thumb on the tyre pad
-  const clear = pad.clear = () => { tid = null; shooting = faked = false; const tp = $('tyres'); tp.dataset.on = ''; pad.keys.clear(); pad.touch = { fake: true }; pad.mouse.on = false; pad.stick.on = false; pad.stick.x = pad.stick.y = 0; };
+  listenTwin($('twin'), () => kind('touch'));
+  const clear = pad.clear = () => { clearTwin(); tid = null; shooting = faked = false; const tp = $('tyres'); tp.dataset.on = ''; pad.keys.clear(); pad.touch = { fake: true }; pad.mouse.on = false; pad.stick.on = false; pad.stick.x = pad.stick.y = 0; };
   addEventListener('blur', clear); document.addEventListener('visibilitychange', () => { if (document.hidden) { clear(); onTap('hide'); } });
 
   // mouse: hold the button to raise the ball, move to aim, let go to shoot. Without the ball a click flips.
   let my = 0, mx = 0, ma = 0;
-  addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse' || e.button || document.body.dataset.view !== 'play' || e.target.closest('button,#tyres')) return; kind('keys'); pad.mouse.on = true; pad.mouse.bend = 0; mx = e.clientX; my = e.clientY; ma = pad.aim; });
+  addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse' || e.button || document.body.dataset.view !== 'play' || e.target.closest('button,#tyres') || twin.on) return; kind('keys'); pad.mouse.on = true; pad.mouse.bend = 0; mx = e.clientX; my = e.clientY; ma = pad.aim; });
   addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse' || !pad.mouse.on) return; const y = ma + (my - e.clientY) / AIM.mouse, x = (e.clientX - mx) / 260; pad.aim = Math.max(0, Math.min(1, y)); if (y !== pad.aim) { ma = pad.aim; my = e.clientY; } pad.mouse.bend = Math.sign(x) * Math.max(0, Math.min(1, Math.abs(x)) - 0.15) / 0.85; });
   addEventListener('pointerup', (e) => { if (e.pointerType === 'mouse') pad.mouse.on = false; });
 
@@ -66,7 +68,7 @@ export function listen({ onKind, onTap }) {
   return function poll() {
     let g = null; try { g = [...(navigator.getGamepads?.() || [])].find(q => q && q.connected && q.buttons.length > 9) || null; } catch {}
     pad.gp = g; if (!g) return;
-    if (g.buttons.some(b => b.pressed) || Math.abs(g.axes[0]) > 0.4) kind('pad');
+    if (g.buttons.some(b => b.pressed) || Math.abs(g.axes[0]) > 0.4 || (twin.on && Math.max(Math.abs(g.axes[1]), Math.abs(g.axes[3] || 0)) > 0.4)) kind('pad');
     const now = { cam: g.buttons[3].pressed, pause: g.buttons[9].pressed };
     for (const k in now) if (now[k] && !was[k]) onTap(k); was = now;
   };
@@ -75,6 +77,7 @@ export function listen({ onKind, onTap }) {
 // Steering is always from the car's point of view: hold left and it keeps turning left, whatever the camera is doing.
 const held = (n) => { for (const c of pad.keys) if (KEYS[c] === n) return true; return false; };
 export function read(dt = 0) {
+  if (twin.on) return readTwin(dt, pad.keys, pad.gp);
   const t = pad.touch, g = pad.gp, has = held, b = (i) => !!g && g.buttons[i]?.pressed, ax = g && Math.abs(g.axes[0]) > 0.15 ? g.axes[0] : 0, both = has('both') || !!t.both || pad.mouse.on || b(0) || b(1);
   // While you hold Shoot with the ball, the up and down keys you don't drive with aim it.
   const key = (n) => pad.keys.has(n), aiming = pad.slide && (both || has('left2') || has('right2') || b(4) || b(5)), wasd = (key('KeyW') ? 1 : 0) - (key('KeyS') ? 1 : 0), arr = (key('ArrowUp') ? 1 : 0) - (key('ArrowDown') ? 1 : 0);

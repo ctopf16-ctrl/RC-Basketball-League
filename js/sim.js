@@ -94,13 +94,14 @@ export function steerToward(c, dx, dz) {
 }
 
 export class Match {
-  constructor({ size = 1, skill = 1, minutes = 3, practice = false, allBots = false, seed = 0, shot = 'aim' } = {}) { // shot: 'aim' the tyres, 'flip' to throw, or 'pop' it up and hit it
-    let s = (seed || (Math.random() * 1e9) | 0) >>> 0;
-    this.rand = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  constructor({ size = 1, skill = 1, minutes = 3, practice = false, allBots = false, seed = 0, shot = 'aim', humans = allBots ? [] : [0] } = {}) { // humans: which cars are driven by people
+    // shot: 'aim' the tyres, 'flip' to throw, or 'pop' it up and hit it
+    this.rs = (seed || (Math.random() * 1e9) | 0) >>> 0; // on the match, so an online copy can carry on from the same place
+    this.rand = () => { const s = this.rs = (this.rs + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
     Object.assign(this, { size, skill, practice, shot, clock: practice ? 0 : minutes * 60, score: [0, 0], time: 0, overtime: false, events: [], possession: null });
     this.cars = [];
     for (let t = 0; t < (practice ? 1 : 2); t++) for (let i = 0; i < (practice ? 1 : size); i++) {
-      const human = t === 0 && i === 0 && !allBots;
+      const human = humans.includes(this.cars.length);
       this.cars.push({
         id: this.cars.length, team: t, slot: i, human, bot: human ? null : { mode: '', t: 0, seed: this.rand() },
         p: V(), v: V(), f: V(1), u: V(0, 1), w: 0, grounded: true, speed: 0,
@@ -189,7 +190,7 @@ export class Match {
 
     this.pathT -= dt; if (this.pathT <= 0) this.predict();
     for (const c of this.cars) {
-      const inp = c.bot ? think(this, c, dt) : input;
+      const inp = c.bot ? think(this, c, dt) : Array.isArray(input) ? input[c.id] : input; // online: one set of controls per car
       this.stepCar(c, inp, dt);
     }
     this.bumpCars();

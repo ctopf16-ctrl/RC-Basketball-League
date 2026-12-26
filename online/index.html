@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Play a friend · RC Basketball League</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="description" content="Play RC Basketball League online with one friend. Share a three-letter code to join.">
+<meta name="theme-color" content="#1d1b4b">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<link rel="icon" href="../icon.svg"><link rel="apple-touch-icon" href="../icon-180.png">
+<link rel="stylesheet" href="../css/style.css"><link rel="stylesheet" href="css/style.css">
+</head>
+<body data-view="start">
+<main data-screen="start">
+  <h1>Play a friend</h1>
+  <p class="note" id="notice" role="status" hidden></p>
+  <div class="doors">
+    <section><h2>Start a game</h2><p>You get three letters to send to your friend.</p><button class="go" data-do="host">Get a code</button></section>
+    <form id="join"><h2>Join a game</h2><label for="code">Type your friend’s three letters.</label><div class="row"><input id="code" maxlength="3" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="ABC"><button class="go">Join</button></div></form>
+  </div>
+  <nav><a class="btn" id="back" href="../index.html">Back to the menu</a></nav>
+</main>
+
+<main data-screen="wait" hidden>
+  <h2 id="waitName">Your code</h2>
+  <p class="code" id="bigcode"></p>
+  <p id="waitText" role="status"></p>
+  <nav><button class="go" id="share" data-do="share">Send the code</button><button data-do="quit">Cancel</button></nav>
+</main>
+
+<main data-screen="lobby" hidden>
+  <h2>Pick a game</h2>
+  <p id="lobbyText">You and your friend can both choose.</p>
+  <div class="games" role="group" aria-label="Game" id="games"></div>
+  <div class="picks">
+    <div class="pick" data-pick="mode" role="group" aria-label="Teams"><button value="duel">1v1</button><button value="bots">2v2 with computers</button><button value="team">Same team</button></div>
+    <div class="pick" data-pick="minutes" role="group" aria-label="Match length"><button value="2">2 min</button><button value="3">3 min</button><button value="5">5 min</button></div>
+  </div>
+  <p class="about" id="about"></p>
+  <nav><button class="go" data-do="play" id="play">Play</button><button data-do="quit">Leave</button></nav>
+</main>
+
+<section data-screen="game" id="stage" hidden></section>
+<p id="banner" role="status" hidden></p>
+<script src="../fresh.js" data-files="main ../../net/link ../../net/mqtt"></script>
+</body>
+</html>

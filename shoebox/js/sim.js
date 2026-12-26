@@ -50,12 +50,12 @@ const lerp = (a, b, t) => a + (b - a) * t;
 
 // One set of controls for people and bots: aim = where to go (a floor direction, length up to 1), btn = the one button.
 export class Match {
-  constructor({ size = 1, skill = 1, minutes = 2, practice = false, allBots = false, seed = 0 } = {}) {
-    let s = (seed || (Math.random() * 1e9) | 0) >>> 0;
-    this.rand = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  constructor({ size = 1, skill = 1, minutes = 2, practice = false, allBots = false, seed = 0, humans = allBots ? [] : [0] } = {}) { // humans: which cars are driven by people
+    this.rs = (seed || (Math.random() * 1e9) | 0) >>> 0; // on the match, so an online copy can carry on from the same place
+    this.rand = () => { const s = this.rs = (this.rs + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
     Object.assign(this, { size, skill, practice, allBots, clock: practice ? 0 : minutes * 60, score: [0, 0], time: 0, overtime: false, events: [], cars: [], path: [], pathT: 0, streak: 0, lastTeam: -1, hot: -1, double: false, away: 0 });
     for (let t = 0; t < (practice ? 1 : 2); t++) for (let i = 0; i < (practice ? 1 : size); i++) this.cars.push({
-      id: this.cars.length, team: t, slot: i, human: !t && !i && !allBots, bot: !t && !i && !allBots ? null : {},
+      id: this.cars.length, team: t, slot: i, human: humans.includes(this.cars.length), bot: humans.includes(this.cars.length) ? null : {},
       p: { x: 0, y: 0, z: 0 }, v: { x: 0, y: 0, z: 0 }, a: 0, arm: 0, run: 0, prev: { x: 0, y: 0, z: 0, a: 0 }, grounded: true, pitch: 0, lean: 0,
       was: false, buf: 0, zip: 0, zipA: 0, rest: 0, loading: false, loadT: 0, throwT: 9, slam: null, flop: 0, flopSide: 1, tell: 0, free: false, noCatch: 0, safe: 0,
       out: { aim: null, btn: false }, stats: { pts: 0, shots: 0, makes: 0, steals: 0, dunks: 0 } });
@@ -87,7 +87,7 @@ export class Match {
       if (this.clock <= 0) { if (was > 0) this.emit('buzzer'); this.away += dt; const live = this.phase === 'goal' || (this.away < 3 && (this.ball.shot || this.cars.some(c => c.slam))); if (!live) { this.away = 0; if (this.score[0] === this.score[1]) this.startOvertime(); else this.finish(); return; } } // a shot in the air still counts
     }
     if ((this.pathT -= dt) <= 0) this.predict();
-    for (const c of this.cars) this.stepCar(c, c.bot ? think(this, c, dt) : input, dt);
+    for (const c of this.cars) this.stepCar(c, c.bot ? think(this, c, dt) : Array.isArray(input) ? input[c.id] : input, dt);
     this.bump(); this.stepBall(dt);
   }
   startOvertime() { this.overtime = true; this.double = false; this.clock = 0; this.emit('overtime'); this.faceOff(); }

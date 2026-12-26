@@ -1,6 +1,6 @@
 # RC Basketball League
 
-Arcade car basketball with dual-axle stunt cars, for phone and computer. Flip to go faster, and flip into a rival to take the ball. With the ball, aim it up or down and let go, throw it with a flip, or pop it up and hit it: three rooftop versions, picked in the menu. Shots have no aim assist. Or drive up the wall and drop through the hoop, ball and all.
+Arcade car basketball with dual-axle stunt cars, for phone and computer. Flip to go faster, and flip into a rival to take the ball. With the ball, aim it up or down and let go, throw it with a flip, or pop it up and hit it in three rooftop versions, or zip toy cars round a shoebox. Play the computer, or a friend online with a three-letter code. Shots have no aim assist. Or drive up the wall and drop through the hoop, ball and all.
 
 An original game: its own car, court, art, sound and rules. No downloads, accounts or build step.
 
@@ -24,27 +24,34 @@ Locally: `npm start`, then open the address it prints.
 | Camera | C | Cam | Y |
 | Pause | P / Esc | Pause | Start |
 
-## Three rooftop versions
+## The four games
 
-The three big buttons at the top of the menu. Same court, cars and driving, but a different way to shoot and a different time of day. `?v=flip` or `?v=pop` on the address opens one directly.
+The four big buttons at the top of the menu. The first three share a court, cars and driving, with a different way to shoot and a different time of day. `?v=flip` or `?v=pop` on the address opens one directly.
 
-| | Look | How you shoot |
+| | Look | How you play |
 |---|---|---|
 | **Rooftop** | Dusk, turquoise and hot pink | Hold Shoot, aim the ball up or down, let go |
 | **Flip Shot** | Midnight, lime and violet neon | Just flip. The flip throws the ball, and your speed sets the distance |
 | **Pop Shot** | Sunny morning, blue and red | Tap to pop the ball up, tap again to flip up and hit it. Its height sets the distance |
+| **Shoebox** (`/shoebox/`) | Handmade cardboard diorama, seen from above | Point and go, one button. Zip into a rival to take the ball, hold and let go to shoot, drive up a ramp to slam. Play never stops |
 
 In Flip Shot and Pop Shot a ring on the floor and a see-through ball show where the shot comes down. They turn gold on the hoop, and so does the button on a phone. A flip toward a team-mate is a pass. In Flip Shot, the left or right tyre curves the ball a little to that side: two faint lines beside the main one show where, and turn gold when that one drops in. Back up and flip to throw it over your shoulder. In Pop Shot, a roll (one tyre) sends the ball round that side and back to the same spot. Leave the ball alone and it drops back onto the car.
 
-## Two other games
+## Play a friend online
 
-Each menu links to the others.
+**Play a friend** in any of the four menus. One person taps **Get a code** and sends the three letters, the other types them in. There is no public matchmaking: the code is the only way in, and a game holds two people. Then either of you picks a game, the teams (1v1, 2v2 with a computer driver each, or both of you against two) and the length. After a match, rematch or go back to the lobby and pick another; you stay connected.
 
-| | Look | Camera | How it moves and scores |
-|---|---|---|---|
-| **Rooftop** (`/`) | Painted 3D rooftop | Behind the car | Flip for speed and to take the ball; three ways to shoot; ride the walls to dunk |
-| **Shoebox** (`/shoebox/`) | Handmade cardboard diorama | Fixed, looking down at the box | Point and go, one button. Zip into a rival to take the ball, hold and let go to shoot, drive up a ramp to slam. Play never stops |
-| **Big Air** (`/bigair/`) | Flat sports-poster shapes and stripes | Side on | Jump, jet and flip through the air. The ball is never carried, only hit. A flip is your shot |
+- Online games can't be paused. If someone switches to another app, the match waits for them.
+- If the connection drops, the same code gets you back in.
+- The two browsers connect straight to each other. Finding each other goes through free public services (the [PeerJS](https://peerjs.com) cloud, with two open MQTT services as a spare), so there is no server to run, but some school and work networks block them.
+
+## Other games
+
+The **Other games** button. New games to try out go here: add a line to `js/other.js`.
+
+| | Look | How it plays |
+|---|---|---|
+| **Big Air** (`/bigair/`) | Flat sports-poster shapes and stripes, side on | Jump, jet and flip through the air. The ball is never carried, only hit. A flip is your shot |
 
 In Rooftop:
 
@@ -86,7 +93,10 @@ Every game has its own `js/config.js` tuning sheet. The files below are for Roof
 - `js/bots.js`: computer drivers
 - `js/render.js`: court, crowd, effects, camera
 - `js/main.js`, `js/input.js`, `js/audio.js`: menus and HUD, controls, sound
+- `js/other.js`: the games in the Other category
+- `net/`: online play. `link.js` finds the friend and connects, `sync.js` keeps the two copies of a match together, `state.js` turns a match into data
+- `online/`: the lobby. It holds the connection and runs the games in a frame inside it
 
-`npm test` checks the turning, the flips and steals, the pick-up, all three ways to shoot, dunks, the arena limits and full bot matches.
+`npm test` checks the turning, the flips and steals, the pick-up, all three ways to shoot, dunks, the arena limits, full bot matches, and online matches over a poor connection.
 
 Uses [three.js](https://threejs.org) (MIT) and Barlow Condensed (OFL); licences sit beside the files.

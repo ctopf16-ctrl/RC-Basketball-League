@@ -47,3 +47,11 @@ header em{display:none;position:absolute;top:calc(100% - 2px);left:0;right:0;mar
 @media(max-aspect-ratio:1/1){.cut{font-size:min(15.5vw,84px);max-width:6.6em}.tray{grid-template-columns:1fr;width:100%;padding:16px 16px 10px}.pick button{flex:1;min-width:0;padding:6px 4px}#hint{top:calc(100px + var(--T));left:0;right:0;max-width:94%;font-size:20px}#count{top:51%}.foot .go{padding:6px 22px}.foot label{gap:7px;font-size:17px}#note{top:12.5%}td,th{padding-right:9px;font-size:17px}.sheet>div{padding:22px 22px}#pause{padding:6px 12px}}
 @media(max-aspect-ratio:1/1) and (min-aspect-ratio:10/19){header em{font-size:16px;padding:3px 10px}#hint{top:auto;bottom:calc(158px + var(--B));font-size:18px}}
 @media(prefers-reduced-motion:reduce){#note.on,#count.on,header b.pop{animation:none}}
+
+/* the four games, a friend, and online */
+.modes{grid-column:1/-1;display:flex;gap:6px}.modes a{flex:1;display:grid;padding:6px 14px 8px;line-height:1.1;background:#f3dfb9;color:inherit;text-decoration:none;clip-path:var(--cutA)}.modes a:nth-child(even){clip-path:var(--cutB)}.modes a:hover{background:#fff}.modes b{font-weight:800;font-size:24px}.modes span{font-size:15px;white-space:nowrap}.modes [aria-current],.modes [aria-current]:hover{background:var(--blue);color:var(--paper)}
+.friend{display:grid;place-content:center;min-height:48px;padding:6px 16px;background:var(--leaf);color:var(--paper);font-weight:800;font-size:24px;text-decoration:none;clip-path:var(--cutB)}.friend:hover{background:#5fae48}
+[data-net] .alone{display:none}[data-net][data-team="0"] header .t0::after,[data-net][data-team="1"] header .t1::after{content:"You";display:block;font:600 15px/1 Barlow,sans-serif}
+@media(max-height:480px){.modes b{font-size:20px}.modes span{display:none}.modes a{padding:7px 12px;min-height:40px;align-content:center}.friend{font-size:21px;min-height:44px}}
+@media(max-aspect-ratio:1/1){.modes{display:grid;grid-template-columns:1fr 1fr}}
+#note{z-index:1}

@@ -4,23 +4,26 @@
 // ─────────────────────────────────────────────────────────────
 
 export const CAR = {
-  maxSpeed: 30,        // top speed on the throttle. Flipping takes you past it, see FLIP
-  accel: 56,           // how hard it launches
+  maxSpeed: 36,        // top speed on the throttle. Flipping takes you past it, see FLIP
+  accel: 60,           // how hard it launches
   brake: 85,
   coast: 14,           // slow-down when you let go
   reverseSpeed: 20,
-  turnSlow: 5.4,        // turning (radians/s) when slow: skid-steer, spins on the spot
-  turnFast: 3.5,       // turning at full flip speed
-  turnEase: 9,         // how quickly a turn builds up: a tap is a nudge, a hold is a full turn
-  turnStop: 24,        // how quickly it stops when you let go, so you don't swing past
+  turnSlow: 3.9,       // turning (radians/s) when slow: skid-steer, spins on the spot
+  turnFast: 2.5,       // turning at full flip speed
+  turnEase: 6,         // how quickly a turn builds up: a tap is a nudge, a hold is a full turn
+  turnStop: 20,        // how quickly it stops when you let go, so you don't swing past
   aimTurn: 0.5,        // turning while the tyres are raised with the ball: finer, for lining up
-  cornerSlow: 0.22,    // how much speed a full-lock corner scrubs off, so it never runs wide
+  cornerSlow: 0.25,    // how much speed a full-lock corner scrubs off, so it never runs wide
   airTurn: 0.75,       // turning while falling, compared with on the ground
-  grip: 13,            // sideways grip; lower = more slidey
-  follow: 0.85,        // share of the car's momentum that turns with the nose (1 = on rails)
+  grip: 34,            // sideways grip; lower = more slidey. High, so only the drift button slides
+  hitGrip: 5,          // grip just after a knock, so a hit still shoves you
+  wallGrip: 13,        // grip on the walls
+  follow: 1,           // share of the car's momentum that turns with the nose (1 = on rails, no slide)
   driftFollow: 0.2,    // the same while drifting
   driftGrip: 2.2,      // grip while the drift button is held
-  driftTurn: 1.4,      // extra turning while drifting
+  driftTurn: 1.6,      // extra turning while drifting
+  aimSpeed: 0.72,      // speed multiplier while lining up a shot
   carrySpeed: 0.9,     // speed multiplier while holding the ball, so a chaser can catch you
   rideHeight: 0.98,
   maxHeight: 20,       // the highest a car can ride a wall
@@ -45,8 +48,8 @@ export const FLIP = {
   rest: 0.06,          // gap before the next one
   buffer: 0.2,         // press this early and the next flip still happens
   kick: 15,            // speed added by a flip...
-  min: 38,             // ...at least up to this...
-  top: 45,             // ...and at most to this
+  min: 44,             // ...at least up to this...
+  top: 51,             // ...and at most to this
   chain: 0.4,          // flip again within this many seconds of landing to keep the chain
   chainTop: 3,         // extra top speed for each flip in a chain (up to 3)
   fade: 17,            // how fast the extra speed drains away afterwards
@@ -64,20 +67,24 @@ export const ARM = {
   length: 1.32,        // hub to tyre
   tyre: 0.98,          // tyre radius
   track: 1.62,         // half the width between left and right tyres
-  raiseTime: 1.15,     // seconds from flat to fully raised (this is your shot power)
+  raiseTime: 1.15,     // seconds for a computer driver to sweep its aim from low to high
+  ready: 0.14,         // seconds for your tyres to come up when you hold Shoot
   top: 1.75,           // fully raised angle, radians
   whip: 15,            // whip speed (radians/s) from a tap...
-  whipPower: 11,       // ...plus this much from fully raised
+  whipPower: 11,       // ...plus this much from the highest aim
   lower: 14,           // pump fake: how fast raised tyres come back down (radians/s)
   recover: 0.12,       // rest before that arm can lift again
   grace: 0.06,         // let go of both within this and they count as together
 };
 
 // Where the ball goes when the tyres fling it. There is no aim assist: it leaves along
-// your nose, plus whatever speed the car already has.
+// your nose, plus part of the speed the car already has. The push forward never changes, so
+// aiming up tilts the ball up and sends it further, aiming down keeps it flat and short.
 export const THROW = {
-  up: 21, upPower: 20,   // lift from a tap, plus this much from fully raised. More = taller rainbow
-  out: 1.5, outPower: 24, // forward speed, same idea
+  out: 19.5,             // push forward
+  low: 18.5, high: 46,     // lift with the aim all the way down, and all the way up
+  carry: 0.6,            // share of the car's own speed the ball takes with it
+  aimEase: 26,           // how quickly the ball follows your aim
   hookYaw: 0.5,         // one tyre: ball leaves at this angle...
   hookCurl: 0.62,        // ...and bends back this fast (radians/s)
   hookPower: 0.96,
@@ -86,6 +93,24 @@ export const THROW = {
   steerEase: 22,         // how quickly the shot follows your thumb; lower = smoother
   tapTime: 0.16,         // both tyres tapped quicker than this = pass (or a pop with no team-mate)
   threeLine: 33,         // distance from the hoop that counts as a three
+};
+
+// Flip Shot version: the flip itself throws the ball, straight off the roof. Your speed sets the distance.
+export const FLIPSHOT = {
+  out: 9, outSpeed: 0.62, // push forward standing still, plus this much of your speed
+  up: 31, upSpeed: 0.1,   // lift, same idea
+  yaw: 0.42,              // one tyre: the ball leaves this far to the side and curls back to the same spot
+  wait: 0.25,             // seconds after getting the ball before a flip throws it
+};
+
+// Pop Shot version: tap to pop the ball up, tap again to flip up and hit it. Its height sets the distance.
+export const POPSHOT = {
+  up: 22, gravity: 24, // how fast it goes up, and how slowly it floats back
+  out: 13.5, carry: 0.35, // push forward when you hit it, plus this share of your speed
+  low: 26, high: 42,     // lift when hit at the bottom, and at the very top
+  top: 13,               // ball height above the car that counts as the very top
+  yaw: 0.42,
+  wait: 0.25,
 };
 
 export const BALL = {

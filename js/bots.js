@@ -1,16 +1,16 @@
 // Computer drivers. They use the same controls a player has.
-import { COURT, THROW, CAR } from './config.js';
+import { COURT, HOOP, THROW, CAR } from './config.js';
 import { HOOPS, flat, clamp, steerToward } from './sim.js';
 
 //                    rookie  pro   all-star
-const MISS  = [7, 5, 3.2];           // how far long or short their shots drift
+const MISS  = [7.5, 5.5, 3.4];          // how far long or short their shots drift
 const REACT = [0.5, 0.6, 0.28];     // seconds in range before they flip for the ball
 const PUSH  = [0.83, 0.86, 0.94];    // throttle
 const COOL  = [3, 2, 1.2];           // seconds between flips
 const V = CAR.maxSpeed * 0.95;
 const { abs, hypot, max, min, cos, sin, sign } = Math;
 
-const out = { steer: 0, throttle: 0, drift: false, action: false, left: false, right: false, direct: true };
+const out = { steer: 0, throttle: 0, drift: false, action: false, left: false, right: false, pass: false, direct: true };
 
 function drive(m, c, x, z, { stop = 0, dash = false } = {}) {
   x = clamp(x, 3 - COURT.halfL, COURT.halfL - 3); z = clamp(z, 3 - COURT.halfW, COURT.halfW - 3);
@@ -31,15 +31,36 @@ const plan = (m, c) => { // pick a place to shoot from for this possession
   const h = HOOPS[c.team], s = -sign(h.x);
   c.bot.spot = { x: h.x + s * cos(a) * d, z: sin(a) * d, d };
   c.bot.miss = (m.rand() + m.rand() + m.rand() - 1.5) / 0.75 * 2 * MISS[m.skill];
-  c.bot.fire = false; c.bot.since = m.time;
+  c.bot.fire = c.bot.away = false; c.bot.past = -99; c.bot.since = m.time;
 };
+
+// Flip Shot and Pop Shot: line up, watch where the ball would land, and go when that reaches the hoop.
+function trick(m, c, hoop, a, front, foe, fd) {
+  const k = c.bot, b = m.ball, S = m.skill, fly = m.preview(c), l = fly && m.landing(b.p, fly);
+  const past = l ? ((l.x - hoop.x) * (hoop.x - b.p.x) + (l.z - hoop.z) * (hoop.z - b.p.z)) / (hypot(hoop.x - b.p.x, hoop.z - b.p.z) || 1) : -99;
+  const was = k.past; k.past = past; const on = front && abs(a.ang) * a.D < (S ? 4.5 : 6), pressed = m.time - k.since > 9;
+  // go round again if this run got too close
+  if (b.holder === c && (k.away || a.D < 13)) { k.away = a.D < 36; drive(m, c, hoop.x - sign(hoop.x) * 46, c.p.z > 0 ? 14 : -14); return true; }
+  if (b.pop === c) {
+    drive(m, c, hoop.x, hoop.z); out.throttle = c.speed > 22 ? 0 : 0.6; const wide = abs(a.ang) * a.D;
+    out.action = wide < 3 && !c.was && (was - k.miss) * (past - k.miss) <= 0; return true;
+  }
+  if (!on || a.D > 54 || c.p.y > 3) return false;
+  drive(m, c, hoop.x, hoop.z);
+  if (m.shot === 'flip') {
+    if (past > k.miss + 2.5) out.throttle = c.speed > 4 ? -0.8 : 0; // too much on it: slow down until it lands short enough
+    // nearly stopped and still too long: throw it anyway, never sit there waiting
+    out.action = !c.was && (abs(past - k.miss) < 1.5 || (past > k.miss && c.speed < 8)) && (a.D < k.spot.d + 16 || pressed || fd < 16 || c.speed < 8);
+  } else out.action = !c.was && a.D < k.spot.d + 14 && a.D > 20;
+  return true;
+}
 
 export function think(m, c, dt) { // bots work both tyres together
   decide(m, c, dt); out.left = out.right = out.action; return out;
 }
 function decide(m, c, dt) {
-  const b = m.ball, k = c.bot, S = m.skill, h = b.holder;
-  Object.assign(out, { steer: 0, throttle: 0, drift: false, action: false });
+  const b = m.ball, k = c.bot, S = m.skill, h = m.owner;
+  Object.assign(out, { steer: 0, throttle: 0, drift: false, action: false, pass: false });
   if (m.phase !== 'play') { if (m.phase === 'goal') out.steer = c.team === 1 - m.conceded ? 1 : 0; return out; }
   k.wait = max(0, (k.wait || 0) - dt); k.cool = max(0, (k.cool ?? 1) - dt);
 
@@ -52,12 +73,13 @@ function decide(m, c, dt) {
     if (!c.was && m.size > 1 && fd < 6 && c.safe <= 0 && k.wait <= 0) {
       k.wait = 0.5;
       const open = m.cars.some(o => o !== c && o.team === c.team && flat(o.p, hoop) < a.D + 8 && m.cars.every(e => e.team === c.team || flat(e.p, o.p) > 8));
-      if (open && m.rand() < 0.55) { k.tap = 0.06; }
+      if (open && m.rand() < 0.55) { if (m.shot === 'aim') k.tap = 0.06; else if (b.holder === c) { out.action = out.pass = true; drive(m, c, hoop.x, hoop.z); return out; } }
     }
     if (k.tap > 0) { k.tap -= dt; out.action = k.tap > 0; drive(m, c, hoop.x, hoop.z); return out; }
+    if (m.shot !== 'aim' && trick(m, c, hoop, a, front, foe, fd)) return out;
     const late = m.time - k.since > 7 || (m.clock < 2.5 && !m.overtime);
     if (!k.fire && front && abs(a.ang) < 0.5 && (a.D < k.spot.d + 6 || (late && a.D < 52)) && a.D > 12.5 && c.p.y < 3) k.fire = true;
-    if (k.fire) { // settle, rear up, and let go when the flight looks about right
+    if (k.fire && m.shot === 'aim') { // settle, rear up, and let go when the flight looks about right
       const want = a.D > 44 ? 10 : a.D > 30 ? 4 : 0;
       drive(m, c, hoop.x, hoop.z); out.throttle = c.speed > want + 3 ? -0.7 : c.speed < want - 2 ? 0.5 : 0;
       const [q] = m.raised(c), v = m.throwOf(c, [q || 0, q || 0]), l = m.landing(b.p, v);

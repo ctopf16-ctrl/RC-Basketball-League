@@ -1,5 +1,5 @@
 // Game simulation. No rendering in here, so it also runs in Node for tests.
-import { CAR, ARM, FLIP, SCOOP, THROW, BALL, WORLD, COURT, HOOP } from './config.js';
+import { CAR, ARM, FLIP, SCOOP, THROW, FLIPSHOT, POPSHOT, BALL, WORLD, COURT, HOOP } from './config.js';
 import { think } from './bots.js';
 
 export const STEP = 1 / 120;
@@ -94,10 +94,10 @@ export function steerToward(c, dx, dz) {
 }
 
 export class Match {
-  constructor({ size = 1, skill = 1, minutes = 3, practice = false, allBots = false, seed = 0 } = {}) {
+  constructor({ size = 1, skill = 1, minutes = 3, practice = false, allBots = false, seed = 0, shot = 'aim' } = {}) { // shot: 'aim' the tyres, 'flip' to throw, or 'pop' it up and hit it
     let s = (seed || (Math.random() * 1e9) | 0) >>> 0;
     this.rand = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-    Object.assign(this, { size, skill, practice, clock: practice ? 0 : minutes * 60, score: [0, 0], time: 0, overtime: false, events: [], possession: null });
+    Object.assign(this, { size, skill, practice, shot, clock: practice ? 0 : minutes * 60, score: [0, 0], time: 0, overtime: false, events: [], possession: null });
     this.cars = [];
     for (let t = 0; t < (practice ? 1 : 2); t++) for (let i = 0; i < (practice ? 1 : size); i++) {
       const human = t === 0 && i === 0 && !allBots;
@@ -105,14 +105,14 @@ export class Match {
         id: this.cars.length, team: t, slot: i, human, bot: human ? null : { mode: '', t: 0, seed: this.rand() },
         p: V(), v: V(), f: V(1), u: V(0, 1), w: 0, grounded: true, speed: 0,
         prev: { p: V(), f: V(), u: V() }, drifting: false, stun: 0,
-        noCatch: 0, safe: 0, was: false, fire: -1, bend: null, // bend: thumb steering, -1 left to 1 right, null if the tyres are worked one by one
-         shotT: 9, tumble: 9,
-        flip: { t: 9, side: 0, back: false, chain: 0, buf: 0, turn: 0, hit: false }, // side: -1 left, 0 both, 1 right
+        noCatch: 0, safe: 0, was: false, fire: -1, aim: 0.5, back: false, bend: null, // bend: thumb steering, -1 left to 1 right, null if the tyres are worked one by one
+         shotT: 9, tumble: 9, bumpT: 9,
+        flip: { t: 9, side: 0, back: false, chain: 0, buf: 0, turn: 0, hit: false, leap: 0 }, // side: -1 left, 0 both, 1 right
         arms: [0, 1].map(() => ({ th: 0, prev: 0, state: 'down', q: 0, om: 0, press: 0, rest: 0, t: 9, was: false, buf: 0, thrown: false })), // left, right
         stats: { pts: 0, shots: 0, makes: 0, threes: 0, steals: 0, blocks: 0, assists: 0, dunks: 0 },
       });
     }
-    this.ball = { p: V(0, 9), v: V(), prev: V(), holder: null, last: null, lastPass: null, shot: null, holdT: 0, from: V(), stuck: 0, freeT: 9 };
+    this.ball = { p: V(0, 9), v: V(), prev: V(), holder: null, last: null, lastPass: null, shot: null, pop: null, holdT: 0, from: V(), stuck: 0, freeT: 9 }; // pop: popped up by this car and still its ball
     this.path = []; this.pathT = 0;
     this.faceOff(null);
   }
@@ -133,7 +133,7 @@ export class Match {
     const b = this.ball;
     if (this.practice) set(b.p, V(-6, 4, 0)); else set(b.p, V(0, 11, 0));
     set(b.v, V()); b.v.k = 0; set(b.prev, b.p);
-    Object.assign(b, { holder: null, last: null, lastPass: null, shot: null, stuck: 0 });
+    Object.assign(b, { holder: null, last: null, lastPass: null, shot: null, pop: null, stuck: 0 });
     this.phase = 'ready'; this.phaseT = this.practice ? 0.4 : 2.4; this.beep = 9;
   }
 
@@ -184,10 +184,13 @@ export class Match {
   startOvertime() { this.overtime = true; this.clock = 0; this.emit('overtime'); this.faceOff(null); }
   finish() { this.phase = 'over'; this.winner = this.score[0] > this.score[1] ? 0 : 1; this.emit('over', { winner: this.winner }); }
 
+  // Whoever has the ball, including while they have it popped up in the air.
+  get owner() { return this.ball.holder || this.ball.pop; }
+
   // One shared forecast of where the loose ball goes, used by every bot.
   predict() {
     this.pathT = 0.12; this.path.length = 0;
-    const b = this.ball; if (b.holder) return;
+    const b = this.ball; if (this.owner) return;
     const p = { ...b.p }, v = { ...b.v };
     for (let i = 0; i < 130; i++) { moveBall(p, v, 1 / 40); if (i % 4 === 3) this.path.push({ x: p.x, y: p.y, z: p.z, t: (i + 1) / 40 }); }
   }
@@ -198,20 +201,43 @@ export class Match {
     return { D, ang: steerToward(c, h.x - c.p.x, h.z - c.p.z), three: D > THROW.threeLine };
   }
 
-  // Velocity the ball would leave with. `q` is how far each tyre was raised (0..1), or null if unused.
-  // Pure physics: your nose, your speed, your power. Nothing steers it to the hoop.
+  // Velocity the ball would leave with. `q` is how high each tyre is aiming (0..1), or null if unused.
+  // Pure physics: your nose, your speed, your aim. Nothing steers it to the hoop.
   throwOf(c, [l, r]) {
     const steered = c.bend !== null; if (steered) l = r = max(l ?? 0, r ?? 0);
     const both = l !== null && r !== null, q = both ? (l + r) / 2 : l ?? r ?? 0, side = l !== null ? 1 : -1;
     const yaw = steered ? c.bend * THROW.steerYaw : both ? (l - r) * 0.5 : side * THROW.hookYaw, mul = steered ? lerp(1, THROW.hookPower, abs(c.bend)) : both ? 1 : THROW.hookPower;
     const right = cross(c.f, c.u), up = norm(V(c.u.x, c.u.y + 1.001, c.u.z));
-    const out = (THROW.out + THROW.outPower * q) * mul, lift = (THROW.up + THROW.upPower * sqrt(q)) * mul;
-    const v = V(c.v.x, c.v.y, c.v.z);
+    const out = THROW.out * mul, lift = lerp(THROW.low, THROW.high, q) * mul, k = THROW.carry;
+    const v = V(c.v.x * k, c.v.y * k, c.v.z * k);
     add(v, c.f, out * cos(yaw)); add(v, right, out * sin(yaw)); add(v, up, lift);
     v.k = steered ? c.bend * THROW.steerCurl : both ? 0 : -side * THROW.hookCurl; // steered: leaves toward your thumb and keeps bending that way
     return v;
   }
-  // Power on each raised tyre right now, for the HUD, the aiming dots and the bots.
+  // Flip Shot and Pop Shot: `way` is 1 over the nose, -1 over the tail. A one-tyre shot goes round
+  // to that side and curls back, landing where a straight one would.
+  curl(c, side, way, out, lift, yaw) {
+    const right = cross(c.f, c.u), up = norm(V(c.u.x, c.u.y + 1.001, c.u.z)), v = V(0, min(0, c.v.y) * 0.5, 0), a = side * yaw; add(v, up, lift);
+    const t = side ? this.landing(this.ball.p, v)?.t || 1.5 : 1, o = side ? out * yaw / sin(yaw) : out;
+    add(v, c.f, o * cos(a) * way); add(v, right, o * sin(a) * way); v.k = side ? -2 * a / t : 0; return v;
+  }
+  flipThrow(c, side = 0, back = c.back) {
+    const way = back ? -1 : 1, sp = max(0, dot(c.v, c.f) * way);
+    return this.curl(c, side, way, FLIPSHOT.out + FLIPSHOT.outSpeed * sp, FLIPSHOT.up + FLIPSHOT.upSpeed * sp, FLIPSHOT.yaw);
+  }
+  popThrow(c, side = 0) {
+    const h = clamp((this.ball.p.y - c.p.y - 2.2) / (POPSHOT.top - 2.2), 0, 1);
+    return this.curl(c, side, 1, POPSHOT.out + POPSHOT.carry * dot(c.v, c.f), lerp(POPSHOT.low, POPSHOT.high, h), POPSHOT.yaw);
+  }
+  // The throw this car would make right now, or null if it isn't lining one up.
+  preview(c) {
+    const b = this.ball;
+    if (b.pop === c) return this.popThrow(c);
+    if (b.holder !== c || this.shot === 'pop') return null;
+    if (this.shot === 'flip') return this.flipThrow(c);
+    const up = this.raised(c); return up[0] === null && up[1] === null ? null : this.throwOf(c, up);
+  }
+  // Aim on each raised tyre right now, for the HUD, the aiming dots and the bots.
   raised(c) { return c.arms.map(a => a.state === 'up' ? a.q : null); }
 
   // Where a flight comes back down to rim height, or null if it never gets there.
@@ -227,23 +253,52 @@ export class Match {
   }
 
   fling(c) { // the tyres that were let go throw the ball
-    const b = this.ball, used = c.arms.map(a => a.state === 'whip' && a.thrown && a.t < 0.2 ? a.q : null), both = used[0] !== null && used[1] !== null;
+    const b = this.ball, used = c.arms.map(a => a.thrown && a.t < 0.2 ? a.sent : null), both = used[0] !== null && used[1] !== null;
+    for (const a of c.arms) a.thrown = false;
     if (both && this.size > 1 && !this.practice && max(c.arms[0].press, c.arms[1].press) < THROW.tapTime) { this.pass(c); return; }
-    const v = this.throwOf(c, used), a = this.aim(c), hook = c.bend !== null ? abs(c.bend) > 0.5 : !both;
+    this.launch(c, this.throwOf(c, used), { hook: c.bend !== null ? abs(c.bend) > 0.5 : !both });
+  }
+  launch(c, v, how) { // how: { hook, flip, back, pop }, only used to name the shot
+    const b = this.ball, a = this.aim(c);
     this.drop(0.5); set(b.v, v); b.v.k = v.k; b.last = c; c.shotT = 0;
     if (!this.isShot(c, v)) { this.emit('throw', { car: c }); return; }
-    b.shot = { by: c, value: a.three ? 3 : 2, D: a.D, hook }; c.stats.shots++;
-    this.emit('shoot', { car: c, three: a.three, hook });
+    b.shot = { by: c, value: a.three ? 3 : 2, D: a.D, ...how }; c.stats.shots++;
+    this.emit('shoot', { car: c, three: a.three, hook: how.hook });
   }
 
-  pass(c) {
-    const b = this.ball; let best = null, bs = -1e9;
+  // Flip Shot: the same flip as without the ball, and the ball goes with it.
+  flipShot(c, side, inp) {
+    const back = c.back, v = this.flipThrow(c, side), mate = this.mateAhead(c, v, inp);
+    this.startFlip(c, side, back ? -1 : 0); c.flip.hit = true;
+    if (mate) this.pass(c, mate); else this.launch(c, v, { hook: !!side, flip: true, back });
+  }
+  // Pop Shot: up it goes. It stays over the car, and drops back into the cradle if you leave it.
+  popUp(c) { const b = this.ball, safe = c.safe; this.drop(0); b.pop = c; b.last = c; b.v.y = POPSHOT.up + max(0, c.v.y); b.v.k = 0; c.safe = safe; this.emit('pop', { car: c }); }
+  popShot(c, side, inp) {
+    const b = this.ball, v = this.popThrow(c, side), mate = this.mateAhead(c, v, inp), h = b.p.y - c.p.y;
+    this.startFlip(c, side, 0); c.flip.hit = true; c.flip.leap = max(0, h - 3);
+    if (mate) this.pass(c, mate); else this.launch(c, v, { hook: !!side, pop: true });
+    this.emit('smack', { car: c, h });
+  }
+  // A flip that points at a team-mate and not at the hoop is a pass.
+  mateAhead(c, v, inp) {
+    if (this.size < 2 || this.practice) return null; if (inp.pass) return this.openMate(c); if (this.isShot(c, v)) return null;
+    let best = null, ba = 0.5; const w = c.back ? -1 : 1;
+    for (const o of this.cars) if (o !== c && o.team === c.team) { const a = abs(steerToward(c, (o.p.x - c.p.x) * w, (o.p.z - c.p.z) * w)); if (a < ba) { ba = a; best = o; } }
+    return best;
+  }
+
+  openMate(c) {
+    let best = null, bs = -1e9;
     for (const o of this.cars) if (o !== c && o.team === c.team) {
       const D = flat(o.p, c.p), ang = abs(steerToward(c, o.p.x - c.p.x, o.p.z - c.p.z));
       let open = 9; for (const e of this.cars) if (e.team !== c.team) open = min(open, flat(e.p, o.p));
       const s = open - ang * 4 - D * 0.1; if (s > bs) { bs = s; best = o; }
     }
-    this.drop(0.6); c.shotT = 0; b.last = c;
+    return best;
+  }
+  pass(c, best = this.openMate(c)) {
+    const b = this.ball; this.drop(0.6); c.shotT = 0; b.last = c;
     const D = flat(best.p, b.p), t = 0.75 + D / 40, X = COURT.halfL - 5, Z = COURT.halfW - 5;
     const to = V(clamp(best.p.x + best.v.x * t, -X, X), 2, clamp(best.p.z + best.v.z * t, -Z, Z));
     set(b.v, V((to.x - b.p.x) / t, (to.y - b.p.y) / t + GB * t / 2, (to.z - b.p.z) / t)); b.v.k = 0;
@@ -252,8 +307,8 @@ export class Match {
   }
 
   drop(noCatch) {
-    const b = this.ball, c = b.holder; if (!c) return;
-    b.holder = null; b.shot = null; b.freeT = 0; c.noCatch = noCatch; c.fire = -1;
+    const b = this.ball, c = this.owner; if (!c) return;
+    b.holder = b.pop = null; b.shot = null; b.freeT = 0; c.noCatch = noCatch; c.fire = -1;
     this.pathT = 0;
   }
 
@@ -261,7 +316,7 @@ export class Match {
     const b = this.ball;
     if (b.last && b.last.team !== c.team && b.lastPass) b.lastPass = null;
     const turnover = this.possession !== null && this.possession !== c.team;
-    b.holder = c; b.shot = null; b.v.k = 0; b.holdT = 0; set(b.from, b.p); b.last = c; c.safe = SCOOP.protect * (c.human ? SCOOP.human[this.skill] : 1);
+    b.holder = c; b.pop = null; b.shot = null; b.v.k = 0; b.holdT = 0; set(b.from, b.p); b.last = c; c.safe = SCOOP.protect * (c.human ? SCOOP.human[this.skill] : 1);
     this.possession = c.team;
     this.emit('grab', { car: c, turnover });
   }
@@ -279,7 +334,7 @@ export class Match {
   flipping(c) { return c.flip.t < FLIP.time; }
   startFlip(c, side, thr) {
     const F = c.flip, vf = dot(c.v, c.f), late = F.t - FLIP.time;
-    Object.assign(F, { chain: late < FLIP.chain ? min(3, F.chain + 1) : 0, t: 0, side, back: false, hit: false, buf: 0, turn: side * FLIP.turn });
+    Object.assign(F, { chain: late < FLIP.chain ? min(3, F.chain + 1) : 0, t: 0, side, back: false, hit: false, buf: 0, leap: 0, turn: side * FLIP.turn });
     // pulling back: a half flip. The car is the same both ways up, so it lands facing the other way.
     if (thr < -0.3) { F.back = true; for (const v of [c.f, c.prev.f]) { v.x *= -1; v.y *= -1; v.z *= -1; } c.w = 0; F.turn = 0; F.side = 0; }
     const v = F.back ? -vf : vf, top = FLIP.top + FLIP.chainTop * F.chain, go = max(v, min(top, max(FLIP.min, v + FLIP.kick)));
@@ -289,8 +344,9 @@ export class Match {
   whipFor(c) { c.arms.forEach((a, i) => { if (a.state !== 'whip' && (!c.flip.side || (i ? 1 : -1) === c.flip.side)) Object.assign(a, { state: 'whip', t: 0, om: PI / 0.34, thrown: false }); }); }
 
   stepArms(c, inp, dt) {
-    const held = this.ball.holder === c, F = c.flip, live = c.stun <= 0, fake = !!inp.fake && held && c.fire < 0, up = c.arms.some(a => a.state === 'up'); let edge = 0;
-    F.t += dt; F.buf = max(0, F.buf - dt);
+    const b = this.ball, held = b.holder === c && this.shot === 'aim', trick = this.shot !== 'aim' && this.owner === c, F = c.flip, live = c.stun <= 0, fake = !!inp.fake && held && c.fire < 0, up = c.arms.some(a => a.state === 'up'); let edge = 0;
+    F.t += dt; F.buf = max(0, F.buf - dt); c.back = inp.throttle < -0.3 && dot(c.v, c.f) < 2;
+    if (held && inp.aim != null) c.aim = up ? lerp(c.aim, clamp(inp.aim, 0, 1), 1 - exp(-THROW.aimEase * dt)) : clamp(inp.aim, 0, 1);
     if (fake && up) this.emit('fake', { car: c, q: max(...c.arms.map(a => a.q)) });
     if (inp.left || inp.right) { const to = inp.bend ?? null; c.bend = to === null || c.bend === null || !up ? to : lerp(c.bend, to, 1 - exp(-THROW.steerEase * dt)); } // letting go keeps the last aim
     c.arms.forEach((a, i) => {
@@ -300,8 +356,12 @@ export class Match {
       if (held && a.buf > 0 && a.state === 'down' && a.rest <= 0 && live) Object.assign(a, { state: 'up', press: 0, th: 0, q: 0, buf: 0 });
       if (a.state === 'up') {
         if (fake) { a.state = 'lower'; a.q = 0; return; } // pump fake: the ball stays put
-        a.press += dt; a.om = a.th < ARM.top ? ARM.top / ARM.raiseTime : 0; a.th = min(ARM.top, a.th + a.om * dt); a.q = a.th / ARM.top;
-        if (!want || !held) { Object.assign(a, { state: 'whip', t: 0, om: ARM.whip + ARM.whipPower * a.q, thrown: held }); if (held && c.fire < 0) c.fire = ARM.grace; }
+        a.press += dt;
+        if (inp.aim != null) { // you aim: the tyres come straight up and tilt with it
+          const to = ARM.top * (0.3 + 0.7 * c.aim); a.th += clamp(to - a.th, -9 * dt, ARM.top / ARM.ready * dt); a.om = 0; a.q = c.aim;
+        } else { a.om = a.th < ARM.top ? ARM.top / ARM.raiseTime : 0; a.th = min(ARM.top, a.th + a.om * dt); a.q = a.th / ARM.top; } // computer drivers sweep from low to high
+        // `sent` keeps the aim: the tyre can be round and home before the ball leaves
+        if (!want || !held) { if (inp.aim != null) a.q = c.aim; Object.assign(a, { state: 'whip', t: 0, om: ARM.whip + ARM.whipPower * a.q, thrown: held, sent: a.q }); if (held && c.fire < 0) c.fire = ARM.grace; }
       } else if (a.state === 'lower') {
         a.th = max(0, a.th - ARM.lower * dt); if (!a.th) Object.assign(a, { state: 'down', om: 0 });
       } else if (a.state === 'whip') {
@@ -314,29 +374,34 @@ export class Match {
       if (F.t < 0.09 && F.side && edge === (F.side < 0 ? 2 : 1)) { F.side = 0; F.turn = 0; this.whipFor(c); }
       else { F.buf = FLIP.buffer; F.want = edge === 3 ? 0 : edge === 1 ? -1 : 1; }
     }
-    if (held) F.buf = 0;
-    if (F.buf > 0 && F.t >= FLIP.time + FLIP.rest && live) this.startFlip(c, F.want, inp.throttle);
+    if (held || (trick && b.holder === c && b.holdT < FLIPSHOT.wait)) F.buf = 0; // mashing flip as you get the ball never throws it away
+    if (F.buf > 0 && F.t >= FLIP.time + FLIP.rest && live) {
+      if (!trick) this.startFlip(c, F.want, inp.throttle);
+      else if (this.shot === 'flip') this.flipShot(c, F.want, inp);
+      else if (b.pop === c) this.popShot(c, F.want, inp);
+      else { F.buf = 0; if (inp.pass) this.pass(c); else this.popUp(c); }
+    }
     if (c.fire >= 0) { c.fire -= dt; if (!held) c.fire = -1; else if (c.fire < 0) this.fling(c); }
     c.was = !!(inp.left || inp.right);
   }
 
   // What a flip does to the ball: takes it off a rival, blocks a shot, or bats a high one forward.
   flipHits(c) {
-    const b = this.ball, h = b.holder; if (c.flip.hit || !this.flipping(c) || (h && (h.team === c.team || h.safe > 0))) return false;
+    const b = this.ball, h = b.holder; if (c.flip.hit || !this.flipping(c) || (h && (h.team === c.team || h.safe > 0)) || (b.pop && (b.pop.team === c.team || b.pop.safe > 0))) return false;
     const o = h ? h.p : b.p, d = V(o.x - c.p.x, o.y - c.p.y, o.z - c.p.z), D = hypot(d.x, d.y, d.z);
     if (h) { if (D > FLIP.steal || dot(d, c.f) < -0.15 * D) return false; this.take(h, c); return true; }
-    const block = b.shot && b.shot.by.team !== c.team;
+    const block = !!b.pop || (b.shot && b.shot.by.team !== c.team);
     if (D > FLIP.swat || (b.shot && !block) || c.noCatch > 0 || (!block && dot(d, c.u) < SCOOP.high)) return false;
-    c.flip.hit = true; set(b.v, V(c.f.x * 22 + c.v.x * 0.25, 16, c.f.z * 22 + c.v.z * 0.25)); b.v.k = 0; b.shot = null; b.last = c; this.pathT = 0; c.noCatch = 0.3;
+    c.flip.hit = true; set(b.v, V(c.f.x * 22 + c.v.x * 0.25, 16, c.f.z * 22 + c.v.z * 0.25)); b.v.k = 0; b.shot = b.pop = null; b.freeT = 0; b.last = c; this.pathT = 0; c.noCatch = 0.3;
     if (block) { c.stats.blocks++; this.emit('block', { car: c }); return true; }
     if (this.isShot(c, b.v)) { const s = this.aim(c); b.shot = { by: c, value: s.three ? 3 : 2, D: s.D, volley: true }; c.stats.shots++; }
     this.emit('bat', { car: c, power: 20 }); return true;
   }
 
   stepCar(c, inp, dt) {
-    const held = this.ball.holder === c;
+    const held = this.owner === c;
     for (const k of ['noCatch', 'safe', 'stun']) c[k] = max(0, c[k] - dt);
-    c.shotT += dt; c.tumble += dt;
+    c.shotT += dt; c.tumble += dt; c.bumpT += dt;
     this.stepArms(c, inp, dt);
 
     // ── contact with the floor, ramps and walls ──
@@ -348,7 +413,7 @@ export class Match {
     add(c.u, ground ? V(n.x - c.u.x, n.y - c.u.y, n.z - c.u.z) : V(-c.u.x, 1 - c.u.y, -c.u.z), k); norm(c.u);
     add(c.f, c.u, -dot(c.f, c.u)); norm(c.f);
 
-    const F = c.flip, flip = this.flipping(c), weak = c.stun > 0 ? 0.25 : 1, steer = clamp(inp.steer, -1, 1) * weak, thr = clamp(inp.throttle, -1, 1) * weak, aiming = held && (c.arms[0].state === 'up' || c.arms[1].state === 'up');
+    const F = c.flip, flip = this.flipping(c), weak = c.stun > 0 ? 0.25 : 1, steer = clamp(inp.steer, -1, 1) * weak, thr = clamp(inp.throttle, -1, 1) * weak, aiming = held && (this.ball.pop === c || c.arms[0].state === 'up' || c.arms[1].state === 'up');
     const vf = dot(c.v, c.f), sp = abs(vf); c.speed = vf;
     c.drifting = inp.drift && ground;
     let rate = steer * lerp(CAR.turnSlow, CAR.turnFast, clamp(sp / FLIP.top, 0, 1)) * (c.drifting ? CAR.driftTurn : 1) * (aiming ? CAR.aimTurn : 1);
@@ -365,7 +430,7 @@ export class Match {
     if (ground) {
       const vn = dot(c.v, n); if (vn < 0) add(c.v, n, -vn);
       const climb = n.y < 0.4 ? clamp((CAR.maxHeight - c.p.y) / 4, 0, 1) : 1; // wall-riding fades out near the top
-      const top = CAR.maxSpeed * (held ? CAR.carrySpeed : 1) * (1 - CAR.cornerSlow * abs(steer) * (c.drifting ? 0 : 1));
+      const top = CAR.maxSpeed * (held ? CAR.carrySpeed * (aiming ? CAR.aimSpeed : 1) : 1) * (1 - CAR.cornerSlow * abs(steer) * (c.drifting ? 0 : 1));
       let v = dot(c.v, c.f), side = V(c.v.x - c.f.x * v, c.v.y - c.f.y * v, c.v.z - c.f.z * v);
       if (flip) { // committed: the flip carries you
       } else if (thr * v < -0.5) v += sign(thr) * min(CAR.brake * dt, abs(v) + 0.5);
@@ -376,14 +441,15 @@ export class Match {
       } else v -= sign(v) * min(abs(v), (abs(v) > top ? FLIP.fade : CAR.coast) * (c.drifting ? 0.3 : 1) * dt);
       // slow cars can't cling to a wall: they peel off and drop
       const cling = 1 - wall * (1 - clamp(abs(v) / 18, 0.06, 1));
-      const g = exp(-(c.drifting && !flip ? CAR.driftGrip : CAR.grip) * cling * dt);
+      const g = exp(-(c.drifting && !flip ? CAR.driftGrip : c.stun > 0 || c.bumpT < 0.3 ? CAR.hitGrip : lerp(CAR.grip, CAR.wallGrip, wall)) * cling * dt);
+      if (!c.drifting && c.stun <= 0 && c.bumpT > 0.3 && thr > 0 && v >= 0) v = max(v, min(top, v + hypot(side.x, side.y, side.z) * (1 - g) * 0.7)); // coming out of a drift, the slide turns into speed
       set(c.v, V(c.f.x * v + side.x * g, c.f.y * v + side.y * g, c.f.z * v + side.z * g));
       if (sh.d < CAR.rideHeight) add(c.p, n, (CAR.rideHeight - sh.d) * 0.35);
     } else {
       c.v.x += c.f.x * thr * CAR.airPush * dt; c.v.z += c.f.z * thr * CAR.airPush * dt;
     }
     // above the rim with the ball, off the throttle: lean toward the middle of the hoop, so a decent line is a dunk
-    if (held && c.p.y > HOOP.y && (!ground || wall > 0.9) && thr < 0.3) {
+    if (this.ball.holder === c && c.p.y > HOOP.y && (!ground || wall > 0.9) && thr < 0.3) {
       const h = HOOPS[c.p.x > 0 ? 0 : 1], D = flat(c.p, h), g = exp(-3 * dt);
       if (D < CAR.dunkFrom && D > 0.3) { c.v.x = c.v.x * g + (h.x - c.p.x) / D * CAR.dunkPull * dt; c.v.z = c.v.z * g + (h.z - c.p.z) / D * CAR.dunkPull * dt; }
     }
@@ -416,7 +482,7 @@ export class Match {
       const rel = dot(b.v, n) - dot(a.v, n);
       if (rel >= 0) continue;
       const J = -rel * 0.75; add(a.v, n, -J); add(b.v, n, J);
-      const hard = -rel;
+      const hard = -rel; if (hard > 4) a.bumpT = b.bumpT = 0;
       if (hard > 4) this.emit('bump', { a, b, power: hard, p: V((a.p.x + b.p.x) / 2, 1, (a.p.z + b.p.z) / 2) });
       // a plain bump only shoves. Flip into a rival and they go rolling.
       if (a.team !== b.team && hard > FLIP.knock && this.flipping(a) !== this.flipping(b)) {
@@ -440,7 +506,7 @@ export class Match {
       return;
     }
     const y = b.p.y; b.freeT += dt; this.pull(dt);
-    const h = moveBall(b.p, b.v, dt);
+    const h = b.pop ? this.floatBall(dt) : moveBall(b.p, b.v, dt); if (b.holder) return;
     if (h) {
       if (h.power > 2) this.emit('bounce', h);
       if (h.hit === 'floor' && b.shot) { if (b.shot && this.phase === 'play') this.emit('miss', { car: b.shot.by }); b.shot = null; }
@@ -452,13 +518,13 @@ export class Match {
 
     // through the hoop?
     if (y >= HOOP.y && b.p.y < HOOP.y && b.v.y < 0 && this.phase === 'play') {
-      if (inHoop(b.p.x, b.p.z)) { this.basket(b.p.x > 0 ? 0 : 1); return; }
+      if (inHoop(b.p.x, b.p.z)) { const by = b.pop; if (by) this.drop(0.8); this.basket(b.p.x > 0 ? 0 : 1, by); return; }
     }
     if (this.phase !== 'play') return;
     for (const c of this.cars) {
       const d = V(b.p.x - c.p.x, b.p.y - c.p.y, b.p.z - c.p.z);
       if (hypot(d.x, d.y, d.z) > 8) continue;
-      if (this.flipHits(c)) continue;
+      if (this.flipHits(c)) continue; if (b.pop) continue;
       const l0 = (this.lift(c, 0) + this.lift(c, 1)) / 2, rr = cross(c.f, c.u), lf = dot(d, c.f), lu = dot(d, c.u) - l0, lr = dot(d, rr);
       // near is good enough: it hops into the cradle from any side. Only a ball that was just thrown is off limits.
       if (c.noCatch <= 0 && c.stun <= 0 && b.freeT > 0.35 && !(b.shot && b.v.y > 0) && hypot(lf - 0.5, lr) < (this.flipping(c) ? SCOOP.flipReach : SCOOP.reach) && lu > -2.2 && lu < SCOOP.high
@@ -475,9 +541,20 @@ export class Match {
     }
   }
 
+  // A popped ball hangs over its car and comes back down to it.
+  floatBall(dt) {
+    const b = this.ball, c = b.pop, p = b.p, k = 1 - exp(-16 * dt), rest = c.p.y + 0.6 + BALL.radius, vy = b.v.y - POPSHOT.gravity * dt;
+    p.x += c.v.x * dt; p.z += c.v.z * dt; p.x += (c.p.x - p.x) * k; p.z += (c.p.z - p.z) * k; p.y += vy * dt; set(b.v, V(c.v.x, vy, c.v.z));
+    if (underNet(p, b.v, BALL.radius)) b.v.y = -4;
+    if (c.stun > 0 || this.phase !== 'play') { b.pop = null; b.freeT = 0; return null; } // knocked over: it's loose
+    const hit = hitRim(p, b.v, BALL.radius, BALL.rimBounce); if (hit) { b.pop = null; b.freeT = 0; return { hit: 'rim', power: hit }; }
+    if (b.v.y < 0 && p.y <= rest + 0.15) { b.pop = null; b.holder = c; b.holdT = 0; set(b.from, p); this.emit('catch', { car: c }); }
+    return null;
+  }
+
   // A loose ball leans toward any car close to it, so a near miss still counts.
   pull(dt) {
-    const b = this.ball; if (this.phase !== 'play' || b.shot || b.freeT < 0.35) return;
+    const b = this.ball; if (this.phase !== 'play' || b.shot || b.pop || b.freeT < 0.35) return;
     for (const c of this.cars) {
       const x = c.p.x + c.f.x - b.p.x, z = c.p.z + c.f.z - b.p.z, D = hypot(x, z); if (D > SCOOP.pullFrom || D < 0.5 || c.noCatch > 0 || c.stun > 0 || abs(b.p.y - c.p.y) > 6) continue;
       const k = SCOOP.pull * (0.35 + 0.65 * (1 - D / SCOOP.pullFrom)) * dt / D; b.v.x += x * k; b.v.z += z * k;
@@ -495,7 +572,7 @@ export class Match {
     b.v.x *= 0.2; b.v.z *= 0.2; b.v.y = max(b.v.y, -9);
     this.conceded = 1 - team; this.possession = null;
     this.phase = 'goal'; this.phaseT = this.practice ? 1.1 : 2.6;
-    this.emit('basket', { team, pts, by, assist, swish: s && !s.touched, dunk: !!dunker, hook: !!s?.hook, volley: !!s?.volley, hoop: HOOPS[team] });
+    this.emit('basket', { team, pts, by, assist, swish: s && !s.touched, dunk: !!dunker, hook: !!s?.hook, volley: !!s?.volley, flip: !!s?.flip, back: !!s?.back, pop: !!s?.pop, hoop: HOOPS[team] });
     b.shot = null; b.lastPass = null;
   }
 }

@@ -27,6 +27,8 @@ export function sound(e, me) {
     case 'pass': case 'throw': hiss(500, 0.2, { to: 1500, vol: 0.22 * near }); break;
     case 'flip': hiss(500 + e.chain * 180, 0.36, { to: 2300 + e.chain * 500, vol: 0.4 * near, q: 0.8 }); tone(150 + e.chain * 45, 0.26, { type: 'triangle', to: 420 + e.chain * 110, vol: 0.2 * near }); break;
     case 'bat': tone(210, 0.18, { to: 80, vol: 0.45 * near }); hiss(1400, 0.1, { vol: 0.35 * near }); break;
+    case 'pop': tone(260, 0.22, { type: 'triangle', to: 620, vol: 0.25 * near }); hiss(900, 0.1, { to: 2200, vol: 0.18 * near }); break;
+    case 'smack': tone(170, 0.16, { to: 60, vol: 0.5 * near }); hiss(1800, 0.09, { vol: 0.4 * near }); break;
     case 'thru': hiss(4200, 0.4, { to: 900, vol: 0.4 * near, q: 0.7 }); break;
     case 'grab': tone(300, 0.09, { type: 'square', to: 520, vol: 0.09 * near }); break;
     case 'steal': tone(130, 0.22, { to: 55, vol: 0.5 * near }); hiss(1500, 0.14, { vol: 0.4 * near }); [440, 660, 990].forEach((f, i) => tone(e.car === me ? f : f * 0.5, 0.12, { type: 'square', vol: 0.1 * near, at: 0.05 + i * 0.05 })); break;

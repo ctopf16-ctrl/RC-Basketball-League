@@ -1,18 +1,22 @@
 import { Match, STEP } from './sim.js';
 import { Stage } from './render.js';
-import { PAINTS, TEAMS } from './config.js';
+import { PAINTS, TEAMS, THROW } from './config.js';
 import { listen, read, pad } from './input.js';
+import { VERSIONS, dress } from './versions.js';
 import * as audio from './audio.js';
 
 const $ = (id) => document.getElementById(id), body = document.body;
 const coarse = matchMedia('(pointer: coarse)').matches, calmOS = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const save = { mode: '1', skill: '0', minutes: '3', paint: 0, wheels: 0, sound: true, followBall: false, line: false, calm: calmOS };
+const save = { version: 'aim', mode: '1', skill: '0', minutes: '3', paint: 0, wheels: 0, sound: true, followBall: false, line: false, calm: calmOS };
 try { Object.assign(save, JSON.parse(localStorage.getItem('rcbl') || '{}')); } catch {}
+const asked = new URLSearchParams(location.search).get('v'); if (VERSIONS[asked]) save.version = asked; // ?v=flip opens that version
+if (!Object.hasOwn(VERSIONS, save.version)) save.version = 'aim';
 if (!PAINTS[save.paint]) save.paint = 0; if (!PAINTS[save.wheels]) save.wheels = 0;
 const keep = () => { try { localStorage.setItem('rcbl', JSON.stringify(save)); } catch {} };
 
+let ver = dress(save.version);
 let stage, m, acc = 0, last = 0, paused = false, view = 'menu', toastT = 0;
-try { stage = new Stage($('view'), coarse); } catch (e) { console.error(e); $('nogl').hidden = false; throw e; }
+try { stage = new Stage($('view'), coarse, ver.look); } catch (e) { console.error(e); $('nogl').hidden = false; throw e; }
 
 // ── screens ──
 const show = (v) => { view = v; body.dataset.view = v; document.querySelectorAll('[data-screen]').forEach(s => { s.hidden = s.dataset.screen !== v; }); };
@@ -21,9 +25,21 @@ function menu(v = 'menu') {
   if (!m || !m.showroom) { newMatch({ practice: true }); m.showroom = true; const c = m.cars[0]; Object.assign(c.p, { x: 14, z: 0 }); Object.assign(c.prev.p, c.p); m.phase = 'play'; m.grab(c); for (let i = 0; i < 40; i++) m.step({ steer: 0, throttle: 0 }); }
   paused = false; show(v);
 }
+// swap to another way of shooting: new rules, new time of day
+function version(id) {
+  save.version = id; keep(); ver = dress(id); stage.build(ver.look); stage.resize(); stage.setCars(m, save); stage.fresh = true; words();
+}
+function words() { // everything on screen that depends on the version
+  document.title = ver.title === 'RC Basketball League' ? ver.title : ver.title + ' · RC Basketball League';
+  $('title').textContent = ver.title; $('lead').textContent = ver.lead; $('fake').textContent = ver.tip; hintText();
+  document.querySelectorAll('[data-version]').forEach(b => { if (b !== body) b.setAttribute('aria-pressed', b.dataset.version === save.version); });
+  $('howShoot').innerHTML = ver.how.map(([a, b]) => `<li><b>${a}.</b> ${b}</li>`).join('');
+  $('howKeys').innerHTML = ver.keys.map((r) => `<tr>${r.map((c, i) => i ? `<td>${c}</td>` : `<th>${c}</th>`).join('')}</tr>`).join('');
+  $('howName').textContent = 'How to play: ' + ver.name;
+}
 function play() {
   audio.wake(); keep(); const practice = save.mode === '0';
-  newMatch({ size: +save.mode || 1, skill: +save.skill, minutes: +save.minutes, practice });
+  newMatch({ shot: save.version, size: +save.mode || 1, skill: +save.skill, minutes: +save.minutes, practice });
   body.dataset.practice = practice; paused = false; $('toast').className = ''; $('count').textContent = ''; show('play'); hud(true); $('hint').hidden = false; clearTimeout(play.h); play.h = setTimeout(() => { $('hint').hidden = true; }, 12000);
   if (coarse && body.requestFullscreen) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {});
 }
@@ -39,15 +55,15 @@ for (const k of ['paint', 'wheels']) {
 }
 document.querySelectorAll('[data-set]').forEach((i) => { const k = i.dataset.set; i.checked = !!save[k]; i.addEventListener('change', () => { save[k] = i.checked; keep(); document.querySelectorAll(`[data-set=${k}]`).forEach(o => { o.checked = i.checked; }); if (k === 'sound') audio.setSound(i.checked); }); });
 const acts = { play, again: play, garage: () => menu('garage'), how: () => menu('how'), menu: () => menu(), pause: () => pause(true), resume: () => pause(false), restart: play, cam: () => tap('cam') };
-document.addEventListener('click', (e) => { const b = e.target.closest('[data-do]'); if (b) { audio.wake(); acts[b.dataset.do](); b.blur(); } });
+document.addEventListener('click', (e) => { const v = e.target.closest('button[data-version]'); if (v && v.dataset.version !== save.version) version(v.dataset.version); const b = e.target.closest('[data-do]'); if (b) { audio.wake(); acts[b.dataset.do](); b.blur(); } });
 document.addEventListener('pointerdown', () => audio.wake());
 function tap(k) {
   if (k === 'cam' && view === 'play') { save.followBall = !save.followBall; keep(); document.querySelectorAll('[data-set=followBall]').forEach(o => { o.checked = save.followBall; }); toast(save.followBall ? 'Ball camera' : 'Chase camera', '', 'small', 1); }
   if (k === 'pause') pause(view === 'play'); if (k === 'hide' && view === 'play') pause(true);
 }
 const poll = listen({ onKind: (k) => { body.dataset.input = k; hintText(); }, onTap: tap });
-const hintText = () => { $('hint').textContent = { keys: 'WASD to drive. Space flips: faster, and the way to take the ball. With the ball, hold Space and let go to shoot', touch: 'Flip for speed and to take the ball. Hold Shoot, slide to steer, let go. Slide off the bottom to fake', pad: 'Triggers drive. A flips: faster, and the way to take the ball. With the ball, hold A and let go to shoot' }[pad.kind]; };
-pad.kind = coarse ? 'touch' : 'keys'; body.dataset.input = pad.kind; hintText();
+function hintText() { $('hint').textContent = ver.hint[pad.kind]; }
+pad.kind = coarse ? 'touch' : 'keys'; body.dataset.input = pad.kind; words();
 
 // ── heads-up display ──
 function toast(a, b = '', cls = '', t = 1.7) { const e = $('toast'); e.className = ''; void e.offsetWidth; e.firstElementChild.textContent = a; e.lastElementChild.textContent = b; e.className = 'on ' + cls; toastT = t; }
@@ -58,13 +74,19 @@ function hud(force) {
   put('s0', m.score[0]); put('s1', m.score[1]);
   const t = m.practice || m.overtime ? m.clock : Math.ceil(m.clock); put('clock', (m.overtime ? '+' : '') + Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0'));
   $('clock').classList.toggle('low', !m.practice && !m.overtime && m.clock < 10);
-  const held = m.ball.holder === me, up = me.arms.map(a => a.state === 'up' ? a.q : 0), on = up[0] + up[1] > 0.02; $('meter').hidden = !on; $('tyres').classList.toggle('ball', held); put('mid', held ? 'Shoot' : 'Flip'); $('fake').hidden = !held;
-  if (on) { $('mL').style.setProperty('--v', up[0]); $('mR').style.setProperty('--v', up[1]); put('range', !held ? '' : up[0] && up[1] ? (m.aim(me).three ? '3 points' : '2 points') : up[0] ? 'Hook, bends left' : 'Hook, bends right'); }
+  const held = m.owner === me, aims = m.shot === 'aim', up = me.arms.map(a => a.state === 'up' ? a.q : null), on = aims && (up[0] !== null || up[1] !== null), popped = m.ball.pop === me;
+  $('dial').hidden = !on; pad.slide = held && aims; $('tyres').classList.toggle('ball', held); $('tyres').classList.toggle('slide', held && aims); $('tyres').classList.toggle('hot', popped);
+  put('padL', held ? ver.pads[0] : 'L'); put('mid', !held ? 'Flip' : popped ? 'Hit it' : ver.pads[1]); put('padR', held ? ver.pads[2] : 'R'); $('fake').hidden = !held;
+  if (on) { // a dial that tilts with the ball
+    const q = up[0] ?? up[1], deg = Math.round(Math.atan2(THROW.low + (THROW.high - THROW.low) * q, THROW.out) * 180 / Math.PI);
+    $('needle').style.transform = `rotate(${-deg}deg)`; $('dial').style.setProperty('--q', q); put('deg', deg + '°'); put('range', up[0] !== null && up[1] !== null ? (m.aim(me).three ? '3 points' : '2 points') : up[0] !== null ? 'Bends left' : 'Bends right');
+  }
 }
 function announce(e) {
   const me = m.cars[0];
   switch (e.type) {
-    case 'basket': toast(e.dunk ? 'Drop-in dunk' : e.volley ? 'Volley' : e.hook ? 'Hook shot' : e.swish ? 'Swish' : e.by ? 'Bucket' : 'Lucky bounce', `${e.by ? who(e.by) : TEAMS[e.team].name}, +${e.pts}${e.assist ? `, assist ${who(e.assist).toLowerCase()}` : ''}`, 't' + e.team, 2.2); buzz(e.team === 0 ? 60 : 20); break;
+    case 'basket': toast(e.dunk ? 'Drop-in dunk' : e.volley ? 'Volley' : e.back ? 'Over the shoulder' : e.hook && (e.flip || e.pop) ? 'Roll shot' : e.flip ? 'Flip shot' : e.pop ? 'Pop shot' : e.hook ? 'Hook shot' : e.swish ? 'Swish' : e.by ? 'Bucket' : 'Lucky bounce', `${e.by ? who(e.by) : TEAMS[e.team].name}, +${e.pts}${e.assist ? `, assist ${who(e.assist).toLowerCase()}` : ''}`, 't' + e.team, 2.2); buzz(e.team === 0 ? 60 : 20); break;
+    case 'pop': case 'smack': if (e.car === me) buzz(e.type === 'pop' ? 12 : 30); break;
     case 'steal': if (e.car === me) { toast('Took it', '', 't0 small', 1); buzz(25); } else if (e.victim === me) { toast('They took it', '', 't1 small', 1); buzz(40); } break;
     case 'fake': if (e.car === me && e.q > 0.08) { toast('Pump fake', '', 'small', 0.7); buzz(12); } break;
     case 'block': toast('Blocked', who(e.car), 't' + e.car.team, 1.2); break;
@@ -91,7 +113,7 @@ function frame(t) {
   const raw = (t - last) / 1000; last = t; const dt = Math.min(0.05, Math.max(0, raw || 0)); poll();
   const live = view === 'play' || view === 'over';
   if (live && !paused) {
-    const me = m.cars[0], inp = view === 'play' ? read() : still;
+    const me = m.cars[0], inp = view === 'play' ? read(dt) : still;
     acc += dt; while (acc >= STEP) { m.step(inp); acc -= STEP; }
     for (const e of m.events.splice(0)) { stage.event(e); audio.sound(e, me); announce(e); }
     hud(); audio.hum(me, stage.cheer, view === 'play');

@@ -113,7 +113,7 @@ export class Link {
 
   // guest: ask until somebody answers
   async knock() {
-    if (this.role !== 'guest' || this.dead || this.up || this.s?.pc || this.knocking) return;
+    if (this.role !== 'guest' || this.dead || this.left || this.up || this.s?.pc || this.knocking) return;
     if (!this.s) { this.knocking = true; const lock = await Lock.make(); this.knocking = false; if (this.dead || this.s) return; this.s = { id: rid(), lock, t: Date.now(), ice: [] }; }
     for (const d of this.doors) if (d.ready && !d.shared) await this.offer(d); else if (d.ready && this.s && !this.s.pc) d.send('room-' + this.code, { k: 'knock', s: this.s.id, pub: this.s.lock.pub });
     if (this.reachable && !this.asked) { this.asked = true; this.on.state('looking'); }
@@ -146,5 +146,7 @@ export class Link {
     const was = this.up; this.end(); if (this.dead) return; if (!was) this.fails++;
     if (was && !quiet) this.on.state('lost'); else if (this.role === 'guest') this.on.state('trying', this.fails); if (this.role === 'guest') this.knock();
   }
+  // a goodbye needs a moment to get out. Leaving is silent here, and a guest who left does not ask to come back
+  leave(m) { this.send(m); this.left = true; this.on = { state() {}, message() {} }; setTimeout(() => this.close(), 150); }
   close() { this.dead = true; clearInterval(this.timer); clearInterval(this.pulse); this.end(); this.extra?.pc.close(); for (const d of this.doors) d.close(); }
 }

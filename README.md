@@ -34,7 +34,7 @@ The three big buttons at the top of the menu. Same court, cars and driving, but 
 | **Flip Shot** | Midnight, lime and violet neon | Just flip. The flip throws the ball, and your speed sets the distance |
 | **Pop Shot** | Sunny morning, blue and red | Tap to pop the ball up, tap again to flip up and hit it. Its height sets the distance |
 
-In Flip Shot and Pop Shot a ring on the floor and a see-through ball show where the shot comes down. They turn gold on the hoop, and so does the button on a phone. A roll (one tyre) sends the ball round that side and back to the same spot, and a flip toward a team-mate is a pass. In Flip Shot, back up and flip to throw it over your shoulder. In Pop Shot, leave the ball alone and it drops back onto the car.
+In Flip Shot and Pop Shot a ring on the floor and a see-through ball show where the shot comes down. They turn gold on the hoop, and so does the button on a phone. A flip toward a team-mate is a pass. In Flip Shot, the left or right tyre curves the ball a little to that side: two faint lines beside the main one show where, and turn gold when that one drops in. Back up and flip to throw it over your shoulder. In Pop Shot, a roll (one tyre) sends the ball round that side and back to the same spot. Leave the ball alone and it drops back onto the car.
 
 ## Two other games
 
@@ -52,6 +52,7 @@ In Rooftop:
 - **Only a flip takes the ball.** Bumps just shove. The arrow over the carrier turns gold when you are close enough.
 - **Steering is from the car's point of view**, with the camera behind it, so holding a direction always keeps turning. `C` locks the camera onto the ball instead.
 - **The car goes where it points.** It only slides while you hold Drift.
+- **After a basket the other side starts with the ball,** from its own end. The scorers are never moved and get a moment to drive back. Only the start of the game and overtime are a race for the middle.
 - **Drive near a loose ball** and it hops on.
 - **Aiming up sends the ball higher and further,** aiming down keeps it flat and short. Holding longer changes nothing, so take your time. On a phone the height of your thumb on Shoot is the aim; slide off the bottom and the tyres drop with the ball still on board. On Rookie and in Free shoot a ring shows where the shot will land.
 

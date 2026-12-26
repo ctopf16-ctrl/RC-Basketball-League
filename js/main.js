@@ -85,7 +85,7 @@ function hud(force) {
 function announce(e) {
   const me = m.cars[0];
   switch (e.type) {
-    case 'basket': toast(e.dunk ? 'Drop-in dunk' : e.volley ? 'Volley' : e.back ? 'Over the shoulder' : e.hook && (e.flip || e.pop) ? 'Roll shot' : e.flip ? 'Flip shot' : e.pop ? 'Pop shot' : e.hook ? 'Hook shot' : e.swish ? 'Swish' : e.by ? 'Bucket' : 'Lucky bounce', `${e.by ? who(e.by) : TEAMS[e.team].name}, +${e.pts}${e.assist ? `, assist ${who(e.assist).toLowerCase()}` : ''}`, 't' + e.team, 2.2); buzz(e.team === 0 ? 60 : 20); break;
+    case 'basket': toast(e.dunk ? 'Drop-in dunk' : e.volley ? 'Volley' : e.back ? 'Over the shoulder' : e.hook && e.flip ? 'Curve shot' : e.hook && e.pop ? 'Roll shot' : e.flip ? 'Flip shot' : e.pop ? 'Pop shot' : e.hook ? 'Hook shot' : e.swish ? 'Swish' : e.by ? 'Bucket' : 'Lucky bounce', `${e.by ? who(e.by) : TEAMS[e.team].name}, +${e.pts}${e.assist ? `, assist ${who(e.assist).toLowerCase()}` : ''}`, 't' + e.team, 2.2); buzz(e.team === 0 ? 60 : 20); break;
     case 'pop': case 'smack': if (e.car === me) buzz(e.type === 'pop' ? 12 : 30); break;
     case 'steal': if (e.car === me) { toast('Took it', '', 't0 small', 1); buzz(25); } else if (e.victim === me) { toast('They took it', '', 't1 small', 1); buzz(40); } break;
     case 'fake': if (e.car === me && e.q > 0.08) { toast('Pump fake', '', 'small', 0.7); buzz(12); } break;
@@ -94,6 +94,7 @@ function announce(e) {
     case 'wreck': if (e.by === me) toast('Rolled them', '', 't0 small', 1); break;
     case 'count': $('count').textContent = e.n; $('count').className = ''; void $('count').offsetWidth; $('count').className = 'on'; break;
     case 'go': $('count').textContent = 'Go'; $('count').className = ''; void $('count').offsetWidth; $('count').className = 'on'; setTimeout(() => { $('count').className = ''; $('count').textContent = ''; }, 700); break;
+    case 'inbound': if (e.car === me) toast('Your ball', 'Get ready', 't' + me.team + ' small', 1.3); else if (e.car.team === me.team) toast('Your side\'s ball', '', 't' + me.team + ' small', 1.3); else toast('Their ball', 'Get back', 't' + e.car.team + ' small', 1.3); break;
     case 'overtime': toast('Overtime', 'Next basket wins', '', 2.2); break;
     case 'over': setTimeout(results, 1300, m); break;
   }

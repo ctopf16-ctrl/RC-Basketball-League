@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Match, STEP, HOOPS, shell, inHoop, moveBall } from '../js/sim.js';
-import { COURT, HOOP, CAR, FLIP, SCOOP } from '../js/config.js';
+import { COURT, HOOP, CAR, FLIP, SCOOP, RESTART } from '../js/config.js';
 
 const idle = { steer: 0, throttle: 0, drift: false, left: false, right: false };
 const run = (m, s, inp = idle, each) => { for (let i = 0; i < s / STEP; i++) { m.step(typeof inp === 'function' ? inp(m) : inp); each && each(m); } };
@@ -85,8 +85,19 @@ test('Flip Shot: one tap flips the car and throws the ball, and speed sets the d
   const far = [0, 15, 32].map((v) => { const { m, c } = trick('flip', -45, v), l = m.landing(m.ball.p, m.preview(c)), x = m.ball.p.x; m.step({ ...B2, throttle: v / 32 }); assert.ok(m.flipping(c) && !m.ball.holder); const k = m.landing(m.ball.p, m.ball.v); assert.ok(Math.abs(k.x - l.x) < 1.5, 'the ring tells the truth'); return l.x - x; });
   console.log('flip shot range', far.map(v => v.toFixed(0)).join(' ')); assert.ok(far[1] > far[0] + 10 && far[2] > far[1] + 10);
 });
-test('Flip Shot: a roll goes round the side and lands where the straight one would', () => {
-  for (const left of [true, false]) { const { m, c } = trick('flip', -30, 20), l = m.landing(m.ball.p, m.preview(c)); let w = 0; m.step({ ...idle, left, right: !left, throttle: 0.6 }); while (m.ball.v.y > 0 || m.ball.p.y > HOOP.y) { m.step({ ...idle, throttle: 0.6 }); if (Math.abs(m.ball.p.z) > Math.abs(w)) w = m.ball.p.z; } assert.ok(left ? w < -2 : w > 2, `went ${w}`); assert.ok(Math.hypot(m.ball.p.x - l.x, m.ball.p.z - l.z) < 2.5, `${m.ball.p.x} ${m.ball.p.z} vs ${l.x}`); }
+test('Flip Shot: left and right curve the ball a little to that side, and the faint lines tell the truth', () => {
+  const go = (x, v, left, right) => { const { m, c } = trick('flip', x, v), mid = m.landing(m.ball.p, m.preview(c)), sides = m.bends(c).map(b => m.landing(m.ball.p, b)); m.step({ ...idle, left, right, throttle: v / 32.4 }); const early = Math.atan2(m.ball.v.z, m.ball.v.x); let last = 0; while (m.ball.v.y > 0 || m.ball.p.y > HOOP.y) { m.step({ ...idle, throttle: v / 32.4 }); const s = Math.sign(m.ball.p.z) * m.ball.p.z; assert.ok(s >= last - 1e-6, 'keeps bending one way'); last = s; } return { mid, sides, early, x: m.ball.p.x, z: m.ball.p.z }; };
+  for (const [x, v] of [[0, 0], [-20, 15], [-45, 30]]) {
+    const l = go(x, v, true, false), r = go(x, v, false, true), far = l.mid.x - x; console.log(`curve over ${far.toFixed(0)}: ${l.z.toFixed(1)} and ${r.z.toFixed(1)}`);
+    assert.ok(Math.abs(l.early) < 0.02, 'leaves straight'); assert.ok(l.z < -1 && r.z > 1 && Math.abs(l.z + r.z) < 0.1); assert.ok(Math.abs(r.z) < far * 0.3, 'only a little');
+    for (const [k, i] of [[l, 0], [r, 1]]) assert.ok(Math.hypot(k.x - k.sides[i].x, k.z - k.sides[i].z) < 1.5, `${k.x} ${k.z} vs ${k.sides[i].x} ${k.sides[i].z}`);
+  }
+  for (const shot of ['aim', 'pop']) assert.equal(trick(shot, 0).m.bends(trick(shot, 0).c).length, 0);
+});
+test('Flip Shot: a curve scores when the nose is a little off the hoop, and both tyres a moment apart fly straight', () => {
+  let straight = 0, curved = 0; for (let v = 0; v <= 34; v += 1) for (const left of [true, false]) { const m = new Match({ practice: true, shot: 'flip' }), x = H.x - 34, c = place(m, x, 0, x + Math.cos(0.2), Math.sin(0.2)); m.ball.holdT = 1; run(m, 0.3, idle); c.v = { x: c.f.x * v, y: 0, z: c.f.z * v }; run(m, 0.02, { ...idle, left: true, right: !left, throttle: 0.5 }); run(m, 3, idle); if (c.stats.makes) left ? curved++ : straight++; }
+  console.log(`nose 11 degrees off: ${straight} straight, ${curved} curved go in`); assert.ok(curved > straight && curved > 2);
+  const { m, c } = trick('flip', -30, 15); m.step({ ...idle, left: true }); run(m, 0.03, { ...idle, left: true }); m.step(B2); assert.ok(!c.flip.side); run(m, 1, idle); assert.ok(Math.abs(m.ball.p.z) < 1.5, String(m.ball.p.z));
 });
 test('Flip Shot: backing up throws it over your shoulder, and mashing flip as you get the ball does not throw it away', () => {
   const { m, c } = trick('flip', 0); run(m, 0.3, { ...idle, throttle: -1 }); m.step({ ...B2, throttle: -1 }); assert.ok(m.ball.v.x < -8 && c.f.x < -0.9);
@@ -181,8 +192,42 @@ test('steering right turns right', () => {
   const m = new Match({ practice: true }); m.phase = 'play'; run(m, 0.5, { ...idle, steer: 1, throttle: 1 });
   assert.ok(m.cars[0].f.z > 0.3); // facing +x, right is +z
 });
-test('bot games finish with believable scores', () => {
-  for (const shot of ['aim', 'flip', 'pop']) for (const size of [1, 2, 3]) for (const skill of [0, 1, 2]) {
+// ── after a basket ──
+const until = (m, phase, inp = idle, max = 5) => { for (let i = 0; m.phase !== phase && i < max / STEP; i++) m.step(typeof inp === 'function' ? inp(m) : inp); assert.equal(m.phase, phase); };
+const scored = (o, team, set = () => {}) => { const m = new Match({ seed: 5, ...o }); m.phase = 'play'; set(m); m.basket(team); return m; };
+test('after a basket the side that was scored on starts at its own end with the ball, and the scorers are not moved', () => {
+  for (const shot of ['aim', 'flip', 'pop']) for (const size of [1, 2, 3]) for (const team of [0, 1]) {
+    const m = scored({ shot, size, skill: 1 }, team), other = 1 - team, end = -HOOPS[other].x; let jump = 0; const at = m.cars.map(c => ({ ...c.p }));
+    const near = () => m.cars.forEach((c, i) => { if (c.team === team) jump = Math.max(jump, Math.hypot(c.p.x - at[i].x, c.p.z - at[i].z)); Object.assign(at[i], c.p); });
+    for (let i = 0; m.phase !== 'inbound' && i < 600; i++) { m.step(idle); near(); } const who = m.ball.holder, t0 = m.clock; assert.ok(who && who.team === other && m.phase === 'inbound');
+    assert.ok(Math.sign(who.p.x) === Math.sign(end) && Math.abs(who.p.x) > 30 && who.f.x * end < 0, 'own end, facing the other hoop'); for (const c of m.cars) if (c.team === other) assert.ok(c.p.x * end > 0);
+    const still = m.cars.map(c => ({ ...c.p })); let n = 0; while (m.phase === 'inbound') { m.step({ ...B2, throttle: 1 }); near(); n++; } assert.ok(Math.abs(n * STEP - RESTART.wait) < 0.03);
+    m.cars.forEach((c, i) => { const d = Math.hypot(c.p.x - still[i].x, c.p.z - still[i].z); if (c.team === other) assert.ok(d < 0.8, `waits ${d}`); else if (c.human) assert.ok(d > 5, `can drive ${d}`); }); assert.ok(jump < 1, `scorer jumped ${jump}`);
+    assert.equal(m.phase, 'play'); assert.equal(m.ball.holder, who); assert.ok(who.safe > 1); assert.ok(m.clock > t0 - 0.02, 'the clock waits');
+    if (who.human) { m.step({ ...B2, throttle: 1 }); run(m, 0.5, { ...B2, throttle: 1 }); assert.equal(m.ball.holder, who, 'a button held through the wait never throws the ball away'); }
+  }
+});
+test('only the start of the game and overtime are a race for the middle', () => {
+  const m = new Match({ size: 1, seed: 2 }); assert.ok(!m.owner && Math.abs(m.ball.p.x) < 0.1 && Math.abs(m.cars[0].p.x + m.cars[1].p.x) < 0.1);
+  m.phase = 'play'; m.clock = 0.01; run(m, 0.05, idle); assert.ok(m.overtime && !m.owner && Math.abs(m.ball.p.x) < 0.1 && m.phase === 'ready');
+  const n = scored({ size: 1 }, 0, (m) => { m.clock = 0; }); until(n, 'over'); assert.equal(n.winner, 0);
+  const p = scored({ practice: true }, 0); until(p, 'ready'); assert.ok(!p.owner);
+});
+test('a rival parked on the spot or flipping into the car that waits gains nothing', () => {
+  const m = scored({ size: 1, skill: 0 }, 1, (m) => { m.cars[1].bot = null; Object.assign(m.cars[1].p, { x: RESTART.back - COURT.halfL, y: CAR.rideHeight, z: 0 }); m.cars[1].f = { x: -1, y: 0, z: 0 }; }), [c, o] = m.cars; until(m, 'inbound'); assert.ok(Math.hypot(c.p.x - o.p.x, c.p.z - o.p.z) > 8);
+  const at = { ...c.p }; Object.assign(o.p, { x: c.p.x + 7, z: c.p.z }); Object.assign(o.f, { x: -1, y: 0, z: 0 }); while (m.phase === 'inbound') m.step({ ...idle, throttle: 1, left: m.time % 0.6 < 0.1, right: m.time % 0.6 < 0.1 });
+  assert.ok(Math.hypot(c.p.x - at.x, c.p.z - at.z) < 0.01, 'not shoved'); assert.equal(m.ball.holder, c); assert.equal(c.stun, 0); assert.ok(Math.hypot(c.v.x, c.v.z) < 2);
+});
+test('team-mates take turns to start with the ball, and a person starts before a computer driver', () => {
+  const who = (o, team) => { const m = new Match({ seed: 3, size: 3, ...o }), l = []; for (let i = 0; i < 3; i++) { m.phase = 'play'; m.basket(team); until(m, 'inbound'); l.push(m.ball.holder.slot); } return l.join(''); };
+  assert.equal(who({}, 0), '012'); assert.equal(who({}, 1), '000');
+});
+test('computer drivers get back on defence while the other side waits', () => {
+  const m = scored({ size: 1, skill: 1 }, 1, (m) => { m.cars[1].p.x = -45; }); until(m, 'inbound'); until(m, 'play'); console.log(`rival gets back to ${m.cars[1].p.x.toFixed(0)}`); assert.ok(m.cars[1].p.x > -10);
+});
+
+for (const shot of ['aim', 'flip', 'pop']) test(`${shot}: bot games finish with believable scores`, () => {
+  for (const size of [1, 2, 3]) for (const skill of [0, 1, 2]) {
     const m = new Match({ shot, size, skill, minutes: 3, allBots: true, seed: 11 + size * 10 + skill }); const n = {};
     let t = 0; while (m.phase !== 'over' && t < 900) { m.step(idle); t += STEP; for (const e of m.events.splice(0)) n[e.type] = (n[e.type] || 0) + 1; }
     const sh = m.cars.reduce((a, c) => a + c.stats.shots, 0), mk = m.cars.reduce((a, c) => a + c.stats.makes, 0);

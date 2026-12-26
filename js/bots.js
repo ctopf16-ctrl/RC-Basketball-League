@@ -61,8 +61,12 @@ export function think(m, c, dt) { // bots work both tyres together
 function decide(m, c, dt) {
   const b = m.ball, k = c.bot, S = m.skill, h = m.owner;
   Object.assign(out, { steer: 0, throttle: 0, drift: false, action: false, pass: false });
-  if (m.phase !== 'play') { if (m.phase === 'goal') out.steer = c.team === 1 - m.conceded ? 1 : 0; return out; }
   k.wait = max(0, (k.wait || 0) - dt); k.cool = max(0, (k.cool ?? 1) - dt);
+  if (m.phase !== 'play') { // after a basket everyone heads back to their own end; the scorers get set to defend
+    Object.assign(k, { mode: '', fire: false, tap: 0, near: 0 });
+    if (m.phase === 'goal' || m.phase === 'inbound') { const own = HOOPS[1 - c.team], up = c.team === m.conceded ? 0.75 : 0.3 + c.slot * 0.2; drive(m, c, own.x * up, c.slot ? (c.slot % 2 ? 12 : -12) : 0, { stop: 4, dash: true }); }
+    return out;
+  }
 
   if (h === c) {
     if (k.mode !== 'ball') { k.mode = 'ball'; plan(m, c); }

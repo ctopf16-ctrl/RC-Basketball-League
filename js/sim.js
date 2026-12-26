@@ -1,5 +1,5 @@
 // Game simulation. No rendering in here, so it also runs in Node for tests.
-import { CAR, ARM, FLIP, SCOOP, THROW, FLIPSHOT, POPSHOT, BALL, WORLD, COURT, HOOP } from './config.js';
+import { CAR, ARM, FLIP, SCOOP, THROW, FLIPSHOT, POPSHOT, BALL, WORLD, RESTART, COURT, HOOP } from './config.js';
 import { think } from './bots.js';
 
 export const STEP = 1 / 120;
@@ -113,29 +113,43 @@ export class Match {
       });
     }
     this.ball = { p: V(0, 9), v: V(), prev: V(), holder: null, last: null, lastPass: null, shot: null, pop: null, holdT: 0, from: V(), stuck: 0, freeT: 9 }; // pop: popped up by this car and still its ball
-    this.path = []; this.pathT = 0;
-    this.faceOff(null);
+    this.path = []; this.pathT = 0; this.turn = [0, 0]; // whose turn it is to start with the ball, per team
+    this.faceOff();
   }
 
   emit(type, data = {}) { this.events.push({ type, ...data }); }
 
-  faceOff(conceded) {
+  // Put a car down at rest, facing the hoop it shoots at. `x` counts from the middle toward its own end.
+  park(c, x, z) {
+    const s = c.team === 0 ? -1 : 1;
+    set(c.p, V(s * x, CAR.rideHeight, z)); set(c.v, V()); set(c.f, V(-s)); set(c.u, V(0, 1));
+    Object.assign(c, { w: 0, speed: 0, noCatch: 0, safe: 0, fire: -1, stun: 0, tumble: 9, back: false, drifting: false, grounded: true }); Object.assign(c.flip, { t: 9, chain: 0, buf: 0, turn: 0 });
+    for (const a of c.arms) Object.assign(a, { th: 0, prev: 0, state: 'down', q: 0, om: 0, rest: 0, buf: 0, thrown: false });
+    set(c.prev.p, c.p); set(c.prev.f, c.f); set(c.prev.u, c.u);
+  }
+
+  // Both sides race for a ball in the middle: the start of the game and of overtime (and every ball in Free shoot).
+  faceOff(again = false) {
     const row = [0, 13, -13];
-    for (const c of this.cars) {
-      const s = c.team === 0 ? -1 : 1;
-      const back = conceded === null ? 22 : conceded === c.team ? 12 : 32; // whoever was scored on gets to the ball first
-      set(c.p, V(s * (back + c.slot * 5), CAR.rideHeight, row[c.slot]));
-      set(c.v, V()); set(c.f, V(-s)); set(c.u, V(0, 1));
-      Object.assign(c, { w: 0, speed: 0, noCatch: 0, safe: 0, fire: -1, stun: 0, tumble: 9 }); Object.assign(c.flip, { t: 9, chain: 0, buf: 0, turn: 0 });
-      for (const a of c.arms) Object.assign(a, { th: 0, prev: 0, state: 'down', q: 0, om: 0, rest: 0, buf: 0 });
-      set(c.prev.p, c.p); set(c.prev.f, c.f); set(c.prev.u, c.u);
-    }
+    for (const c of this.cars) this.park(c, (again ? 32 : 22) + c.slot * 5, row[c.slot]);
     const b = this.ball;
     if (this.practice) set(b.p, V(-6, 4, 0)); else set(b.p, V(0, 11, 0));
     set(b.v, V()); b.v.k = 0; set(b.prev, b.p);
     Object.assign(b, { holder: null, last: null, lastPass: null, shot: null, pop: null, stuck: 0 });
     this.phase = 'ready'; this.phaseT = this.practice ? 0.4 : 2.4; this.beep = 9;
   }
+
+  // After a basket: the side that was scored on lines up at its own end with the ball. The scorers stay where they are.
+  inbound() {
+    const t = this.conceded, own = this.cars.filter(c => c.team === t), people = own.filter(c => !c.bot), pick = people.length ? people : own, who = pick[this.turn[t]++ % pick.length];
+    const s = t === 0 ? -1 : 1, x = COURT.halfL - RESTART.back, room = (z) => min(RESTART.clear, ...this.cars.map(c => c.team === t ? 99 : hypot(c.p.x - s * x, c.p.z - z)));
+    const z0 = [0, 13, -13].reduce((a, b) => room(b) > room(a) + 0.01 ? b : a); // never on top of a rival
+    this.park(who, x, z0); let n = 0;
+    for (const c of own) if (c !== who) { n++; this.park(c, x - 14 - 4 * n, n % 2 ? 17 : -17); }
+    const b = this.ball; Object.assign(b, { last: null, lastPass: null, shot: null, pop: null, stuck: 0 }); this.grab(who);
+    this.phase = 'inbound'; this.phaseT = RESTART.wait; this.emit('inbound', { car: who });
+  }
+  waits(c) { return this.phase === 'inbound' && c.team === this.conceded; }
 
   step(input) {
     const dt = STEP; this.time += dt;
@@ -154,10 +168,11 @@ export class Match {
       this.phaseT -= dt;
       if (this.phaseT <= 0) {
         if (this.overtime || (!this.practice && this.clock <= 0 && this.score[0] !== this.score[1])) { this.finish(); return; }
-        if (!this.practice && this.clock <= 0) this.startOvertime(); else this.faceOff(this.conceded);
+        if (this.practice) this.faceOff(true); else if (this.clock <= 0) this.startOvertime(); else this.inbound();
         return;
       }
     }
+    if (this.phase === 'inbound') { this.phaseT -= dt; if (this.phaseT <= 0) { this.phase = 'play'; this.emit('go', { n: 0 }); } }
     if (this.phase === 'play' && !this.practice) {
       if (this.overtime) this.clock += dt;
       else {
@@ -181,7 +196,7 @@ export class Match {
     this.stepBall(dt);
   }
 
-  startOvertime() { this.overtime = true; this.clock = 0; this.emit('overtime'); this.faceOff(null); }
+  startOvertime() { this.overtime = true; this.clock = 0; this.emit('overtime'); this.faceOff(); }
   finish() { this.phase = 'over'; this.winner = this.score[0] > this.score[1] ? 0 : 1; this.emit('over', { winner: this.winner }); }
 
   // Whoever has the ball, including while they have it popped up in the air.
@@ -214,8 +229,8 @@ export class Match {
     v.k = steered ? c.bend * THROW.steerCurl : both ? 0 : -side * THROW.hookCurl; // steered: leaves toward your thumb and keeps bending that way
     return v;
   }
-  // Flip Shot and Pop Shot: `way` is 1 over the nose, -1 over the tail. A one-tyre shot goes round
-  // to that side and curls back, landing where a straight one would.
+  // Flip Shot and Pop Shot: `way` is 1 over the nose, -1 over the tail. With a `yaw`, a one-tyre shot
+  // goes round to that side and curls back, landing where a straight one would.
   curl(c, side, way, out, lift, yaw) {
     const right = cross(c.f, c.u), up = norm(V(c.u.x, c.u.y + 1.001, c.u.z)), v = V(0, min(0, c.v.y) * 0.5, 0), a = side * yaw; add(v, up, lift);
     const t = side ? this.landing(this.ball.p, v)?.t || 1.5 : 1, o = side ? out * yaw / sin(yaw) : out;
@@ -223,7 +238,8 @@ export class Match {
   }
   flipThrow(c, side = 0, back = c.back) {
     const way = back ? -1 : 1, sp = max(0, dot(c.v, c.f) * way);
-    return this.curl(c, side, way, FLIPSHOT.out + FLIPSHOT.outSpeed * sp, FLIPSHOT.up + FLIPSHOT.upSpeed * sp, FLIPSHOT.yaw);
+    const v = this.curl(c, 0, way, FLIPSHOT.out + FLIPSHOT.outSpeed * sp, FLIPSHOT.up + FLIPSHOT.upSpeed * sp, 0);
+    v.k = side * FLIPSHOT.curve; return v; // one tyre: it leaves dead straight, then bends to that side and stays there
   }
   popThrow(c, side = 0) {
     const h = clamp((this.ball.p.y - c.p.y - 2.2) / (POPSHOT.top - 2.2), 0, 1);
@@ -237,6 +253,8 @@ export class Match {
     if (this.shot === 'flip') return this.flipThrow(c);
     const up = this.raised(c); return up[0] === null && up[1] === null ? null : this.throwOf(c, up);
   }
+  // What the left and right tyre would do instead, for the two faint lines in Flip Shot.
+  bends(c) { return this.shot === 'flip' && this.ball.holder === c ? [-1, 1].map(s => this.flipThrow(c, s)) : []; }
   // Aim on each raised tyre right now, for the HUD, the aiming dots and the bots.
   raised(c) { return c.arms.map(a => a.state === 'up' ? a.q : null); }
 
@@ -371,7 +389,7 @@ export class Match {
     });
     if (!held && edge) {
       // the second tyre a moment after the first turns a side roll into a straight flip
-      if (F.t < 0.09 && F.side && edge === (F.side < 0 ? 2 : 1)) { F.side = 0; F.turn = 0; this.whipFor(c); }
+      if (F.t < 0.09 && F.side && edge === (F.side < 0 ? 2 : 1)) { F.side = 0; F.turn = 0; this.whipFor(c); if (this.shot === 'flip' && b.last === c && !b.holder && c.shotT < 0.1) { b.v.k = 0; if (b.shot) b.shot.hook = false; } } // ...and a curved shot into a straight one
       else { F.buf = FLIP.buffer; F.want = edge === 3 ? 0 : edge === 1 ? -1 : 1; }
     }
     if (held || (trick && b.holder === c && b.holdT < FLIPSHOT.wait)) F.buf = 0; // mashing flip as you get the ball never throws it away
@@ -399,6 +417,9 @@ export class Match {
   }
 
   stepCar(c, inp, dt) {
+    if (this.waits(c)) { // standing still with the ball. A button held through this can raise the ball in Rooftop, but never throws it away
+      c.arms.forEach((a, i) => { a.was = this.shot !== 'aim' && !!(i ? inp.right : inp.left); }); return;
+    }
     const held = this.owner === c;
     for (const k of ['noCatch', 'safe', 'stun']) c[k] = max(0, c[k] - dt);
     c.shotT += dt; c.tumble += dt; c.bumpT += dt;
@@ -470,7 +491,7 @@ export class Match {
   bumpCars() {
     const cs = this.cars, R = 1.5;
     for (let i = 0; i < cs.length; i++) for (let j = i + 1; j < cs.length; j++) {
-      const a = cs[i], b = cs[j];
+      const a = cs[i], b = cs[j], wa = this.waits(a), wb = this.waits(b); if (wa && wb) continue; // a waiting car can't be shoved
       if (flat(a.p, b.p) > 6) continue;
       let deep = 0, n = null;
       for (const s of [-0.95, 0.95]) for (const q of [-0.95, 0.95]) {
@@ -478,16 +499,16 @@ export class Match {
         const l = hypot(d.x, d.y, d.z); if (2 * R - l > deep) { deep = 2 * R - l; n = d; }
       }
       if (!n) continue;
-      n.y *= 0.2; norm(n); add(a.p, n, -deep / 2); add(b.p, n, deep / 2);
+      n.y *= 0.2; norm(n); add(a.p, n, wa ? 0 : wb ? -deep : -deep / 2); add(b.p, n, wb ? 0 : wa ? deep : deep / 2);
       const rel = dot(b.v, n) - dot(a.v, n);
       if (rel >= 0) continue;
-      const J = -rel * 0.75; add(a.v, n, -J); add(b.v, n, J);
+      const J = -rel * 0.75; if (!wa) add(a.v, n, -J); if (!wb) add(b.v, n, J);
       const hard = -rel; if (hard > 4) a.bumpT = b.bumpT = 0;
       if (hard > 4) this.emit('bump', { a, b, power: hard, p: V((a.p.x + b.p.x) / 2, 1, (a.p.z + b.p.z) / 2) });
       // a plain bump only shoves. Flip into a rival and they go rolling.
       if (a.team !== b.team && hard > FLIP.knock && this.flipping(a) !== this.flipping(b)) {
         const by = this.flipping(a) ? a : b, c = by === a ? b : a;
-        if (this.ball.holder !== c && c.stun <= 0) { this.roll(c, by); this.emit('wreck', { car: c, by }); }
+        if (this.ball.holder !== c && c.stun <= 0 && !wa && !wb) { this.roll(c, by); this.emit('wreck', { car: c, by }); }
       }
     }
   }
@@ -576,7 +597,7 @@ export class Match {
     if (by && b.lastPass && b.lastPass.from !== by && b.lastPass.from.team === team && this.time - b.lastPass.t < 7) { assist = b.lastPass.from; assist.stats.assists++; }
     b.v.x *= 0.2; b.v.z *= 0.2; b.v.y = max(b.v.y, -9);
     this.conceded = 1 - team; this.possession = null;
-    this.phase = 'goal'; this.phaseT = this.practice ? 1.1 : 2.6;
+    this.phase = 'goal'; this.phaseT = this.practice ? 1.1 : RESTART.cheer;
     this.emit('basket', { team, pts, by, assist, swish: s && !s.touched, dunk: !!dunker, hook: !!s?.hook, volley: !!s?.volley, flip: !!s?.flip, back: !!s?.back, pop: !!s?.pop, hoop: HOOPS[team] });
     b.shot = null; b.lastPass = null;
   }

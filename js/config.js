@@ -100,7 +100,7 @@ export const THROW = {
 export const FLIPSHOT = {
   out: 9, outSpeed: 0.62, // push forward standing still, plus this much of your speed
   up: 31, upSpeed: 0.1,   // lift, same idea
-  yaw: 0.42,              // one tyre: the ball leaves this far to the side and curls back to the same spot
+  curve: 0.28,            // one tyre: the ball bends to that side this fast (radians/s) and comes down that way
   wait: 0.25,             // seconds after getting the ball before a flip throws it
 };
 
@@ -125,6 +125,15 @@ export const BALL = {
 };
 
 export const WORLD = { gravity: 30 };
+
+// After a basket the side that was scored on starts from its own end with the ball. The other side is
+// never moved: it can drive the whole time, so it can get back.
+export const RESTART = {
+  cheer: 1.3,            // seconds after the basket before they line up
+  wait: 1.5,             // seconds they stand still with the ball, so the scorer can get set
+  back: 30,              // how far from the end wall the ball starts: far enough out that the camera isn't behind the net
+  clear: 9,              // start at another spot if a rival is this close to it
+};
 
 export const COURT = {
   halfL: 66, halfW: 42, corner: 19, fillet: 7.5, ceiling: 60, wall: 23,

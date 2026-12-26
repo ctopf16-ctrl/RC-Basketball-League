@@ -12,6 +12,8 @@ const GAMES = {
   sling: { name: 'Slingshot', line: 'Two sticks, pull back', page: '../index.html?net', bg: 'linear-gradient(160deg,#10394f,#1f7a7d 60%,#ffcf4a)' },
   onetwo: { name: 'One-Two', line: 'Two sticks, pop and hit', page: '../index.html?net', bg: 'linear-gradient(160deg,#10394f,#1f7a7d 60%,#9b4dff)' },
   shoebox: { name: 'Shoebox', line: 'Toy cars, one button', page: '../shoebox/index.html?net', bg: 'linear-gradient(160deg,#7d5426,#a8763c 60%,#4f9a3a)' },
+  blocks: { name: 'Shoebox Blocks', line: 'Easier steals and blocks', page: '../shoebox/index.html?v=blocks&net', bg: 'linear-gradient(160deg,#2b4a69,#3f6a94 60%,#e9b530)' },
+  junkyard: { name: 'Junkyard', line: 'Tow trucks, hook the shot', page: '../junkyard/index.html?net', bg: 'linear-gradient(160deg,#4a3b2e,#7a6248 60%,#2f7fd0)' },
 };
 const MODES = { duel: { size: 1, humans: [0, 1], about: 'Just the two of you, one on each side.' }, bots: { size: 2, humans: [0, 2], about: 'One on each side, with a computer driver each.' }, team: { size: 2, humans: [0, 1], about: 'You two together against two computer drivers.' } };
 const MINUTES = ['2', '3', '5'];

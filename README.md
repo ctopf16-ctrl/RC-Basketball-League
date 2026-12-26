@@ -39,7 +39,7 @@ In Flip Shot and Pop Shot a ring on the floor and a see-through ball show where 
 
 ## Play a friend online
 
-**Play a friend** in any of the four menus. One person taps **Get a code** and sends the three letters, the other types them in. There is no public matchmaking: the code is the only way in, and a game holds two people. Then either of you picks a game, the teams (1v1, 2v2 with a computer driver each, or both of you against two) and the length. After a match, rematch or go back to the lobby and pick another; you stay connected.
+**Play a friend** in the menu of Rooftop, Flip Shot, Pop Shot, Shoebox, Shoebox Blocks or Junkyard. One person taps **Get a code** and sends the three letters, the other types them in. There is no public matchmaking: the code is the only way in, and a game holds two people. Then either of you picks a game, the teams (1v1, 2v2 with a computer driver each, or both of you against two) and the length. After a match, rematch or go back to the lobby and pick another; you stay connected.
 
 - Online games can't be paused. If someone switches to another app, the match waits for them.
 - If the connection drops, the same code gets you back in.
@@ -52,6 +52,8 @@ The **Other games** button. New games to try out go here: add a line to `js/othe
 | | Look | How it plays |
 |---|---|---|
 | **Twin Stick** (`?v=quick`, `?v=sling`, `?v=onetwo`) | Rooftop at sunrise | A stick for the wheels on each side. Letting go of a pushed stick flips that side. Three ways to shoot |
+| **Junkyard** (`/junkyard/`) | Tow trucks in a scrapyard, late afternoon | Shoebox rules with a hook. The boom on the back throws the ball, and when a rival's shot goes over you the button throws the hook up to knock it down |
+| **Shoebox Blocks** (`/shoebox/?v=blocks`) | Same cardboard box | Shoebox with an easier defence: zips take the ball from further away, and a ramp throws you up to block shots and slams |
 | **Big Air** (`/bigair/`) | Flat sports-poster shapes and stripes, side on | Jump, jet and flip through the air. The ball is never carried, only hit. A flip is your shot |
 
 In Rooftop:
@@ -96,6 +98,20 @@ In Twin Stick:
 | Flick | let go of the key | lift your thumb | let the stick spring back |
 | Let go without a flip | hold Space or Shift | slide to the middle first | ease the stick back |
 
+In Shoebox Blocks:
+
+- **Steal from further off.** A zip reaches further, bends harder toward the carrier, and a fresh carrier is only safe for a second.
+- **Block off a ramp.** When a rival goes for your hoop, the ramps beside it flash green. Drive up one and you fly to the rim. Touching the ball blocks it; the button is one longer swat each jump. Slams can be blocked the same way.
+
+In Junkyard:
+
+- **Get under the ball.** The ring round your truck is what counts as overhead. When the ball is inside it the ring goes green: press, and the hook goes up.
+- **One try.** The winch needs 2.4 seconds to wind back in, longer than a shot is in the air. The lamp on a truck's roof is lit while its hook is ready.
+- **The ball drops loose.** The hook knocks it down, it doesn't keep it. (`grab: true` in the tuning sheet tries it the other way: every block then hands over the ball.)
+- **Shooting over a truck?** The dots of your shot turn red where a rival's hook can reach.
+
+The numbers for both are under `RULES` in `shoebox/js/config.js`.
+
 In Big Air:
 
 - **Score on the right.** Get behind the ball and hit it that way.
@@ -103,7 +119,7 @@ In Big Air:
 - **Watch the dots.** They show where your next hit will go. Big white dots mean it goes in.
 - **Wrong side of the ball?** Drive through it. It pops up and you come out behind it.
 
-Every game has its own `js/config.js` tuning sheet. The files below are for Rooftop.
+Every game has its own `js/config.js` tuning sheet (Junkyard shares Shoebox's). The files below are for Rooftop.
 
 ## Make it yours
 

@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Match, STEP, HOOPS, RAMPS } from '../shoebox/js/sim.js';
+import { Match, STEP, HOOPS, RAMPS, wrap } from '../shoebox/js/sim.js';
 import { BOX, CAR, SHOT, ZIP, HOT, PACE } from '../shoebox/js/config.js';
+import { TIDE } from '../shoebox/js/bots.js';
 const idle = { aim: null, btn: false }, right = { aim: { x: 1, z: 0 }, btn: false }, left = { aim: { x: -1, z: 0 }, btn: false };
 const run = (m, s, inp = idle, each) => { for (let i = 0; i < s / STEP; i++) { m.step(typeof inp === 'function' ? inp(m) : inp); each && each(m); } };
 const seen = (m, type) => m.events.some(e => e.type === type), H = HOOPS[0];
@@ -10,7 +11,31 @@ const duel = () => { const m = new Match({ size: 1, seed: 4 }), [c, r] = m.cars;
 
 test('shoebox: drives at once, turns back at once, stops at once', () => {
   const [m, c] = solo(-20, 0); run(m, 0.3, right); assert.ok(c.v.x > 30, `after 0.3s: ${c.v.x}`);
-  run(m, 0.5, left); assert.ok(c.v.x < -30 && Math.abs(c.p.z) < 1, `turned back: ${c.v.x}`); run(m, 0.5); assert.ok(Math.hypot(c.v.x, c.v.z) < 0.5);
+  run(m, 0.5, left); assert.ok(c.v.x < -30 && Math.abs(c.p.z) < 5, `turned back: ${c.v.x}, ${c.p.z} wide`); run(m, 0.5); assert.ok(Math.hypot(c.v.x, c.v.z) < 0.5);
+});
+test('shoebox: the car never slides through a turn, and comes round without snapping', () => {
+  for (const [deg, most] of [[45, 0.25], [90, 0.4], [135, 0.45], [180, 0.5]]) { // most = seconds until it is heading the new way
+    const [m, c] = solo(-14, 0), a = deg * Math.PI / 180, to = { aim: { x: Math.cos(a), z: Math.sin(a) }, btn: false }; run(m, 0.5, right); let slide = 0, spin = 0, t = 0, was = c.a;
+    run(m, 0.55, to, () => { const h = Math.atan2(c.v.z, c.v.x); slide = Math.max(slide, Math.abs(wrap(h - c.a))); spin = Math.max(spin, Math.abs(wrap(c.a - was)) / STEP); was = c.a; if (Math.abs(wrap(h - a)) > 0.12) t += STEP; });
+    assert.ok(slide < 0.05, `${deg}: slid ${slide}`); assert.ok(spin <= CAR.turn + 0.01 && (deg > 90 || spin < CAR.turn * 0.75), `${deg}: spun at ${spin}`); assert.ok(t < most, `${deg}: took ${t}`);
+  }
+});
+test('shoebox: holding one way winds up extra speed, a sharp turn spends it', () => {
+  const [m, c] = solo(-38, 0); run(m, 0.24, right); const early = c.v.x; run(m, 1, right); assert.ok(early < CAR.speed * 1.08 && c.v.x > CAR.speed * CAR.straight - 0.5, `${early} then ${c.v.x}`); assert.ok(c.v.x < ZIP.speed * 0.8, 'a zip is still the fastest'); run(m, 0.25, { aim: { x: 0, z: 1 }, btn: false }); assert.ok(Math.hypot(c.v.x, c.v.z) < CAR.speed * 1.08, `after the turn ${Math.hypot(c.v.x, c.v.z)}`);
+  const [n, d] = solo(-38, 0); run(n, 1.3, { aim: { x: 0.7, z: 0 }, btn: false }); assert.ok(Math.abs(d.v.x - CAR.speed * 0.7) < 0.5, 'a half push stays slow');
+});
+test('shoebox: pushing into a wall at a slant runs along it instead of sticking', () => {
+  const [m, c] = solo(-34, 22); run(m, 0.8, { aim: { x: 0.707, z: 0.707 }, btn: false }); assert.ok(c.v.x > 30, `${c.v.x}`);
+});
+test('shoebox: while you aim, the spoon swings to the hoop and the car keeps driving where you point it', () => {
+  const [m, c] = solo(-5, 0, 0, true); run(m, 0.5, { aim: { x: 0, z: 1 }, btn: true }); const to = Math.atan2(H.z - c.p.z, H.x - c.p.x); assert.ok(Math.abs(wrap(c.arm - to)) < 0.05); assert.ok(c.v.z > 10 && Math.abs(c.v.x) < 1 && Math.abs(c.a - Math.PI / 2) < 0.05);
+});
+test('shoebox: letting go a hair after the cross leaves the hoop still counts for people, not for bots', () => {
+  for (const human of [true, false]) for (const [late, want] of [[0.03, human], [SHOT.grace + 0.03, false]]) { const [m, c] = solo(H.x - 20, 0, 0, true); c.human = human; let t = SHOT.beat; while (m.lob(c, t).grade) t += 0.002; c.loadT = t + late; m.shoot(c); assert.equal(m.ball.shot.grade > 0, want, `${human} ${late}`); }
+});
+test('shoebox: bots sharpen up when behind and ease off when ahead', () => {
+  const push = (lead) => { const m = new Match({ size: 1, skill: 0, seed: 5 }), r = m.cars[1]; m.phase = 'play'; m.score = [Math.max(0, -lead), Math.max(0, lead)]; Object.assign(m.ball.p, { x: -20, y: 1.65, z: 0 }); m.step(idle); return Math.hypot(r.out.aim.x, r.out.aim.z); };
+  assert.ok(push(-TIDE.points) > push(0) && push(0) > push(TIDE.points)); assert.ok(push(-99) === push(-TIDE.points) && push(-99) < 0.9, 'it stays a small nudge');
 });
 test('shoebox: a zip is a burst of speed with a short rest, and an early press still counts', () => {
   const [m, c] = solo(-34, 0); run(m, 0.4, right); let top = 0; m.step({ ...right, btn: true }); run(m, 0.2, right, () => { top = Math.max(top, c.v.x); }); assert.ok(top > CAR.speed * 1.6);

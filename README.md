@@ -33,7 +33,7 @@ The four big buttons at the top of the menu. The first three share a court, cars
 | **Rooftop** | Dusk, turquoise and hot pink | Hold Shoot, aim the ball up or down, let go |
 | **Flip Shot** | Midnight, lime and violet neon | Just flip. The flip throws the ball, and your speed sets the distance |
 | **Pop Shot** | Sunny morning, blue and red | Tap to pop the ball up, tap again to flip up and hit it. Its height sets the distance |
-| **Shoebox** (`/shoebox/`) | Handmade cardboard diorama, seen from above | Point and go, one button. Zip into a rival to take the ball, hold and let go to shoot, hit a kicker to slam. Play never stops |
+| **Shoebox** (`/shoebox/`) | Handmade cardboard diorama, seen from above | Point and go, one button. Zip into a rival to take the ball, hold and let go to shoot, drive up a ramp to slam. Play never stops |
 
 In Flip Shot and Pop Shot a ring on the floor and a see-through ball show where the shot comes down. They turn gold on the hoop, and so does the button on a phone. A roll (one tyre) sends the ball round that side and back to the same spot, and a flip toward a team-mate is a pass. In Flip Shot, back up and flip to throw it over your shoulder. In Pop Shot, leave the ball alone and it drops back onto the car.
 
@@ -64,7 +64,8 @@ In Rooftop:
 
 In Shoebox:
 
-- **One button.** Without the ball it zips you forward, and a zip into a rival takes the ball. With the ball, hold it and let go when the cross is on the target. The nose finds the hoop for you, the timing is yours.
+- **One button.** Without the ball it zips you forward, and a zip into a rival takes the ball. With the ball, hold it and let go when the cross is in the hoop: everything turns green. The spoon finds the hoop for you while you keep driving, the timing is yours.
+- **No sliding.** The car goes where its nose points, and holding one way builds up extra speed.
 - **No stoppages.** After a basket the net tosses the ball to the side that was scored on, who can't be robbed until just past the middle.
 - **Three in a row sets you on fire:** faster, with a wider shot window, until the other side scores. The last 20 seconds count double.
 

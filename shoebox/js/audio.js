@@ -10,6 +10,7 @@ export function sound(e, me) {
     case 'zip': for (let i = 0; i < 8; i++) puff(3600 - i * 200, 2700 - i * 140, 0.028, 0.34 * n * (1 - i / 10), 6, i * (0.014 + i * 0.003)); puff(420, 1900, 0.24, 0.42 * n); tone(210, 620, 0.12, 0.16 * n, 'square'); break; // the ratchet lets go
     case 'leap': tone(260, 1050, 0.5, 0.22, 'triangle'); puff(500, 2600, 0.6, 0.35); break; case 'toss': tone(300, 520, 0.09, 0.2); break;
     case 'shoot': tone(150, 420, 0.16, 0.35 * n); puff(900, 2600, 0.14, 0.3 * n); break; case 'pass': tone(240, 420, 0.1, 0.2); break;
+    case 'ripe': tone(1180, 1160, 0.07, 0.2, 'sine'); puff(2600, 2400, 0.03, 0.3, 7); break; // the cross is in the hoop
     case 'swat': case 'steal': if (e.type === 'steal') { puff(500, 110, 0.35, 0.6); tone(e.car === me ? 420 : 300, e.car === me ? 840 : 150, 0.16, 0.25, 'square', 0.05); } puff(700, 240, 0.16, 0.7); tone(190, 80, 0.16, 0.4); break;
     case 'bounce': { const v = Math.min(0.6, e.power * 0.02); if (e.hit === 'rim') { tone(880, 860, 0.3, v * 0.5); tone(1330, 1300, 0.2, v * 0.3); } else { tone(e.hit === 'floor' ? 125 : 190, 60, 0.13, v, 'sine'); puff(380, 200, 0.07, v); } break; }
     case 'bump': puff(320, 130, 0.12, Math.min(0.7, e.power * 0.025)); break; case 'jump': puff(500, 1500, 0.3, 0.25 * n); break; case 'land': puff(300, 120, 0.12, 0.5 * n); break; case 'grab': tone(330, 500, 0.07, 0.18 * n); break;

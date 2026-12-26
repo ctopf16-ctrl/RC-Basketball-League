@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 test('every page checks all of its own scripts for updates', () => {
-  const shared = { '': ['net/state', 'net/sync'], 'shoebox/': ['net/state', 'net/sync'], 'bigair/': [], 'online/': ['net/link', 'net/mqtt'] };
+  const shared = { '': ['net/state', 'net/sync'], 'shoebox/': ['net/state', 'net/sync'], 'bigair/': [], 'junkyard/': ['net/state', 'net/sync', ...['app', 'audio', 'bots', 'config', 'render', 'sim'].map((f) => 'shoebox/js/' + f)], 'online/': ['net/link', 'net/mqtt'] };
   for (const d in shared) {
     const root = new URL('../' + d, import.meta.url), listed = readFileSync(new URL('index.html', root), 'utf8').match(/data-files="([^"]+)"/)[1].split(' ').map(f => f.replace(/^(\.\.\/)+/, '')).sort();
     assert.deepEqual(listed, [...readdirSync(new URL('js/', root)).map(f => f.replace('.js', '')), ...shared[d]].sort(), d || 'rooftop');

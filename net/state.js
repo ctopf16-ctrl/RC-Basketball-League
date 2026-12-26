@@ -1,5 +1,5 @@
 // A match as plain data, and back. Works for every game here: cars are found by number, everything else is copied as it is.
-const SKIP = new Set(['prev', 'events', 'path', 'rand', 'size', 'skill', 'practice', 'allBots', 'team', 'slot', 'human', 'id', 'out']); // worked out again, or never changes
+const SKIP = new Set(['prev', 'events', 'path', 'rand', 'size', 'skill', 'practice', 'allBots', 'rules', 'team', 'slot', 'human', 'id', 'out']); // worked out again, or never changes
 const num = (v) => Math.round(v * 1e4) / 1e4;
 
 export function pack(m) {
@@ -49,5 +49,5 @@ export const SHOEBOX = {
     same: (a, b) => a[0] === b[0],
   },
   parts: (m) => [...m.cars.flatMap((c) => [{ o: c.p, p: c.prev, k: V3, far: 9 }, { o: c, p: c.prev, k: ['a'], turn: true }]), { o: m.ball.p, p: m.ball.prev, k: V3, far: 12 }],
-  mine: ['zip', 'shoot', 'pass', 'leap', 'jump'],
+  mine: ['zip', 'shoot', 'pass', 'leap', 'jump', 'hook', 'swing'],
 };

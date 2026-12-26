@@ -41,6 +41,36 @@ export const SHOT = {
 export const HOT = { need: 3, speed: 1.08, window: 1.3 }; // baskets in a row to catch fire, and what it gives
 export const PACE = { ready: 1.1, cheer: 0.75, toss: 0.7, keep: 2.2, double: 20 }; // seconds. keep = how long only the team that was scored on may take the ball
 export const SLAM = { time: 0.75, min: 9, lane: 3, short: 5, y: 6.6, arc: 5 }; // off a kicker with the ball: flight time, slowest run-up, lane width
+// The versions. Each one is the sheet above with these numbers in place of the usual ones.
+export const RULES = {
+  classic: { reach: ZIP.reach, reachBot: ZIP.reachBot, near: ZIP.near, cone: ZIP.cone, lead: ZIP.lead, protect: CAR.protect },
+  // Shoebox Blocks: an easier zip, and a ramp throws you up to meet a shot or a slam
+  blocks: {
+    reach: 7, reachBot: 4.5, near: 26, cone: 0.95, lead: 0.95, protect: 1,
+    vault: {
+      up: 20, speed: 25,      // how hard the ramp throws you up, and your top speed in the air. Let go of the stick and you hang where you are
+      touch: 3.4,             // just being this close to the ball in the air blocks it
+      reach: 7.8, time: 0.32, // one swat per jump (the button): it reaches this far, for this many seconds
+      lunge: 24,              // and throws you at the ball this fast
+      off: 4.6,               // you stay this far from the middle of the rim
+    },
+  },
+  // Junkyard: tow trucks. The winch throws a hook up at a ball that goes over you
+  tow: {
+    reach: 5.6, reachBot: 4.4, near: 23, cone: 0.75, lead: 0.7, protect: 1.3,
+    hook: {
+      over: 5.2,              // the ball has to be this nearly overhead, measured along the floor from the truck
+      len: 14,                // how much rope there is. A shot peaks about 9 above the boom, so height is no trouble
+      speed: 70,              // how fast the hook flies
+      time: 0.2,              // how long it stays out looking for the ball
+      back: 0.4,              // seconds to come back down
+      rest: 2.4,              // seconds from one throw to the next. A shot takes about 1.4, so one try each
+      size: 1,              // how close the hook has to pass to the skin of the ball
+      drop: 0.5,              // share of the ball's own speed it bounces back with, so it drops loose instead of in your lap
+      grab: false,            // true = the hook keeps the ball instead of knocking it down
+    },
+  },
+};
 export const BUFFER = 0.18; // a press this early still counts
 export const BALL = { radius: 1.65, bounce: 0.62, wall: 0.6, rim: 0.42, board: 0.78 };
 export const GRAVITY = 34;

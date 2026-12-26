@@ -1,14 +1,16 @@
-// The online lobby: get or type a code, pick any of the four games together, play.
+// The online lobby: get or type a code, pick any of the games together, play.
 // This page holds the connection, and the games run in a frame inside it, so you can swap games without losing your friend.
 import { Link, newCode, cleanCode } from '../../net/link.js';
 
 const $ = (id) => document.getElementById(id), body = document.body, coarse = matchMedia('(pointer: coarse)').matches;
-const VERSION = 1; // change this when the messages between the two pages change
+const VERSION = 2; // change this when the messages between the two pages change
 const GAMES = {
   aim: { name: 'Rooftop', line: 'Aim up and down', page: '../index.html?net', bg: 'linear-gradient(160deg,#6a3f98,#e2617e 60%,#ffa765)' },
   flip: { name: 'Flip Shot', line: 'Your flip throws it', page: '../index.html?net', bg: 'linear-gradient(160deg,#0c1440,#3f56b8 60%,#b45cff)' },
   pop: { name: 'Pop Shot', line: 'Pop it up, hit it', page: '../index.html?net', bg: 'linear-gradient(160deg,#1c6fd0,#4aa5ee 60%,#ff4b5c)' },
   shoebox: { name: 'Shoebox', line: 'Toy cars, one button', page: '../shoebox/index.html?net', bg: 'linear-gradient(160deg,#7d5426,#a8763c 60%,#4f9a3a)' },
+  blocks: { name: 'Shoebox Blocks', line: 'Easier steals and blocks', page: '../shoebox/index.html?v=blocks&net', bg: 'linear-gradient(160deg,#2b4a69,#3f6a94 60%,#e9b530)' },
+  junkyard: { name: 'Junkyard', line: 'Tow trucks, hook the shot', page: '../junkyard/index.html?net', bg: 'linear-gradient(160deg,#4a3b2e,#7a6248 60%,#2f7fd0)' },
 };
 const MODES = { duel: { size: 1, humans: [0, 1], about: 'Just the two of you, one on each side.' }, bots: { size: 2, humans: [0, 2], about: 'One on each side, with a computer driver each.' }, team: { size: 2, humans: [0, 1], about: 'You two together against two computer drivers.' } };
 const MINUTES = ['2', '3', '5'];

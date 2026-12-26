@@ -1,5 +1,5 @@
 // Computer drivers. Same controls you have: a direction and one button.
-import { BOX, HOOP, RAMP, SHOT, ZIP } from './config.js';
+import { BOX, HOOP, RAMP, SHOT, ZIP, SLAM as LEAP, GRAVITY } from './config.js';
 import { HOOPS, RAMPS, flat, wrap, clamp } from './sim.js';
 const { abs, cos, sin, atan2, hypot, max, min, sign } = Math;
 //             easy  fair  tough
@@ -10,6 +10,9 @@ const DASH = [0.15, 0.5, 0.9];     // how often they zip just to get somewhere
 const SLAM = [0.2, 0.4, 0.5];    // how often they pick the kicker
 const DODGE = [0.15, 0.4, 0.8];  // chance to swerve when someone zips at them
 const LEAD = [0.1, 0.55, 0.75];  // how far ahead of a carrier they aim
+
+const BLOCK = { vault: [0.25, 0.42, 0.6], hook: [0.16, 0.3, 0.46] }; // chance they go for a block at all, once for each try at the hoop
+const LATE = [0.4, 0.24, 0.12];  // at most this many seconds slow on the button
 
 // Keeps games close: a side that is behind drives, aims and hunts a little sharper, a side that is ahead a little softer.
 export const TIDE = { points: 10, push: 0.07, miss: 0.25, nose: 0.4 }; // how far behind for the full effect, and how much it changes each
@@ -23,6 +26,25 @@ function go(m, c, x, z, stop = 0) {
     if (c.p.y < 0.5 && abs(w) < RAMP.wid / 2 + 2 && u > RAMP.len && u < RAMP.len + 5 && along < -0.3 && tu < RAMP.len) { const s = sign(w) || 1; dx = -r.dz * s * D; dz = r.dx * s * D; break; }
   }
   const l = hypot(dx, dz) || 1, k = min(1, PUSH[m.skill] * (1 + TIDE.push * tide(m, c))); o.aim = { x: dx / l * k, z: dz / l * k }; return D;
+}
+// Blocks. Each time a rival tries for the hoop they decide once whether to go for it, and how sharp they will be.
+function block(m, c, k, dt) {
+  const R = m.rules, b = m.ball, h = b.holder, S = m.skill; if (!R.hook && !R.vault) return false;
+  if (k.tried !== m.tries) { k.tried = m.tries; k.will = m.rand() < (1 - (1 - BLOCK[R.hook ? 'hook' : 'vault'][S]) ** (1 / m.size)) * (1 + TIDE.nose * tide(m, c)); k.slow = m.rand() * LATE[S]; k.run = 0; }
+  if (!k.will) return false;
+  if (m.inReach(c) && m.stretch(c) < 0.9) { if ((k.slow -= dt) <= 0 && !c.was) { c.out.btn = true; k.will = c.vault; } }
+  if (!R.vault) return false;
+  if (c.vault) { const t = b.p; go(m, c, t.x, t.z, 2); return true; } // up there: drift to the ball
+  const foe = h && h.team !== c.team ? h : b.shot && b.shot.by.team !== c.team ? b.shot.by : null; if (!foe || !(foe.loading || foe.slam || b.shot)) return false;
+  const own = HOOPS[1 - c.team], shot = b.shot, far = flat(foe.p, own), fly = SHOT.time + SHOT.timeFar * far; if (!shot && !foe.slam && flat(c.p, foe.p) < 9) return false; // close enough to take it off them
+  // seconds until the ball is at the rim
+  const eta = foe.slam ? (1 - foe.slam.t) * LEAP.time : shot ? (b.v.y + Math.sqrt(max(0, b.v.y * b.v.y + 2 * GRAVITY * (b.p.y - HOOP.y)))) / GRAVITY : max(0, SHOT.beat - foe.loadT) + fly;
+  let best = null, soon = 9; for (const r of RAMPS) if (r.s === sign(own.x)) {
+    const X = c.p.x - r.x, Z = c.p.z - r.z, u = X * r.dx + Z * r.dz, w = abs(-X * r.dz + Z * r.dx), on = u > -7 && u < RAMP.len && w < 3, t = on ? (RAMP.len - u) / 30 : flat(c.p, { x: r.x - r.dx * 5, z: r.z - r.dz * 5 }) / (31 * PUSH[S]) + 0.5; if (t < soon) { soon = t; best = [r, on, u]; }
+  }
+  const hang = 0.55, spare = eta - hang - soon; if (!best || spare < -0.35) return false; const [r, on, u] = best;
+  if (!on) go(m, c, r.x - r.dx * 5, r.z - r.dz * 5); else if (spare > 0.12 && u < 0) go(m, c, r.x - r.dx * 4, r.z - r.dz * 4, 1.5); else go(m, c, r.x + r.dx * (RAMP.len + 3), r.z + r.dz * (RAMP.len + 3));
+  return true;
 }
 const strike = (c, k, p) => { if (!c.was && c.rest <= 0 && !(k.tell > 0)) { k.tell = ZIP.tell; k.at = { x: p.x - c.p.x, z: p.z - c.p.z }; } }; // crouch, then go where they were
 const tap = (c, k) => { if (!c.was && c.rest <= 0) { c.out.btn = true; k.nerve = 0; } };
@@ -55,7 +77,7 @@ export function think(m, c, dt) {
     } else k.round = 0;
     go(m, c, tx, tz); return o;
   }
-  k.mode = '';
+  k.mode = ''; if (block(m, c, k, dt)) return o;
   const mates = m.cars.filter(q => q.team === c.team), face = (x, z) => abs(wrap(atan2(z - c.p.z, x - c.p.x) - c.a));
   if (h && h.team !== c.team) {
     const d = flat(c.p, h.p), first = mates.every(q => q === c || flat(q.p, h.p) >= d);

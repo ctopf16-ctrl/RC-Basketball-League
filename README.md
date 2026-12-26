@@ -43,7 +43,7 @@ Each menu links to the others.
 | | Look | Camera | How it moves and scores |
 |---|---|---|---|
 | **Rooftop** (`/`) | Painted 3D rooftop | Behind the car | Flip for speed and to take the ball; three ways to shoot; ride the walls to dunk |
-| **Shoebox** (`/shoebox/`) | Handmade cardboard diorama | Fixed, looking down at the box | Point and go, one button. Zip into a rival to take the ball, hold and let go to shoot, hit a kicker to slam. Play never stops |
+| **Shoebox** (`/shoebox/`) | Handmade cardboard diorama | Fixed, looking down at the box | Point and go, one button. Zip into a rival to take the ball, hold and let go to shoot, drive up a ramp to slam. Play never stops |
 | **Big Air** (`/bigair/`) | Flat sports-poster shapes and stripes | Side on | Jump, jet and flip through the air. The ball is never carried, only hit. A flip is your shot |
 
 In Rooftop:
@@ -57,7 +57,8 @@ In Rooftop:
 
 In Shoebox:
 
-- **One button.** Without the ball it zips you forward, and a zip into a rival takes the ball. With the ball, hold it and let go when the cross is on the target. The nose finds the hoop for you, the timing is yours.
+- **One button.** Without the ball it zips you forward, and a zip into a rival takes the ball. With the ball, hold it and let go when the cross is in the hoop: everything turns green. The spoon finds the hoop for you while you keep driving, the timing is yours.
+- **No sliding.** The car goes where its nose points, and holding one way builds up extra speed.
 - **No stoppages.** After a basket the net tosses the ball to the side that was scored on, who can't be robbed until just past the middle.
 - **Three in a row sets you on fire:** faster, with a wider shot window, until the other side scores. The last 20 seconds count double.
 

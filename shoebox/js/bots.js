@@ -3,13 +3,17 @@ import { BOX, HOOP, RAMP, SHOT, ZIP } from './config.js';
 import { HOOPS, RAMPS, flat, wrap, clamp } from './sim.js';
 const { abs, cos, sin, atan2, hypot, max, min, sign } = Math;
 //             easy  fair  tough
-const PUSH = [0.68, 0.78, 1];    // how much of the stick they use
-const MISS = [1.7, 1.35, 0.8];   // spread of their timing, in window widths
-const NOSE = [1.5, 1.2, 0.35];   // seconds beside a carrier before they zip at them
-const DASH = [0.15, 0.45, 1];     // how often they zip just to get somewhere
+const PUSH = [0.75, 0.89, 1];    // how much of the stick they use
+const MISS = [1.35, 1.1, 0.95];  // spread of their timing, in window widths
+const NOSE = [1.2, 0.8, 0.5];    // seconds beside a carrier before they zip at them
+const DASH = [0.15, 0.5, 0.9];     // how often they zip just to get somewhere
 const SLAM = [0.2, 0.4, 0.5];    // how often they pick the kicker
 const DODGE = [0.15, 0.4, 0.8];  // chance to swerve when someone zips at them
-const LEAD = [0.1, 0.45, 0.8];   // how far ahead of a carrier they aim
+const LEAD = [0.1, 0.55, 0.75];  // how far ahead of a carrier they aim
+
+// Keeps games close: a side that is behind drives, aims and hunts a little sharper, a side that is ahead a little softer.
+export const TIDE = { points: 10, push: 0.07, miss: 0.25, nose: 0.4 }; // how far behind for the full effect, and how much it changes each
+const tide = (m, c) => m.practice ? 0 : clamp((m.score[1 - c.team] - m.score[c.team]) / TIDE.points, -1, 1);
 
 function go(m, c, x, z, stop = 0) {
   const o = c.out; x = clamp(x, 3 - BOX.halfL, BOX.halfL - 3); z = clamp(z, 3 - BOX.halfW, BOX.halfW - 3);
@@ -18,7 +22,7 @@ function go(m, c, x, z, stop = 0) {
     const X = c.p.x - r.x, Z = c.p.z - r.z, u = X * r.dx + Z * r.dz, w = -X * r.dz + Z * r.dx, along = (dx * r.dx + dz * r.dz) / D, tu = u + dx * r.dx + dz * r.dz;
     if (c.p.y < 0.5 && abs(w) < RAMP.wid / 2 + 2 && u > RAMP.len && u < RAMP.len + 5 && along < -0.3 && tu < RAMP.len) { const s = sign(w) || 1; dx = -r.dz * s * D; dz = r.dx * s * D; break; }
   }
-  const l = hypot(dx, dz) || 1, k = PUSH[m.skill]; o.aim = { x: dx / l * k, z: dz / l * k }; return D;
+  const l = hypot(dx, dz) || 1, k = min(1, PUSH[m.skill] * (1 + TIDE.push * tide(m, c))); o.aim = { x: dx / l * k, z: dz / l * k }; return D;
 }
 const strike = (c, k, p) => { if (!c.was && c.rest <= 0 && !(k.tell > 0)) { k.tell = ZIP.tell; k.at = { x: p.x - c.p.x, z: p.z - c.p.z }; } }; // crouch, then go where they were
 const tap = (c, k) => { if (!c.was && c.rest <= 0) { c.out.btn = true; k.nerve = 0; } };
@@ -27,7 +31,7 @@ export function think(m, c, dt) {
   if (k.tell > 0) { const l = hypot(k.at.x, k.at.z) || 1; c.tell = 1; k.tell -= dt; if (h && h.team === c.team) k.tell = 0; else { o.aim = { x: k.at.x / l * 0.4, z: k.at.z / l * 0.4 }; if (k.tell <= 0) { o.aim = { x: k.at.x / l, z: k.at.z / l }; k.nerve = 0; if (flat(c.p, b.p) < 19) o.btn = true; } return o; } } c.tell = 0;
   const goal = HOOPS[c.team], own = HOOPS[1 - c.team], D = flat(c.p, goal), side = sign(goal.x);
   if (h === c) {
-    if (k.mode !== 'ball') { k.mode = 'ball'; const three = m.rand() < 0.3; k.lane = c.p.z > 0 ? 1 : -1; if (m.rand() < 0.3) k.lane *= -1; k.slam = m.rand() < SLAM[S]; k.range = three ? 27 + m.rand() * 4 : 11 + m.rand() * 11; k.err = (m.rand() + m.rand() + m.rand() + m.rand() - 2) * 1.73 * MISS[S]; k.t0 = m.time; k.fire = false; k.wide = m.rand() * 9; k.passed = false; }
+    if (k.mode !== 'ball') { k.mode = 'ball'; const three = m.rand() < 0.3; k.lane = c.p.z > 0 ? 1 : -1; if (m.rand() < 0.3) k.lane *= -1; k.slam = m.rand() < SLAM[S]; k.range = three ? 27 + m.rand() * 4 : 11 + m.rand() * 11; k.err = (m.rand() + m.rand() + m.rand() + m.rand() - 2) * 1.73 * MISS[S] * (1 - TIDE.miss * tide(m, c)); k.t0 = m.time; k.fire = false; k.wide = m.rand() * 9; k.passed = false; }
     const rival = m.cars.reduce((q, e) => e.team !== c.team && (!q || flat(e.p, c.p) < flat(q.p, c.p)) ? e : q, null), near = rival ? flat(rival.p, c.p) : 99;
     if (k.fire) { // drift toward the hoop and let go on the beat
       if (D > 9) go(m, c, goal.x, goal.z); const l = m.lob(c); o.btn = !(c.loading && c.loadT > SHOT.tap + 0.04 && l.err >= k.err * l.good); if (!c.loading && c.was) o.btn = false; return o;
@@ -57,7 +61,7 @@ export function think(m, c, dt) {
     const d = flat(c.p, h.p), first = mates.every(q => q === c || flat(q.p, h.p) >= d);
     if (first) {
       const t = clamp(d / 45, 0, 0.6) * LEAD[S], cut = d > 9 ? LEAD[S] * 0.3 : 0; go(m, c, h.p.x + h.v.x * t + (own.x - h.p.x) * cut, h.p.z + h.v.z * t + (own.z - h.p.z) * cut);
-      if (d < 15) { k.nerve = (k.nerve || 0) + dt; if (k.nerve > NOSE[S] * (0.7 + (c.id % 2) * 0.2) && h.safe <= 0 && !h.slam && face(h.p.x, h.p.z) < 0.7) strike(c, k, h.p); } else { k.nerve = max(0, (k.nerve || 0) - dt); dash(m, c, k, d, dt); }
+      if (d < 15) { k.nerve = (k.nerve || 0) + dt; if (k.nerve > NOSE[S] * (1 - TIDE.nose * tide(m, c)) * (0.7 + (c.id % 2) * 0.2) && h.safe <= 0 && !h.slam && face(h.p.x, h.p.z) < 0.7) strike(c, k, h.p); } else { k.nerve = max(0, (k.nerve || 0) - dt); dash(m, c, k, d, dt); }
     } else go(m, c, own.x + (h.p.x - own.x) * 0.35, own.z + (h.p.z - own.z) * 0.35, 2);
     return o;
   }

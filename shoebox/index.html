@@ -30,25 +30,24 @@
 <main data-screen="how" class="sheet" hidden><div>
   <h2>How to play</h2>
   <ul>
-    <li><b>Drive.</b> Point and the car goes there. Roll near a loose ball and it hops aboard.</li>
-    <li><b>Zip.</b> Without the ball, the button lets the spring go. Zip into a rival to take the ball. Bumping does nothing. A zip also knocks down shots.</li>
-    <li><b>Shoot.</b> With the ball, hold the button. The car turns to the hoop and a cross slides out. Let go when it is on the target. The pale middle drops clean.</li>
-    <li><b>Slam.</b> Drive up a yellow kicker with the ball.</li>
-    <li><b>Safe.</b> A ring of paper tabs means that car can't be robbed yet. After a basket it lasts until you cross the middle.</li>
-    <li><b>Catch fire.</b> Three baskets in a row: faster car, bigger target, until the other side scores.</li>
-    <li><b>Score.</b> Two inside the big arc or by slam, three outside. Double in the last 20 seconds. In 2v2, tap to pass.</li>
+    <li><b>Drive</b> to the ball and it hops aboard.</li>
+    <li><b>Zip</b> into a rival to take the ball. Only a zip takes it, and it knocks down shots too.</li>
+    <li><b>Shoot</b> by holding the button. A cross slides out. Let go when it is in the hoop. Dead centre drops clean.</li>
+    <li><b>Slam</b> by driving up a flashing ramp with the ball.</li>
+    <li><b>Paper ring:</b> that car can't be robbed yet.</li>
+    <li><b>Three in a row</b> sets you on fire: faster, with a bigger target, until they score.</li>
+    <li><b>Points:</b> two inside the big arc, three outside. All double in the last 20 seconds. In 2v2, tap Shoot to pass.</li>
   </ul>
   <table><tr><th></th><th>Keyboard</th><th>Touch</th><th>Mouse</th><th>Gamepad</th></tr><tr><th>Drive</th><td>WASD, arrows</td><td>Left thumb</td><td>Pointer</td><td>Stick</td></tr><tr><th>Zip, shoot</th><td>Space</td><td>Right side</td><td>Button</td><td>A</td></tr></table>
-  <label><input type="checkbox" data-set="sound"> Sound</label><label><input type="checkbox" data-set="calm"> Less movement</label>
-  <button class="go" data-do="menu">Done</button></div>
+  <p class="row foot"><button class="go" data-do="menu">Done</button><label><input type="checkbox" data-set="sound"> Sound</label><label><input type="checkbox" data-set="calm"> Less movement</label></p></div>
 </main>
 
 <section data-screen="play" id="hud" hidden>
   <div id="zone"></div>
   <div id="stick"><i id="nub"></i></div>
-  <header><b class="t0" id="s0">0</b><span id="clock">2:00</span><b class="t1" id="s1">0</b><em>Double points</em></header>
+  <header><b class="t0" id="s0">0</b><span id="clock">2:00</span><b class="t1" id="s1">0</b><i class="fires" id="f0" aria-hidden="true"><u></u><u></u><u></u></i><i class="fires" id="f1" aria-hidden="true"><u></u><u></u><u></u></i><em>Double points</em></header>
   <button id="pause" data-do="pause">Pause</button>
-  <p id="hint"></p>
+  <p id="hint" hidden></p>
   <div id="note" aria-live="polite"><b></b><span></span></div>
   <div id="count"></div>
   <div id="act">Zip</div>

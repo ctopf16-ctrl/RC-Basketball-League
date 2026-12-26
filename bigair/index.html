@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Big Air</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="description" content="Car basketball from the side: jump, fly and hit a heavy ball into tall arcs.">
+<meta name="theme-color" content="#ffbf1f"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" href="icon.svg"><link rel="stylesheet" href="css/style.css">
+</head>
+<body data-view="menu" data-input="keys">
+<canvas id="view" aria-label="Game view"></canvas>
+<main data-screen="menu" class="poster">
+  <h1><span>Big</span><span>Air</span></h1>
+  <p class="lead">Car basketball. Nobody holds the ball. Get under it and hit it high.</p>
+  <div class="foot">
+    <div class="opts" id="opts">
+      <div data-pick="mode" role="group" aria-label="Mode"><button value="1">1v1</button><button value="2">2v2</button><button value="0">Free shoot</button></div>
+      <div class="vs" data-pick="skill" role="group" aria-label="Rivals"><button value="0">Rookie</button><button value="1">Pro</button><button value="2">All-star</button></div>
+      <div class="vs" data-pick="minutes" role="group" aria-label="Match length"><button value="2">2 min</button><button value="3">3 min</button></div>
+    </div>
+    <button class="go" data-do="play">Play</button>
+    <nav><button data-do="how">Controls</button><span>Other versions</span><a href="../index.html">Rooftop</a><a href="../shoebox/index.html">Shoebox</a></nav>
+  </div>
+</main>
+<main data-screen="how" class="sheet" hidden>
+  <h2>Controls</h2>
+  <table>
+    <tr><th></th><th>Keyboard</th><th>Phone</th><th>Gamepad</th></tr>
+    <tr><th>Drive, point the nose</th><td>WASD, arrows</td><td>Left thumb</td><td>Stick</td></tr>
+    <tr><th>Jump, then flip</th><td>W or Space</td><td>Jump</td><td>A</td></tr>
+    <tr><th>Jets</th><td>Shift or J</td><td>Jets</td><td>B, RT</td></tr>
+    <tr><th>Pause</th><td>P, Esc</td><td>Pause</td><td>Start</td></tr>
+  </table>
+  <ul>
+    <li><b>Hit it low.</b> The ball leaves along the line from your car to its centre, then climbs. Get underneath for height.</li>
+    <li><b>Speed is distance.</b> From halfway, most of your top speed. Closer in, ease off or pop it up from below.</li>
+    <li><b>Flip</b> into the ball for the hardest hit. You get one per jump.</li>
+    <li><b>Score.</b> Two points, three from your own half, and one more if you hit it in the air above the ring.</li>
+  </ul>
+  <div class="sets"><label><input type="checkbox" data-set="sound"> Sound</label><label><input type="checkbox" data-set="calm"> Less motion</label></div>
+  <button class="go" data-do="menu">Done</button>
+</main>
+<section data-screen="play" id="hud" hidden>
+  <div id="zone"></div>
+  <output id="clock">3:00</output>
+  <button id="stop" data-do="pause">Pause</button>
+  <p id="hint"></p><div id="count" aria-live="polite"></div><div id="plate" aria-live="polite"><b></b><span></span></div>
+  <div id="fuel" aria-label="Jets fuel"><span>Jets</span><i></i></div>
+  <div id="stick"><i id="nub"></i></div>
+  <button class="hold" id="jump" data-hold="jump">Jump</button><button class="hold" id="jets" data-hold="jets">Jets</button>
+</section>
+<main data-screen="pause" class="sheet mid" hidden><h2>Paused</h2><button class="go" data-do="resume">Resume</button><div class="sets"><label><input type="checkbox" data-set="sound"> Sound</label><label><input type="checkbox" data-set="calm"> Less motion</label></div><nav><button data-do="play">Restart</button><button data-do="menu">Quit to menu</button></nav></main>
+<main data-screen="over" class="sheet mid" hidden><div id="over"><h2 id="verdict"></h2><p id="final"></p></div><table><thead><tr><th></th><th>Points</th><th>Hits</th><th>Threes</th><th>Alleys</th><th>Blocks</th></tr></thead><tbody id="box"></tbody></table><button class="go" data-do="play">Rematch</button><nav><button data-do="menu">Menu</button></nav></main>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

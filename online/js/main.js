@@ -25,7 +25,7 @@ const send = (m, sure) => link?.send(m, sure);
 function open(how, c) {
   close(); role = how; code = c; friend = null; looking = Date.now(); link = new Link({ state, message }); how === 'host' ? link.host(c) : link.join(c); waiting();
 }
-function close() { if (link) { send({ t: 'bye' }); const l = link; link = null; l.on = { state() {}, message() {} }; setTimeout(() => l.close(), 150); } match = null; friend = null; away.them = false; if (api) api.stop(); }
+function close() { if (link) { link.leave({ t: 'bye' }); link = null; } match = null; friend = null; away.them = false; if (api) api.stop(); }
 let said = ''; // the last thing the link told us
 function waiting() { show('wait'); $('bigcode').textContent = [...code].join(''); $('waitName').textContent = role === 'host' ? 'Your code' : 'Joining'; $('share').hidden = role !== 'host'; wording(); }
 function wording() {

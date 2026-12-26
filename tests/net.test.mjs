@@ -95,3 +95,26 @@ test('messages made to break a page are ignored', () => {
   const m = new Roof({ humans: [0, 1] }), g = new Roof({ humans: [0, 1] }), s = new Sync(m, { host: true, me: 0, other: 1, game: ROOFTOP, send() {} }), t = Date.now(); s.receive({ i: [[1e12, [0, 0, 0, 0, null]]], n: 1 }); assert.ok(Date.now() - t < 200 && s.queue.size <= 200);
   const bad = pack(m); bad.cars[0].team = 5; unpack(g, JSON.parse(JSON.stringify(bad).replace('{', '{"__proto__":{"bad":1},'))); assert.equal(g.bad, undefined); assert.ok(g instanceof Roof); assert.equal(g.cars[0].team, 0);
 });
+
+// The real PeerJS service hangs up on any message that is not in PeerJS's own shape. This stand-in does the same.
+test('two browsers meet by code using only proper PeerJS messages, and a third hears the room is full', async (t) => {
+  const { Link } = await import('../net/link.js'), socks = new Map(), pcs = new Map(), refused = [], later = (f) => setTimeout(f, 1); let n = 0;
+  const proper = (m) => m.type === 'HEARTBEAT' || (m.dst && m.payload?.connectionId && (m.type === 'CANDIDATE' ? typeof m.payload.candidate?.candidate === 'string' : /^(OFFER|ANSWER)$/.test(m.type) && m.payload.sdp?.type === m.type.toLowerCase() && !!m.payload.sdp.sdp));
+  class Sock { constructor(u) { this.readyState = 0; if (!u.includes('peerjs')) return; this.id = new URL(u).searchParams.get('id'); socks.set(this.id, this); later(() => { this.readyState = 1; this.onmessage({ data: '{"type":"OPEN"}' }); }); }
+    send(d) { const m = JSON.parse(d); if (!proper(m)) { refused.push(d); return this.close(); } later(() => socks.get(m.dst)?.onmessage({ data: JSON.stringify({ ...m, src: this.id }) })); }
+    close() { this.readyState = 3; later(() => this.onclose?.()); } }
+  class Chan { constructor(label) { this.label = label; this.readyState = 'connecting'; this.bufferedAmount = 0; } send(d) { later(() => this.other.readyState === 'open' && this.other.onmessage?.({ data: d })); } close() { if (this.readyState === 'closed') return; this.readyState = 'closed'; later(() => { this.onclose?.(); this.other?.close(); }); } }
+  class PC { constructor() { this.id = String(++n); pcs.set(this.id, this); this.chans = []; } createDataChannel(l) { const c = new Chan(l); this.chans.push(c); return c; }
+    async createOffer() { return { type: 'offer', sdp: this.id }; } async createAnswer() { return { type: 'answer', sdp: this.id }; }
+    async setLocalDescription(d) { this.localDescription = d; later(() => this.onicecandidate?.({ candidate: { candidate: 'candidate:' + this.id, sdpMid: '0' } })); }
+    async setRemoteDescription(d) { this.remoteDescription = d; if (d.type !== 'answer') return; const host = pcs.get(d.sdp); for (const c of this.chans) { const o = new Chan(c.label); o.other = c; c.other = o; host.chans.push(o); c.readyState = o.readyState = 'open'; later(() => { host.ondatachannel({ channel: o }); o.onopen?.(); c.onopen?.(); }); } }
+    async addIceCandidate(c) { assert.ok(this.remoteDescription && c.candidate); } close() { this.chans.forEach((c) => c.close()); } }
+  const had = { WebSocket: globalThis.WebSocket, RTCPeerConnection: globalThis.RTCPeerConnection }; Object.assign(globalThis, { WebSocket: Sock, RTCPeerConnection: PC });
+  const make = () => { const p = { states: [], got: [] }; p.link = new Link({ state: (s) => p.states.push(s), message: (m) => p.got.push(m) }); return p; }, until = async (f) => { for (let i = 0; i < 300 && !f(); i++) await new Promise((r) => setTimeout(r, 10)); return f(); };
+  const a = make(), b = make(), c = make(); t.after(() => { for (const p of [a, b, c]) p.link.close(); Object.assign(globalThis, had); });
+  a.link.host('BCD'); assert.ok(await until(() => a.states.includes('waiting')));
+  b.link.join('BCD'); assert.ok(await until(() => a.link.up && b.link.up), a.states + ' | ' + b.states);
+  a.link.send({ t: 'hi', n: 1 }); b.link.send({ t: 'hi', n: 2 }, false); assert.ok(await until(() => a.got.length && b.got.length)); assert.equal(b.got[0].n, 1); assert.equal(a.got[0].n, 2);
+  c.link.join('BCD'); assert.ok(await until(() => c.states.includes('full')), String(c.states)); assert.ok(!c.states.includes('open')); assert.ok(a.link.up && b.link.up);
+  const calls = n; b.link.leave({ t: 'bye' }); assert.ok(await until(() => a.got.some((m) => m.t === 'bye'))); a.link.drop(); assert.ok(a.states.includes('lost')); await new Promise((r) => setTimeout(r, 250)); assert.equal(n, calls, 'someone who left does not call again'); c.link.hold = 0; c.link.knock(); assert.ok(await until(() => c.link.up && a.link.up), String(c.states)); assert.deepEqual(refused, []);
+});

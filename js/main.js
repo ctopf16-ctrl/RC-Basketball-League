@@ -138,7 +138,8 @@ addEventListener('resize', () => { stage.resize(); if (paused) stage.draw(m, 1, 
 // ── online: the lobby page starts and stops the match, and passes the messages ──
 if (net) {
   body.dataset.net = ''; for (const b of document.querySelectorAll('[data-do=menu]')) b.textContent = 'Back to the lobby'; $('pauseName').textContent = 'The match is still going';
-  net.attach({
+  newMatch({ practice: true }); show('idle');
+  net.attach({ // last, as the match may start right here when your friend is ready first
     look: () => ({ paint: save.paint, wheels: save.wheels }),
     start(o) {
       audio.wake(); mine = o.me; looks = o.looks; if (save.version !== o.options.shot) version(o.options.shot); newMatch(o.options); sync = new Sync(m, { host: o.host, me: o.me, other: o.other, game: ROOFTOP, send: net.send });
@@ -149,6 +150,6 @@ if (net) {
   });
 }
 $('others').innerHTML = OTHER.map((g) => `<a href="${g.page}" style="--bg:${g.colours}"><b>${g.name}</b><span>${g.line}</span></a>`).join('');
-if (!net) menu(query.get('s') === 'other' ? 'other' : 'menu'); else { newMatch({ practice: true }); show('idle'); }
+if (!net) menu(query.get('s') === 'other' ? 'other' : 'menu');
 $('load').remove(); requestAnimationFrame(frame);
 window.rcbl = { get match() { return m; }, stage, save }; // handy in the browser console

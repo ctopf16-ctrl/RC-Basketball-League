@@ -1,8 +1,8 @@
 // Shoebox rules and physics. No drawing here, so it also runs in Node.
-import { CAR, SPOON, BALL, GRAVITY as G, BOX, HOOP, RAMP } from './config.js';
+import { CAR, ZIP, SHOT, HOT, PACE, SLAM, BUFFER, BALL, GRAVITY as G, BOX, HOOP, RAMP } from './config.js';
 import { think } from './bots.js';
 export const STEP = 1 / 120;
-const { abs, max, min, hypot, sin, cos, sqrt, atan2, PI, exp, sign } = Math;
+const { abs, max, min, hypot, sin, cos, atan2, PI, exp, sign } = Math;
 export const clamp = (v, a, b) => max(a, min(b, v));
 export const wrap = (a) => { while (a > PI) a -= 2 * PI; while (a < -PI) a += 2 * PI; return a; };
 export const flat = (a, b) => hypot(a.x - b.x, a.z - b.z);
@@ -13,7 +13,7 @@ for (const s of [1, -1]) for (const k of [1, -1]) {
   RAMPS.push({ a, x: s * HOOP.x - cos(a) * far, z: -sin(a) * far, dx: cos(a), dz: sin(a), s });
 }
 // Where a point sits on a kicker: u runs up the slope, w across it.
-const onRamp = (r, x, z) => { const X = x - r.x, Z = z - r.z; return { u: X * r.dx + Z * r.dz, w: -X * r.dz + Z * r.dx }; };
+export const onRamp = (r, x, z) => { const X = x - r.x, Z = z - r.z; return { u: X * r.dx + Z * r.dz, w: -X * r.dz + Z * r.dx }; };
 const HW = RAMP.wid / 2, SLOPE = RAMP.h / RAMP.len;
 
 function rim(p, v, r) { // bounce a ball off the wire ring
@@ -24,13 +24,13 @@ function rim(p, v, r) { // bounce a ball off the wire ring
   const vn = v.x * nx + v.y * ny + v.z * nz; if (vn >= 0) return 0;
   const k = -vn * (1 + BALL.rim); v.x += nx * k; v.y += ny * k; v.z += nz * k; return -vn;
 }
-export function moveBall(p, v, dt) {
+export function moveBall(p, v, dt, sure = false) { // sure = a well-timed shot: nothing between the car and the hoop gets in its way
   const r = BALL.radius; let hit = null, power = 0;
   p.x += v.x * dt; p.y += v.y * dt - G * dt * dt / 2; p.z += v.z * dt; v.y -= G * dt;
   if (p.y < r) { p.y = r; if (v.y < 0) { hit = 'floor'; power = -v.y; v.y = power < 2 ? 0 : power * BALL.bounce; const f = power > 2 ? 0.93 : exp(-0.75 * dt); v.x *= f; v.z *= f; } }
   for (const [k, H] of [['x', BOX.halfL], ['z', BOX.halfW]]) if (abs(p[k]) > H - r) { const s = sign(p[k]); p[k] = s * (H - r); if (v[k] * s > 0) { if (abs(v[k]) > power) { hit = 'wall'; power = abs(v[k]); } v[k] *= -BALL.wall; } }
   if (p.y > HOOP.boardLo && p.y < HOOP.boardHi && abs(p.z) < HOOP.boardW + 0.6 && abs(p.x) > HOOP.board - r) { const s = sign(p.x); p.x = s * (HOOP.board - r); if (v.x * s > 0) { hit = 'board'; power = abs(v.x); v.x *= -BALL.board; } }
-  if (p.y < RAMP.h + r) for (const q of RAMPS) {
+  if (!sure && p.y < RAMP.h + r) for (const q of RAMPS) {
     const { u, w } = onRamp(q, p.x, p.z); if (u < -1 || u > RAMP.len + r || abs(w) > HW + r) continue;
     const h = clamp(u, 0, RAMP.len) * SLOPE;
     if (u <= RAMP.len + 0.3 && abs(w) < HW + 0.3 && p.y > h * 0.6) {
@@ -41,164 +41,204 @@ export function moveBall(p, v, dt) {
       p.x += nx * d; p.z += nz * d; const vn = v.x * nx + v.z * nz; if (vn < 0) { v.x -= nx * vn * 1.5; v.z -= nz * vn * 1.5; if (-vn > 2) { hit = 'card'; power = -vn; } }
     }
   }
+  if (sure) return hit && { hit, power };
   const k = rim(p, v, r); if (k) { hit = 'rim'; power = k; }
   if (v.y > 0 && p.y < HOOP.y && p.y + r > HOOP.y - 2 && hypot(abs(p.x) - HOOP.x, p.z) < HOOP.R) { v.y *= -0.2; hit = 'net'; power = 3; }
   return hit && { hit, power };
 }
-// How far a launch at speed v rolls, and the wind that covers a distance (bots use it).
-export const rollOf = (v) => v / CAR.drag - CAR.roll / CAR.drag ** 2 * Math.log(1 + CAR.drag * v / CAR.roll);
-export const speedOf = (w) => CAR.minLaunch + (CAR.maxLaunch - CAR.minLaunch) * w;
-export const windFor = (d) => { let a = 0, b = 1; for (let i = 0; i < 9; i++) { const m = (a + b) / 2; if (rollOf(speedOf(m)) < d) a = m; else b = m; } return b; };
+const lerp = (a, b, t) => a + (b - a) * t;
 
+// One set of controls for people and bots: aim = where to go (a floor direction, length up to 1), btn = the one button.
 export class Match {
   constructor({ size = 1, skill = 1, minutes = 2, practice = false, allBots = false, seed = 0 } = {}) {
     let s = (seed || (Math.random() * 1e9) | 0) >>> 0;
     this.rand = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-    Object.assign(this, { size, skill, practice, allBots, clock: practice ? 0 : minutes * 60, score: [0, 0], time: 0, overtime: false, events: [], away: 0, cars: [], path: [], pathT: 0 });
+    Object.assign(this, { size, skill, practice, allBots, clock: practice ? 0 : minutes * 60, score: [0, 0], time: 0, overtime: false, events: [], cars: [], path: [], pathT: 0, streak: 0, lastTeam: -1, hot: -1, double: false, away: 0 });
     for (let t = 0; t < (practice ? 1 : 2); t++) for (let i = 0; i < (practice ? 1 : size); i++) this.cars.push({
       id: this.cars.length, team: t, slot: i, human: !t && !i && !allBots, bot: !t && !i && !allBots ? null : {},
-      p: { x: 0, y: 0, z: 0 }, v: { x: 0, y: 0, z: 0 }, a: 0, prev: { x: 0, y: 0, z: 0, a: 0 }, grounded: true, wind: 0, click: 0, load: 0, loadT: 0, loading: false, was: false,
-      snapT: 9, launchT: 9, flop: 0, noCatch: 0, safe: 0, rest: 0, pitch: 0, lean: 0, flopSide: 1, out: { aim: null, wind: 0, shoot: false },
-      stats: { pts: 0, shots: 0, makes: 0, steals: 0, dunks: 0 } });
-    this.ball = { p: { x: 0, y: 9, z: 0 }, v: { x: 0, y: 0, z: 0 }, prev: { x: 0, y: 9, z: 0 }, holder: null, last: null, shot: null, holdT: 0, from: { x: 0, y: 0, z: 0 }, stuck: 0 };
-    this.faceOff(null);
+      p: { x: 0, y: 0, z: 0 }, v: { x: 0, y: 0, z: 0 }, a: 0, prev: { x: 0, y: 0, z: 0, a: 0 }, grounded: true, pitch: 0, lean: 0,
+      was: false, buf: 0, zip: 0, zipA: 0, rest: 0, loading: false, loadT: 0, throwT: 9, slam: null, flop: 0, flopSide: 1, tell: 0, free: false, noCatch: 0, safe: 0,
+      out: { aim: null, btn: false }, stats: { pts: 0, shots: 0, makes: 0, steals: 0, dunks: 0 } });
+    this.ball = { p: { x: 0, y: 9, z: 0 }, v: { x: 0, y: 0, z: 0 }, prev: { x: 0, y: 9, z: 0 }, holder: null, last: null, shot: null, holdT: 0, from: { x: 0, y: 0, z: 0 }, stuck: 0, give: -1, giveT: 0 };
+    this.faceOff();
   }
   emit(type, d = {}) { this.events.push({ type, ...d }); }
-  faceOff(conceded) {
+  faceOff() { // only at the start and before extra time: baskets don't stop play
     for (const c of this.cars) {
-      const s = c.team ? 1 : -1; Object.assign(c.p, { x: s * (conceded === null ? 17 : conceded === c.team ? 13 : 24) + s * c.slot * 6, y: 0, z: c.slot ? 11 : 0 }); Object.assign(c.v, { x: 0, y: 0, z: 0 });
-      Object.assign(c, { a: s > 0 ? PI : 0, wind: 0, load: 0, loading: false, flop: 0, noCatch: 0, safe: 0, rest: 0, grounded: true }); Object.assign(c.prev, c.p, { a: c.a }); if (c.bot) c.bot = {};
+      const s = c.team ? 1 : -1; Object.assign(c.p, { x: s * (19 + c.slot * 5), y: 0, z: c.slot ? 11 : 0 }); Object.assign(c.v, { x: 0, y: 0, z: 0 });
+      Object.assign(c, { a: s > 0 ? PI : 0, buf: 0, zip: 0, rest: 0, loading: false, slam: null, flop: 0, noCatch: 0, safe: 0, grounded: true, pitch: 0 }); Object.assign(c.prev, c.p, { a: c.a }); if (c.bot) c.bot = {};
     }
-    const b = this.ball; Object.assign(b.p, this.practice ? { x: -6, y: 6, z: 0 } : { x: 0, y: 14, z: 0 }); Object.assign(b.v, { x: 0, y: 0, z: 0 }); Object.assign(b.prev, b.p); Object.assign(b, { holder: null, last: null, shot: null, stuck: 0 });
-    this.phase = 'ready'; this.phaseT = this.practice ? 0.3 : 2.1; this.beep = 9;
+    const b = this.ball; Object.assign(b.p, this.practice ? { x: -6, y: 6, z: 0 } : { x: 0, y: 13, z: 0 }); Object.assign(b.v, { x: 0, y: 0, z: 0 }); Object.assign(b.prev, b.p); Object.assign(b, { holder: null, last: null, shot: null, stuck: 0, give: -1, giveT: 0 });
+    this.phase = 'ready'; this.phaseT = this.practice ? 0.2 : PACE.ready; if (!this.practice) this.emit('ready');
   }
   step(input) {
     const dt = STEP; this.time += dt;
     for (const c of this.cars) Object.assign(c.prev, c.p, { a: c.a }); Object.assign(this.ball.prev, this.ball.p);
-    if (this.phase === 'ready') { this.phaseT -= dt; const n = Math.ceil(this.phaseT / 0.7); if (n !== this.beep && !this.practice) { this.beep = n; this.emit(n > 0 ? 'count' : 'go', { n }); } if (this.phaseT <= 0) this.phase = 'play'; else return; }
+    if (this.phase === 'ready') { if ((this.phaseT -= dt) <= 0) { this.phase = 'play'; if (!this.practice) this.emit('go'); } else return; }
     if (this.phase === 'over') { this.stepBall(dt); return; }
     if (this.phase === 'goal' && (this.phaseT -= dt) <= 0) {
-      if (!this.practice && (this.overtime || this.clock <= 0)) { if (this.score[0] !== this.score[1]) this.finish(); else this.startOvertime(); } else this.faceOff(this.conceded); return;
+      if (!this.practice && (this.overtime || this.clock <= 0)) { if (this.score[0] !== this.score[1]) this.finish(); else this.startOvertime(); return; }
+      this.phase = 'play'; this.toss(this.conceded);
     }
-    if (this.phase === 'play' && !this.practice) {
-      if (this.overtime) this.clock += dt; else {
-        const was = this.clock; this.clock = max(0, was - dt); if (this.clock < 10 && Math.ceil(was) !== Math.ceil(this.clock)) this.emit('tick', { n: Math.ceil(this.clock) });
-        if (this.clock <= 0) { this.away += dt; if (was > 0) this.emit('buzzer'); if (!(this.ball.shot && this.away < 3)) { this.away = 0; if (this.score[0] === this.score[1]) this.startOvertime(); else this.finish(); return; } }
-      }
-    } else if (this.practice) this.clock += dt;
+    if (this.practice || this.overtime) this.clock += dt;
+    else {
+      const was = this.clock; this.clock = max(0, was - dt); if (this.clock < 10 && was > 0 && Math.ceil(was) !== Math.ceil(this.clock)) this.emit('tick', { n: Math.ceil(this.clock) });
+      if (!this.double && this.clock <= PACE.double) { this.double = true; this.emit('double'); }
+      if (this.clock <= 0) { if (was > 0) this.emit('buzzer'); this.away += dt; const live = this.phase === 'goal' || (this.away < 3 && (this.ball.shot || this.cars.some(c => c.slam))); if (!live) { this.away = 0; if (this.score[0] === this.score[1]) this.startOvertime(); else this.finish(); return; } } // a shot in the air still counts
+    }
     if ((this.pathT -= dt) <= 0) this.predict();
     for (const c of this.cars) this.stepCar(c, c.bot ? think(this, c, dt) : input, dt);
     this.bump(); this.stepBall(dt);
   }
-  startOvertime() { this.overtime = true; this.clock = 0; this.emit('overtime'); this.faceOff(null); }
+  startOvertime() { this.overtime = true; this.double = false; this.clock = 0; this.emit('overtime'); this.faceOff(); }
   finish() { this.phase = 'over'; this.winner = this.score[0] > this.score[1] ? 0 : 1; this.emit('over', { winner: this.winner }); }
-  predict() { this.pathT = 0.15; this.path.length = 0; if (this.ball.holder) return; const p = { ...this.ball.p }, v = { ...this.ball.v }; for (let i = 0; i < 90; i++) { moveBall(p, v, 1 / 40); if (i % 5 === 4) this.path.push({ ...p, t: (i + 1) / 40 }); } }
+  predict() { this.pathT = 0.12; this.path.length = 0; if (this.ball.holder) return; const p = { ...this.ball.p }, v = { ...this.ball.v }; for (let i = 0; i < 80; i++) { moveBall(p, v, 1 / 40); if (i % 4 === 3) this.path.push({ ...p, t: (i + 1) / 40 }); } }
+  carrierOf(team) { const h = this.ball.holder; return h && h.team === team ? h : null; }
 
-  // The lob a given bend would throw: straight along the nose, plus the car's own roll. Nothing steers it.
-  lob(c, q) {
-    const b = this.ball.p, vy = SPOON.up + SPOON.upPower * q, y0 = c.p.y + 4.2, T = (vy + sqrt(max(0, vy * vy - 2 * G * (HOOP.y - y0)))) / G, s = (SPOON.near + (SPOON.far - SPOON.near) * q) / T;
-    const v = { x: cos(c.a) * s + c.v.x, y: vy, z: sin(c.a) * s + c.v.z }, from = { x: b.x, y: y0, z: b.z };
-    return { v, from, T, land: { x: b.x + v.x * T, z: b.z + v.z * T } }; // land = where it falls to rim height
+  // ── shooting ──
+  // The nose finds the hoop for you. Your job is when to let go: the cross runs out from the car,
+  // meets the hoop SHOT.beat seconds after you press, carries on past and comes back.
+  lob(c, t = c.loadT) {
+    const h = HOOPS[c.team], D = max(4, flat(c.p, h)), far = SHOT.to - SHOT.from, rate = (1 - SHOT.from) / SHOT.beat, k = (t * rate) % (2 * far), f = SHOT.from + (k < far ? k : 2 * far - k);
+    const sec = lerp(...SHOT.good, clamp((D - 12) / 33, 0, 1)) * (this.hot === c.team ? HOT.window : 1), good = max(1.9, sec * rate * D), err = D * f - D;
+    const to = atan2(h.z - c.p.z, h.x - c.p.x), off = wrap(to - c.a), a = abs(off) < 0.3 ? to : c.a, y = c.p.y + 4.2;
+    const grade = abs(off) > 0.3 ? 0 : abs(err) < good * SHOT.perfect ? 2 : abs(err) < good ? 1 : 0;
+    const len = grade === 2 ? D : grade === 1 ? D + clamp(err, -1, 1) : D * f; // inside the window it drops; outside it goes exactly where the cross was
+    const T = SHOT.time + SHOT.timeFar * D * min(f, 1.2), x = c.p.x + cos(a) * len, z = c.p.z + sin(a) * len;
+    return { from: { x: c.p.x, y, z: c.p.z }, v: { x: (x - c.p.x) / T, y: (HOOP.y - y) / T + G * T / 2, z: (z - c.p.z) / T }, T, D, err, good, grade, cross: { x: c.p.x + cos(a) * D * f, z: c.p.z + sin(a) * D * f } };
   }
-  drop(t) { const b = this.ball, c = b.holder; b.holder = null; b.shot = null; if (c) { c.noCatch = t; c.loading = false; c.load = 0; } this.pathT = 0; }
+  drop(t) { const b = this.ball, c = b.holder; b.holder = null; b.shot = null; if (c) { c.noCatch = t; c.loading = false; } this.pathT = 0; }
   shoot(c) {
-    const b = this.ball, quick = c.loadT < SPOON.tap, mate = this.cars.find(o => o !== c && o.team === c.team), q = c.load;
-    c.snapT = 0; c.rest = SPOON.rest; b.last = c;
-    if (quick && mate) { const T = 0.75 + flat(mate.p, c.p) / 60, y = c.p.y + 4.2; this.drop(0.7); b.p.y = y; b.v = { x: (mate.p.x + mate.v.x * T * 0.6 - b.p.x) / T, y: G * T / 2 - (y - 2) / T, z: (mate.p.z + mate.v.z * T * 0.6 - b.p.z) / T }; this.emit('pass', { car: c }); return; }
-    const l = this.lob(c, q), h = HOOPS[c.team], D = flat(c.p, h); this.drop(0.6); b.p.y = l.from.y; b.v = l.v;
-    if (flat(l.land, h) < 14) { b.shot = { by: c, value: D > HOOP.three ? 3 : 2, D }; c.stats.shots++; }
-    this.emit('shoot', { car: c, q });
+    const b = this.ball, mate = this.cars.find(o => o !== c && o.team === c.team); c.loading = false;
+    if (c.loadT < SHOT.tap) { // a tap: pass, or change your mind
+      if (!mate) return; c.throwT = 0;
+      const T = 0.5 + flat(mate.p, c.p) / 75, y = c.p.y + 4.2, X = clamp(mate.p.x + mate.v.x * T * 0.7, -38, 38), Z = clamp(mate.p.z + mate.v.z * T * 0.7, -22, 22); this.drop(0.6); b.last = c; Object.assign(b.p, { x: c.p.x, y, z: c.p.z }); b.v = { x: (X - b.p.x) / T, y: G * T / 2 - (y - 3) / T, z: (Z - b.p.z) / T }; this.emit('pass', { car: c, to: mate }); return;
+    }
+    const l = this.lob(c); c.throwT = 0; this.drop(0.5); Object.assign(b.p, l.from); b.v = { ...l.v }; b.last = c; c.stats.shots++;
+    b.shot = { by: c, value: l.D > HOOP.three ? 3 : 2, D: l.D, grade: l.grade }; this.emit('shoot', { car: c, grade: l.grade, err: l.err });
   }
-  snap(c) { // empty spoon: swat a loose ball, or flick it off a rival
-    const b = this.ball, h = b.holder; c.snapT = 0; c.rest = SPOON.rest; this.emit('snap', { car: c });
-    const mx = c.p.x + cos(c.a) * 1.2, mz = c.p.z + sin(c.a) * 1.2, d = hypot(b.p.x - mx, b.p.z - mz, max(0, b.p.y - c.p.y - 4));
-    if (d > SPOON.reach || h === c || (h && (h.team === c.team || h.safe > 0))) return;
-    if (h) { this.knock(h, c); return; }
-    const l = hypot(b.p.x - c.p.x, b.p.z - c.p.z) || 1, block = b.shot && b.shot.by.team !== c.team;
-    b.v = { x: cos(c.a) * 14 + (b.p.x - c.p.x) / l * 6, y: SPOON.swatUp, z: sin(c.a) * 14 + (b.p.z - c.p.z) / l * 6 }; b.last = c; b.shot = null; c.noCatch = 0.35; this.pathT = 0;
-    this.emit('swat', { car: c, block });
+
+  // ── zipping ──
+  zipGo(c, aim) {
+    let a = aim ? atan2(aim.z, aim.x) : c.a; const h = this.ball.holder, t = h ? (h.team !== c.team ? h.p : null) : this.ball.p;
+    if (t && !(c.bot && h) && (h || t.y < ZIP.blockHigh) && !(this.ball.give === 1 - c.team && !h)) { // lean toward what you are obviously after
+      const d = flat(t, c.p), v = h ? h.v : this.ball.v, s = d / ZIP.speed * (h ? ZIP.lead : 1), to = atan2(t.z + v.z * s - c.p.z, t.x + v.x * s - c.p.x); if (d < ZIP.near && d > 1 && abs(wrap(to - a)) < (aim ? ZIP.cone : ZIP.cone * 2)) a = to;
+    }
+    Object.assign(c, { zip: ZIP.time, zipA: a, a, rest: ZIP.rest, buf: 0 }); this.emit('zip', { car: c });
   }
-  knock(victim, by) {
-    const b = this.ball; this.drop(0.8); const a = this.rand() * 6.28; b.v = { x: cos(a) * 9 + victim.v.x * 0.3, y: 21, z: sin(a) * 9 + victim.v.z * 0.3 }; b.last = by; by.stats.steals++; this.emit('steal', { car: by, victim });
+  take(victim, by) { // the zip knocks them over and you drive off with it
+    this.drop(0.9); Object.assign(victim, { flop: ZIP.spill, flopSide: this.rand() < 0.5 ? 1 : -1, zip: 0 }); victim.v.x = cos(by.zipA) * 26; victim.v.z = sin(by.zipA) * 26;
+    by.zip = 0; by.stats.steals++; this.emit('steal', { car: by, victim }); this.grab(by);
   }
-  grab(c) { const b = this.ball; b.holder = c; b.shot = null; b.last = c; b.holdT = 0; Object.assign(b.from, b.p); c.safe = CAR.protect; this.emit('grab', { car: c }); }
+  grab(c) { const b = this.ball, given = b.give === c.team; if (b.shot && this.phase === 'play') this.missed(); Object.assign(b, { holder: c, shot: null, last: c, holdT: 0, give: -1, giveT: 0 }); Object.assign(b.from, b.p); c.safe = given ? CAR.freeTime : CAR.protect; c.free = given; c.buf = 0; c.loading = false; this.emit('grab', { car: c }); } // clearing buf means a zip press can't turn into a shot
 
   stepCar(c, inp, dt) {
-    for (const k of ['noCatch', 'safe', 'rest', 'flop']) c[k] = max(0, c[k] - dt);
-    c.snapT += dt; c.launchT += dt; const held = this.ball.holder === c, ok = c.flop <= 0 && this.phase !== 'over';
-    // spoon
-    const press = ok && inp.shoot && !c.was; c.was = inp.shoot;
-    if (press && c.rest <= 0) { if (held) Object.assign(c, { loading: true, load: 0, loadT: 0 }); else this.snap(c); }
-    if (c.loading) {
-      if (!held) { c.loading = false; c.load = 0; }
-      else if (inp.shoot && ok) { c.loadT += dt; const t = c.loadT / SPOON.fill, span = 1 - SPOON.low, k = max(0, t - 1) / span % 2; c.load = t < 1 ? t : 1 - span * (k < 1 ? k : 2 - k); }
-      else if (this.phase === 'play') { c.loading = false; this.shoot(c); c.load = 0; } else { c.loading = false; c.load = 0; }
+    for (const k of ['noCatch', 'safe', 'rest', 'flop', 'buf', 'zip']) c[k] = max(0, c[k] - dt);
+    if (c.free && (this.ball.holder !== c || c.p.x * sign(HOOPS[c.team].x) > CAR.freeLine)) { c.free = false; c.safe = min(c.safe, 0.25); }
+    c.throwT += dt; const held = this.ball.holder === c, ok = c.flop <= 0, btn = !!inp.btn;
+    if (btn && !c.was) c.buf = BUFFER; c.was = btn;
+    if (c.slam) { this.flySlam(c, dt); return; }
+    if (c.loading) { if (!held) c.loading = false; else if (btn) c.loadT += dt; else if (this.phase === 'play' || this.phase === 'goal') this.shoot(c); }
+    else if (c.buf > 0 && ok) { if (held) { c.buf = 0; c.loading = true; c.loadT = 0; } else if (c.rest <= 0) this.zipGo(c, inp.aim); }
+
+    // point and it goes
+    const hot = this.hot === c.team ? HOT.speed : 1, sp = hypot(c.v.x, c.v.z), h0 = HOOPS[c.team], was = c.a; let aim = ok ? inp.aim : null;
+    const grip = c.grounded ? 1 : CAR.air;
+    if (c.zip > 0) {
+      if (aim) c.zipA = wrap(c.zipA + clamp(wrap(atan2(aim.z, aim.x) - c.zipA), -ZIP.steer * dt, ZIP.steer * dt)); c.a = c.zipA; c.v.x = cos(c.a) * ZIP.speed * hot; c.v.z = sin(c.a) * ZIP.speed * hot;
+    } else {
+      let wx = 0, wz = 0, face = null;
+      if (aim) {
+        const l = hypot(aim.x, aim.z) || 1, top = min(1, l) * hot * (c.loading ? CAR.aimSpeed : held ? CAR.carry : CAR.speed); wx = aim.x / l * top; wz = aim.z / l * top; face = atan2(aim.z, aim.x);
+        if (held && c.grounded) { const r = this.lane(c, wx, wz); if (r) { const { w } = onRamp(r, c.p.x, c.p.z), s = clamp(-w * 7, -16, 16); wx = r.dx * top - r.dz * s; wz = r.dz * top + r.dx * s; face = r.a; } } // a kicker funnels a carrier up the middle
+      }
+      if (c.loading) face = atan2(h0.z - c.p.z, h0.x - c.p.x);
+      if (face !== null) { const d = wrap(face - c.a), m = CAR.turn * (c.grounded ? 1 : 0.5) * dt; c.a = wrap(c.a + clamp(d * 26 * dt, -m, m)); }
+      const dx = wx - c.v.x, dz = wz - c.v.z, l = hypot(dx, dz), m = (ok ? (aim ? CAR.accel : CAR.stop) : 40) * grip * dt; if (l > 0) { const k = min(1, m / l); c.v.x += dx * k; c.v.z += dz * k; }
     }
-    // steer: turn the nose toward where you point
-    const sp = hypot(c.v.x, c.v.z);
-    if (inp.aim && ok) { const d = wrap(atan2(inp.aim.z, inp.aim.x) - c.a), k = clamp(sp / 34, 0, 1), rate = c.loading ? CAR.turnAim : (CAR.turnStill * (1 - k) + CAR.turnRoll * k) * (c.grounded ? 1 : 0.25), t = clamp(d * 14, -rate, rate) * dt; c.a = wrap(c.a + t); c.lean = t / dt; } else c.lean = 0;
-    const fx = cos(c.a), fz = sin(c.a); let v = c.v.x * fx + c.v.z * fz, side = -c.v.x * fz + c.v.z * fx;
-    if (c.grounded) {
-      const winding = ok && inp.wind > 0 && !c.loading;
-      if (winding) {
-        const was = c.wind; c.wind = min(inp.wind, c.wind + dt / CAR.windTime); if (inp.wind < was) c.wind = max(inp.wind, was - dt * 3);
-        if (Math.floor(c.wind * 14) > Math.floor(was * 14)) this.emit('click', { car: c, w: c.wind });
-        v = abs(v) > 2 ? v - sign(v) * min(abs(v), CAR.brake * dt) : c.wind > was ? -CAR.creep : v * exp(-12 * dt);
-      } else if (c.wind > 0.03 && ok) { v = speedOf(c.wind); this.emit('launch', { car: c, w: c.wind }); c.wind = 0; c.launchT = 0; side *= 0.3; }
-      else { c.wind = 0; const f = c.loading ? CAR.brake * 0.55 : CAR.roll + CAR.drag * abs(v); v -= sign(v) * min(abs(v), f * dt); }
-      side *= exp(-(c.flop > 0 ? 1 : CAR.grip) * dt);
-      c.v.x = fx * v - fz * side; c.v.z = fz * v + fx * side;
-    }
+    c.lean = wrap(c.a - was) / dt;
+
     // floor, kickers, walls
     const y0 = c.p.y; c.p.x += c.v.x * dt; c.p.z += c.v.z * dt; c.v.y -= G * dt; c.p.y += c.v.y * dt;
     let h = 0, gx = 0, gz = 0;
     for (const r of RAMPS) {
       const { u, w } = onRamp(r, c.p.x, c.p.z), R = 1.2; if (u < 0 || u > RAMP.len + R || abs(w) > HW + R) continue;
-      const hh = min(u, RAMP.len) * SLOPE;
-      if (hh > y0 + 0.7) { const o = [HW + R - abs(w), RAMP.len + R - u], s = o[0] < o[1], k = s ? sign(w) || 1 : 1, nx = s ? -r.dz * k : r.dx, nz = s ? r.dx * k : r.dz, d = s ? o[0] : o[1]; c.p.x += nx * d; c.p.z += nz * d; const vn = c.v.x * nx + c.v.z * nz; if (vn < 0) { c.v.x -= nx * vn * 1.4; c.v.z -= nz * vn * 1.4; if (vn < -8) this.emit('bounce', { hit: 'card', power: -vn }); } }
+      const hh = min(u, RAMP.len) * SLOPE, run = c.v.x * r.dx + c.v.z * r.dz;
+      if (held && u > RAMP.len - 1 && hh < y0 + 0.7 && run > SLAM.min && r.s === sign(h0.x) && this.phase === 'play') { this.leap(c); return; }
+      if (hh > y0 + 0.7) { const o = [HW + R - abs(w), RAMP.len + R - u], s = o[0] < o[1], k = s ? sign(w) || 1 : 1, nx = s ? -r.dz * k : r.dx, nz = s ? r.dx * k : r.dz, d = s ? o[0] : o[1]; c.p.x += nx * d; c.p.z += nz * d; const vn = c.v.x * nx + c.v.z * nz; if (vn < 0) { c.v.x -= nx * vn; c.v.z -= nz * vn; if (vn < -20) this.emit('bounce', { hit: 'card', power: -vn * 0.6 }); } }
       else if (u <= RAMP.len && abs(w) <= HW + 0.6) { h = hh; gx = r.dx * SLOPE; gz = r.dz * SLOPE; }
     }
-    if (c.p.y <= h + 1e-4) { if (!c.grounded && c.v.y < -14) this.emit('land', { car: c }); c.p.y = h; c.v.y = max(0, h > 0 ? c.v.x * gx + c.v.z * gz : 0); if (h > 0) { c.v.x -= gx * 9 * dt; c.v.z -= gz * 9 * dt; } c.grounded = true; }
+    if (c.p.y <= h + 1e-4) { if (!c.grounded && c.v.y < -14) this.emit('land', { car: c }); c.p.y = h; c.v.y = max(0, h > 0 ? min(17, c.v.x * gx + c.v.z * gz) : 0); c.grounded = true; }
     else if (c.p.y - h > 0.12) { if (c.grounded && c.v.y > 9) this.emit('jump', { car: c }); c.grounded = false; }
-    const want = h > 0 && c.grounded ? Math.atan((gx * fx + gz * fz)) : c.grounded ? 0 : clamp(atan2(c.v.y, sp + 8), -0.5, 0.7); c.pitch += (want - c.pitch) * (1 - exp(-10 * dt));
-    for (const [k, H] of [['x', BOX.halfL], ['z', BOX.halfW]]) if (abs(c.p[k]) > H - CAR.radius) { const s = sign(c.p[k]); c.p[k] = s * (H - CAR.radius); if (c.v[k] * s > 0) { if (abs(c.v[k]) > 9) this.emit('bounce', { hit: 'wall', power: abs(c.v[k]), car: c }); c.v[k] *= -0.35; } }
+    const want = h > 0 && c.grounded ? Math.atan(gx * cos(c.a) + gz * sin(c.a)) : c.grounded ? 0 : clamp(atan2(c.v.y, sp + 8), -0.5, 0.7); c.pitch += (want - c.pitch) * (1 - exp(-12 * dt));
+    for (const [k, H] of [['x', BOX.halfL], ['z', BOX.halfW]]) if (abs(c.p[k]) > H - CAR.radius) { const s = sign(c.p[k]); c.p[k] = s * (H - CAR.radius); if (c.v[k] * s > 0) { if (abs(c.v[k]) > 38) this.emit('bounce', { hit: 'wall', power: abs(c.v[k]) * 0.5, car: c }); c.v[k] *= -0.15; } }
   }
+
+  // ── slams ──
+  lane(c, vx, vz) { const s = hypot(vx, vz) || 1; return RAMPS.find(r => { if (r.s !== sign(HOOPS[c.team].x) || (vx * r.dx + vz * r.dz) / s < 0.6) return false; const { u, w } = onRamp(r, c.p.x, c.p.z); return u > -9 && u < RAMP.len && abs(w) < HW + SLAM.lane * (u < 0 ? 1 : 0); }); }
+  leap(c) { const h = HOOPS[c.team]; c.a = atan2(h.z - c.p.z, h.x - c.p.x); Object.assign(c, { loading: false, zip: 0, grounded: false, slam: { t: 0, x: c.p.x, y: c.p.y, z: c.p.z, tx: h.x - cos(c.a) * SLAM.short, tz: h.z - sin(c.a) * SLAM.short } }); this.emit('leap', { car: c }); }
+  flySlam(c, dt) {
+    const s = c.slam; if (this.ball.holder !== c || this.phase !== 'play') { c.slam = null; return; }
+    s.t = min(1, s.t + dt / SLAM.time); const t = s.t, y = c.p.y; c.p.x = lerp(s.x, s.tx, t); c.p.z = lerp(s.z, s.tz, t); c.p.y = lerp(s.y, SLAM.y, t) + SLAM.arc * 4 * t * (1 - t); c.pitch = clamp((c.p.y - y) / dt * 0.028, -0.6, 0.6);
+    if (t < 1) return;
+    const h = HOOPS[c.team], b = this.ball; c.slam = null; Object.assign(c.v, { x: cos(c.a) * -7, y: 0, z: sin(c.a) * -7 }); this.drop(0.5); Object.assign(b.p, { x: h.x, y: HOOP.y - 0.2, z: h.z }); Object.assign(b.v, { x: 0, y: -26, z: 0 }); b.last = c; this.basket(c.team, c);
+  }
+
   bump() {
-    const C = this.cars, R = CAR.radius * 2;
+    const C = this.cars, R = CAR.radius * 2, H = this.ball.holder;
     for (let i = 0; i < C.length; i++) for (let j = i + 1; j < C.length; j++) {
-      const a = C[i], b = C[j]; let nx = b.p.x - a.p.x, nz = b.p.z - a.p.z; const d = hypot(nx, nz); if (d >= R || abs(a.p.y - b.p.y) > 2.4) continue;
+      const a = C[i], b = C[j]; if (a.slam || b.slam) continue; let nx = b.p.x - a.p.x, nz = b.p.z - a.p.z; const d = hypot(nx, nz), high = abs(a.p.y - b.p.y);
+      if (a.team !== b.team && this.phase === 'play' && high < 4) for (const [z, o] of [[a, b], [b, a]]) if (z.zip > 0 && o === H && this.ball.holder === o && o.safe <= 0 && d < (z.bot ? ZIP.reachBot : ZIP.reach)) this.take(o, z); // only a zip takes the ball
+      if (d >= R || high > 2.4) continue;
       nx = d ? nx / d : 1; nz = d ? nz / d : 0; const o = (R - d) / 2; a.p.x -= nx * o; a.p.z -= nz * o; b.p.x += nx * o; b.p.z += nz * o;
-      const av = a.v.x * nx + a.v.z * nz, bv = b.v.x * nx + b.v.z * nz, hard = av - bv; if (hard <= 0) continue;
-      const J = hard * 0.72; a.v.x -= nx * J; a.v.z -= nz * J; b.v.x += nx * J; b.v.z += nz * J;
-      if (hard > 5) this.emit('bump', { p: { x: (a.p.x + b.p.x) / 2, y: 1.5, z: (a.p.z + b.p.z) / 2 }, power: hard });
-      if (a.team === b.team) continue; const by = av > -bv ? a : b, vic = by === a ? b : a;
-      if (hard > CAR.topple && vic.flop <= 0) { vic.flop = 1; vic.flopSide = this.rand() < 0.5 ? 1 : -1; vic.wind = 0; this.emit('topple', { car: vic, by }); }
-      if (hard > CAR.ram && this.ball.holder === vic && vic.safe <= 0) this.knock(vic, by);
+      const hard = (a.v.x - b.v.x) * nx + (a.v.z - b.v.z) * nz; if (hard <= 0) continue;
+      const J = hard * 0.62; a.v.x -= nx * J; a.v.z -= nz * J; b.v.x += nx * J; b.v.z += nz * J; if (a.zip > 0) a.zip = 0; if (b.zip > 0) b.zip = 0;
+      if (hard > 14) this.emit('bump', { p: { x: (a.p.x + b.p.x) / 2, y: 1.5, z: (a.p.z + b.p.z) / 2 }, power: hard });
     }
+  }
+
+  // ── the ball ──
+  toss(team) { // the net hands it straight back to whoever was scored on
+    const b = this.ball, c = this.cars.filter(o => o.team === team).sort((p, q) => flat(p.p, b.p) - flat(q.p, b.p))[0] || this.cars[0], T = PACE.toss, X = clamp(c.p.x + c.v.x * T * 0.6, -38, 38), Z = clamp(c.p.z + c.v.z * T * 0.6, -22, 22);
+    b.v = { x: (X - b.p.x) / T, y: G * T / 2 - (b.p.y - 3) / T, z: (Z - b.p.z) / T }; Object.assign(b, { give: c.team, giveT: PACE.keep, to: c, shot: null, last: null }); this.pathT = 0; this.emit('toss', { car: c });
+  }
+  swat(c) {
+    const b = this.ball, block = b.shot && b.shot.by.team !== c.team; b.v = { x: cos(c.zipA) * 24, y: 15, z: sin(c.zipA) * 24 }; b.last = c; b.shot = null; c.noCatch = 0.2; c.zip = 0; this.pathT = 0; if (block) c.stats.blocks = (c.stats.blocks || 0) + 1; this.emit('swat', { car: c, block });
   }
   stepBall(dt) {
     const b = this.ball, c = b.holder;
     if (c) {
-      b.holdT += dt; const k = min(1, b.holdT / 0.16), back = -0.2 - c.load * 1.1, at = { x: c.p.x + cos(c.a) * back, y: c.p.y + 3.7 - c.load * 0.7 + c.pitch * -0.3, z: c.p.z + sin(c.a) * back };
-      for (const q of ['x', 'y', 'z']) b.p[q] = b.from[q] + (at[q] - b.from[q]) * k; Object.assign(b.v, c.v);
-      if (!c.grounded && this.phase === 'play') for (const t of [0, 1]) if (b.p.y > HOOP.y - 0.6 && flat(b.p, HOOPS[t]) < HOOP.R + 0.7) { // slam it
-        this.drop(0.8); Object.assign(b.p, { x: HOOPS[t].x, y: HOOP.y - 0.2, z: 0 }); Object.assign(b.v, { x: 0, y: -20, z: 0 }); b.last = c; c.v.x *= 0.35; c.v.z *= 0.35; this.basket(t, c); return;
-      }
-      return;
+      b.holdT += dt; const k = min(1, b.holdT / 0.12), pull = c.loading ? min(1, c.loadT / SHOT.beat) : 0, back = -0.2 - pull * 1.1, at = { x: c.p.x + cos(c.a) * back, y: c.p.y + 3.7 - pull * 0.7 + c.pitch * -0.3, z: c.p.z + sin(c.a) * back };
+      if (c.slam && c.slam.t > 0.72) { const q = (c.slam.t - 0.72) / 0.28, h = HOOPS[c.team]; at.x = lerp(at.x, h.x, q); at.z = lerp(at.z, h.z, q); at.y = lerp(at.y, HOOP.y + 0.6, q * q); }
+      for (const q of ['x', 'y', 'z']) b.p[q] = b.from[q] + (at[q] - b.from[q]) * k; Object.assign(b.v, c.v); return;
     }
-    const y = b.p.y, h = moveBall(b.p, b.v, dt); if (h) { if (h.power > 3) this.emit('bounce', h); if (h.hit === 'floor' && b.shot) { if (this.phase === 'play') this.emit('miss'); b.shot = null; } else if (b.shot) b.shot.touched = true; }
-    b.stuck = hypot(b.v.x, b.v.y, b.v.z) < 0.7 && b.p.y > 4 ? b.stuck + dt : 0; if (b.stuck > 0.5) { b.v.x = -sign(b.p.x) * 7; b.v.y = 8; b.stuck = 0; }
-    if (this.phase !== 'play') return;
+    if ((b.giveT -= dt) <= 0) b.give = -1;
+    const live = this.phase === 'play', low = b.p.y < 6 && !b.shot;
+    if (live && low) for (const c of this.cars) { // low loose balls drift toward a nearby car
+      if (c.noCatch > 0 || c.flop > 0 || (b.give >= 0 && b.give !== c.team)) continue; const dx = c.p.x - b.p.x, dz = c.p.z - b.p.z, d = hypot(dx, dz), reach = CAR.pull * (b.give === c.team ? 1.6 : 1); if (d > reach || d < 0.5) continue;
+      const f = CAR.pullForce * (1 - d / reach * 0.6) * dt; b.v.x += dx / d * f; b.v.z += dz / d * f; const over = exp(-3 * dt); b.v.x = c.v.x + (b.v.x - c.v.x) * over; b.v.z = c.v.z + (b.v.z - c.v.z) * over;
+    }
+    const y = b.p.y, shot = b.shot, sure = !!shot && shot.grade > 0 && b.p.y > 4, h = moveBall(b.p, b.v, dt, sure);
+    if (sure && shot.grade === 1 && !shot.touched && b.v.y < 0 && b.p.y < HOOP.y + 1.5) { shot.touched = true; this.emit('bounce', { hit: 'rim', power: 14 }); } // it rattles on the way in
+    if (h && h.hit === 'board' && shot && !sure) { b.v.x = -sign(b.p.x) * 15; b.v.y = max(b.v.y, 4); } // a late one clanks long off the board
+    if (h) { if (h.power > 3) this.emit('bounce', h); if (h.hit === 'floor' && b.shot) { if (live) this.missed(); b.shot = null; } else if (b.shot) b.shot.touched = true; }
+    b.stuck = hypot(b.v.x, b.v.y, b.v.z) < 0.7 && b.p.y > 4 ? b.stuck + dt : 0; if (b.stuck > 0.4) { b.v.x = -sign(b.p.x) * 7; b.v.y = 8; b.stuck = 0; }
+    if (!live) return;
     if (y >= HOOP.y && b.p.y < HOOP.y && b.v.y < 0) for (const t of [0, 1]) if (flat(b.p, HOOPS[t]) < HOOP.R) { this.basket(t); return; }
     for (const c of this.cars) {
-      if (c.noCatch > 0 || c.flop > 0 || (b.shot && b.v.y > 0)) continue; const dy = b.p.y - c.p.y;
-      if (dy < 4.6 && hypot(b.p.x - c.p.x, b.p.z - c.p.z) < 3.5 && dy > -1) { this.grab(c); return; }
+      const d = flat(b.p, c.p), dy = b.p.y - c.p.y; if (c.flop > 0 || c.slam) continue;
+      if (c.zip > 0 && b.shot && b.shot.by.team !== c.team && d < ZIP.reach && b.p.y < ZIP.blockHigh) { this.swat(c); return; }
+      if (c.noCatch > 0 || (b.shot && (b.v.y > 0 || b.p.y > 6)) || (b.give >= 0 && b.give !== c.team)) continue;
+      if (dy < 5.2 && d < CAR.scoop && dy > -1) { this.grab(c); return; }
     }
   }
+  missed() { this.emit('miss', { car: this.ball.shot.by }); if (this.practice) this.cool(); }
+  cool() { if (this.hot >= 0) this.emit('cool', { team: this.hot }); this.hot = -1; this.streak = 0; }
   basket(team, dunker = null) {
-    const b = this.ball, s = b.shot && b.shot.by.team === team ? b.shot : null, pts = s ? s.value : 2, by = s ? s.by : b.last && b.last.team === team ? b.last : null;
-    this.score[team] += pts; if (by) { by.stats.pts += pts; by.stats.makes++; if (!s) by.stats.shots++; if (dunker === by) by.stats.dunks++; }
-    b.v.x *= 0.15; b.v.z *= 0.15; b.v.y = max(b.v.y, -14); this.conceded = 1 - team; this.phase = 'goal'; this.phaseT = this.practice ? 1.2 : 2.3;
-    this.emit('basket', { team, pts, by, dunk: !!dunker, swish: !!s && !s.touched, hoop: HOOPS[team] }); b.shot = null;
+    const b = this.ball, s = b.shot && b.shot.by.team === team ? b.shot : null, two = this.double && !this.overtime, pts = (s ? s.value : 2) * (two ? 2 : 1), by = s ? s.by : b.last && b.last.team === team ? b.last : null;
+    this.score[team] += pts; if (by) { by.stats.pts += pts; by.stats.makes++; if (!s) by.stats.shots++; if (dunker) by.stats.dunks++; }
+    if (this.lastTeam !== team) { this.streak = 0; if (this.hot >= 0 && this.hot !== team) this.cool(); } this.lastTeam = team; this.streak++; const lit = this.streak >= HOT.need && this.hot !== team; if (lit) this.hot = team;
+    b.v.x *= 0.15; b.v.z *= 0.15; b.v.y = min(-10, max(b.v.y, -20)); this.conceded = this.practice ? team : 1 - team; this.phase = 'goal'; this.phaseT = PACE.cheer; b.give = this.conceded; b.giveT = 9;
+    this.emit('basket', { team, pts, by, dunk: !!dunker, swish: !!s && s.grade === 2 && !s.touched, three: !!s && s.value === 3, double: two, lit, hot: this.hot === team, hoop: HOOPS[team] }); b.shot = null;
   }
 }

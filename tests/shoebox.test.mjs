@@ -1,29 +1,65 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Match, STEP, HOOPS, RAMPS } from '../shoebox/js/sim.js';
-import { BOX, HOOP, RAMP, SPOON } from '../shoebox/js/config.js';
-const idle = { aim: null, wind: 0, shoot: false };
-const run = (m, s, inp, each) => { for (let i = 0; i < s / STEP; i++) { m.step(typeof inp === 'function' ? inp(m) : inp); each && each(m); } };
-const place = (m, x, z, a, hold) => { const c = m.cars[0]; Object.assign(c.p, { x, y: 0, z }); c.a = a; m.phase = 'play'; if (hold) m.grab(c); return c; };
-const H = HOOPS[0];
-function lob(d, q, turn = 0) { const m = new Match({ practice: true, seed: 3 }), c = place(m, H.x - d, 0, turn, true); let done = false, ok = false, top = 0; run(m, 4, () => { if (c.load >= q) done = true; return { ...idle, shoot: !done }; }, () => { top = Math.max(top, m.ball.p.y); for (const e of m.events.splice(0)) if (e.type === 'basket') ok = e; }); return { ok, top }; }
+import { BOX, CAR, SHOT, ZIP, HOT, PACE } from '../shoebox/js/config.js';
+const idle = { aim: null, btn: false }, right = { aim: { x: 1, z: 0 }, btn: false }, left = { aim: { x: -1, z: 0 }, btn: false };
+const run = (m, s, inp = idle, each) => { for (let i = 0; i < s / STEP; i++) { m.step(typeof inp === 'function' ? inp(m) : inp); each && each(m); } };
+const seen = (m, type) => m.events.some(e => e.type === type), H = HOOPS[0];
+const solo = (x, z, a = 0, hold = false) => { const m = new Match({ practice: true, seed: 3 }), c = m.cars[0]; Object.assign(c.p, { x, y: 0, z }); c.a = a; m.phase = 'play'; Object.assign(m.ball.p, { x: 36, y: 1.65, z: 22 }); if (hold) m.grab(c); m.events.length = 0; return [m, c]; };
+const duel = () => { const m = new Match({ size: 1, seed: 4 }), [c, r] = m.cars; m.phase = 'play'; r.bot = null; Object.assign(c.p, { x: -12, z: 0 }); Object.assign(r.p, { x: 0, z: 0 }); m.grab(r); r.safe = 0; r.free = false; m.events.length = 0; return [m, c, r]; }; // both cars follow the same input here
 
-test('shoebox: every distance can score, no aim assist, always a tall arc', () => {
-  for (const d of [12, 20, 30, 40]) { let n = 0; for (let q = 0.03; q < 0.99; q += 0.02) { const r = lob(d, q); if (r.ok) n++; assert.ok(r.top > HOOP.y + 6, `apex ${r.top}`); } console.log(`shoebox from ${d}: ${n}/48 powers score`); assert.ok(n >= 2 && n <= 19); }
-  for (let q = 0.3; q < 0.7; q += 0.02) assert.ok(!lob(26, q, 0.3).ok);
+test('shoebox: drives at once, turns back at once, stops at once', () => {
+  const [m, c] = solo(-20, 0); run(m, 0.3, right); assert.ok(c.v.x > 30, `after 0.3s: ${c.v.x}`);
+  run(m, 0.5, left); assert.ok(c.v.x < -30 && Math.abs(c.p.z) < 1, `turned back: ${c.v.x}`); run(m, 0.5); assert.ok(Math.hypot(c.v.x, c.v.z) < 0.5);
 });
-test('shoebox: a longer wind goes further, and it rolls to a stop', () => {
-  const far = (w) => { const m = new Match({ practice: true }), c = place(m, -36, 20, 0, false); m.ball.p.z = -20; run(m, 0.9, { ...idle, wind: w }); run(m, 6, idle); assert.ok(Math.hypot(c.v.x, c.v.z) < 0.1); return c.p.x + 36; };
-  const [a, b] = [far(0.2), far(0.8)]; console.log('shoebox roll', a.toFixed(1), b.toFixed(1)); assert.ok(a > 5 && b > a * 1.8);
+test('shoebox: a zip is a burst of speed with a short rest, and an early press still counts', () => {
+  const [m, c] = solo(-34, 0); run(m, 0.4, right); let top = 0; m.step({ ...right, btn: true }); run(m, 0.2, right, () => { top = Math.max(top, c.v.x); }); assert.ok(top > CAR.speed * 1.6);
+  run(m, ZIP.rest - 0.35, right); assert.ok(c.zip === 0 && c.rest > 0.05 && c.rest < 0.18); m.step({ ...right, btn: true }); assert.equal(c.zip, 0); run(m, 0.18, right); assert.equal(m.events.filter(e => e.type === 'zip').length, 2);
 });
-test('shoebox: a fast run off a kicker slams it', () => {
-  const r = RAMPS[0], m = new Match({ practice: true }), c = place(m, r.x - r.dx * 9, r.z - r.dz * 9, r.a, true); let dunk = false;
-  run(m, 0.85, { ...idle, wind: 1 }); run(m, 2, idle, () => { for (const e of m.events.splice(0)) if (e.type === 'basket') dunk = e.dunk; }); assert.ok(dunk);
+test('shoebox: only a zip takes the ball, and never from a protected car', () => {
+  { const [m, c, r] = duel(); c.bot = null; const s = m.stepCar.bind(m); m.stepCar = (k, i, dt) => s(k, k === r ? idle : i, dt); run(m, 1, right); assert.equal(m.ball.holder, r); assert.ok(!seen(m, 'steal')); }
+  for (const safe of [0, 5]) { const [m, c, r] = duel(); r.safe = safe; const s = m.stepCar.bind(m); m.stepCar = (k, i, dt) => s(k, k === r ? idle : i, dt); run(m, 0.4, { ...right, btn: true }); assert.equal(m.ball.holder, safe ? r : c); assert.equal(seen(m, 'steal'), !safe); assert.ok(!c.loading, 'the zip press must not become a shot'); }
 });
-test('shoebox: bot matches finish, stay in the box and score sensibly', () => {
-  for (const size of [1, 2]) for (const skill of [0, 1, 2]) { let pts = 0, line = ''; for (const seed of [1, 2, 3]) {
-    const m = new Match({ size, skill, minutes: 2, allBots: true, seed: seed * 7 + skill }), n = {}; let t = 0;
-    while (m.phase !== 'over' && t < 700) { m.step(idle); t += STEP; for (const e of m.events.splice(0)) n[e.type + (e.dunk ? '-dunk' : '')] = (n[e.type + (e.dunk ? '-dunk' : '')] || 0) + 1; const b = m.ball.p; for (const p of [b, ...m.cars.map(c => c.p)]) assert.ok(Number.isFinite(p.x + p.y + p.z) && Math.abs(p.x) <= BOX.halfL && Math.abs(p.z) <= BOX.halfW && p.y > -0.01 && p.y < 60); }
-    assert.equal(m.phase, 'over'); pts += m.score[0] + m.score[1]; line += ` ${m.score.join('-')} (${n.shoot || 0}sh ${n['basket-dunk'] || 0}dk ${n.steal || 0}st ${n.topple || 0}tp)`; }
-    console.log(`shoebox ${size}v${size} skill ${skill}:${line}`); assert.ok(pts > 12 && pts < 260, `${pts}`); }
+test('shoebox: a zip knocks a rival shot out of the air', () => {
+  const [m, c, r] = duel(); r.loadT = SHOT.beat; r.a = Math.PI; m.shoot(r); c.zip = 0.2; Object.assign(c.p, { x: -4, z: 0 }); m.stepBall(STEP); assert.ok(m.events.some(e => e.type === 'swat' && e.block)); assert.equal(m.ball.shot, null);
+});
+test('shoebox: loose balls hop aboard from a car length away', () => {
+  for (const [d, want] of [[4, true], [8, true], [16, false]]) { const [m, c] = solo(0, 0); Object.assign(m.ball.p, { x: 0, y: 1.65, z: d }); Object.assign(m.ball.v, { x: 0, y: 0, z: 0 }); run(m, 0.7); assert.equal(m.ball.holder === c, want, `from ${d}`); }
+});
+test('shoebox: holding the button through a pickup never shoots by accident', () => {
+  const [m, c] = solo(0, 0); Object.assign(m.ball.p, { x: 14, y: 1.65, z: 0 }); m.ball.v = { x: 0, y: 0, z: 0 }; run(m, 1.2, { ...right, btn: true }); assert.equal(m.ball.holder, c); assert.ok(!c.loading); run(m, 0.3); assert.equal(m.ball.holder, c); assert.equal(c.stats.shots, 0);
+  run(m, 0.08, { ...idle, btn: true }); run(m, 0.2); assert.equal(m.ball.holder, c, 'alone, a tap keeps the ball');
+});
+// let go t seconds after pressing, while still driving, starting with the nose pointing away
+const shot = (d, z, t, aim = null) => { const [m, c] = solo(H.x - Math.sqrt(d * d - z * z), z, Math.PI, true); run(m, t, { aim, btn: true }); let hit = null; run(m, 3, { aim, btn: false }, () => { for (const e of m.events.splice(0)) if (e.type === 'basket') hit = e; if (hit || m.ball.holder) m.phase = 'over'; }); return hit; };
+test('shoebox: timing is the shot: a fair window, a clean middle, and clear misses either side', () => {
+  for (const d of [10, 18, 27, 38]) for (const z of [0, d * 0.7]) if (Math.abs(z) < 23) {
+    let n = 0, clean = 0; const N = 50; for (let i = 0; i < N; i++) { const h = shot(d, z, 0.18 + i / N * 0.9); if (h) { n++; clean += h.swish; } } console.log(`shoebox from ${d}, ${z.toFixed(0)} wide: ${(n / N * 0.9).toFixed(2)}s window, ${(clean / N * 0.9).toFixed(2)}s clean`);
+    assert.ok(n / N > 0.18 && n / N < 0.6, `${d}: ${n}`); assert.ok(clean >= 3 && clean < n * 0.6, `clean ${clean}`); assert.ok(shot(d, z, SHOT.beat)?.swish); assert.ok(!shot(d, z, SHOT.beat * 0.45) && !shot(d, z, SHOT.beat * 1.5), `mistimed from ${d}`);
+  }
+  assert.ok(shot(20, 4, SHOT.beat, { x: 0.5, z: 0.5 })); // on the move
+  assert.equal(shot(20, 0, SHOT.beat).pts, 2); assert.equal(shot(30, 0, SHOT.beat).pts, 3);
+});
+test('shoebox: driving roughly up a kicker with the ball always slams, at your own hoop only', () => {
+  for (const r of RAMPS) for (const off of [-3, 0, 3]) { const [m, c] = solo(r.x - r.dx * 8 - r.dz * off, r.z - r.dz * 8 + r.dx * off, 0, true); let dunk = false; run(m, 2.2, { aim: { x: r.dx, z: r.dz }, btn: false }, () => { for (const e of m.events.splice(0)) if (e.type === 'basket') { dunk = e.dunk; assert.equal(e.team, 0); } }); assert.equal(dunk, r.s > 0, `kicker ${r.x | 0},${r.z | 0} offset ${off}`); }
+});
+test('shoebox: play rolls on after a basket and the ball goes to the side that was scored on', () => {
+  const m = new Match({ size: 1, seed: 6 }), [c, r] = m.cars; m.phase = 'play'; r.bot = null; Object.assign(c.p, { x: 25, z: 0 }); Object.assign(r.p, { x: 10, z: 12 }); Object.assign(m.ball.p, { x: H.x, y: 8, z: 0 }); m.ball.last = c; m.basket(0); const t0 = m.time, was = m.clock; run(m, 0.1, right); assert.ok(c.v.x !== 0, 'cars keep moving'); while (!m.ball.holder && m.time - t0 < 4) m.step(idle);
+  assert.equal(m.ball.holder, r); assert.ok(m.time - t0 < 2, `${m.time - t0}`); assert.ok(m.clock < was); assert.ok(r.free && r.safe > 1);
+});
+test('shoebox: three in a row catches fire, a rival basket puts it out', () => {
+  const m = new Match({ size: 1, seed: 6 }), score = (t) => { m.phase = 'play'; m.basket(t); }; for (let i = 1; i <= HOT.need; i++) { score(0); assert.equal(m.hot, i >= HOT.need ? 0 : -1); } assert.equal(m.events.filter(e => e.lit).length, 1);
+  const c = m.cars[0]; Object.assign(c.p, { x: 10, z: 0 }); const g = m.lob(c, 0.5).good; score(1); assert.equal(m.hot, -1); assert.ok(seen(m, 'cool') && m.lob(c, 0.5).good < g);
+});
+test('shoebox: the last 20 seconds count double, once announced', () => {
+  const m = new Match({ size: 1, seed: 6 }); m.phase = 'play'; m.basket(0); assert.equal(m.score[0], 2); m.phase = 'play'; m.clock = PACE.double + 0.05; run(m, 0.2); assert.equal(m.events.filter(e => e.type === 'double').length, 1); m.phase = 'play'; m.basket(0); assert.equal(m.score[0], 6);
+});
+// The same bots in the old wind-up build averaged 5.1 points and 7.2 shots a minute, with cars moving at 9.
+test('shoebox: bot matches finish, stay in the box, and run far quicker than the wind-up build', () => {
+  for (const size of [1, 2]) for (const skill of [0, 1, 2]) { let T = 0, pts = 0, shots = 0, slams = 0, steals = 0, v = 0, n = 0; const line = []; for (const seed of [1, 2, 3, 4, 5, 6]) {
+    const m = new Match({ size, skill, minutes: 2, allBots: true, seed: seed * 7 + skill }); let t = 0;
+    while (m.phase !== 'over' && t < 700) { m.step(idle); t += STEP; for (const e of m.events.splice(0)) { shots += e.type === 'shoot'; slams += !!e.dunk; steals += e.type === 'steal'; } for (const p of [m.ball.p, ...m.cars.map(c => c.p)]) assert.ok(Number.isFinite(p.x + p.y + p.z) && Math.abs(p.x) <= BOX.halfL && Math.abs(p.z) <= BOX.halfW && p.y > -0.01 && p.y < 60); for (const c of m.cars) { v += Math.hypot(c.v.x, c.v.z); n++; } }
+    assert.equal(m.phase, 'over'); assert.ok(t < 200); T += t / 60; pts += m.score[0] + m.score[1]; line.push(m.score.join('-')); }
+    console.log(`shoebox ${size}v${size} skill ${skill}: ${(pts / T).toFixed(1)} pts/min, ${((shots + slams) / T).toFixed(1)} shots/min, ${(slams / T).toFixed(1)} slams, ${(steals / T).toFixed(1)} steals, speed ${(v / n).toFixed(0)}  ${line.join(' ')}`);
+    assert.ok(pts / T > 8 && pts / T < 40, `${pts / T}`); assert.ok((shots + slams) / T > 6.5); assert.ok(v / n > 14); }
 });

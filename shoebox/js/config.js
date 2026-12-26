@@ -1,30 +1,46 @@
 // Shoebox tuning sheet. Change a number, refresh, play. Units: a car is about 4 long.
 export const CAR = {
-  windTime: 0.75,       // seconds of pulling back to a full spring
-  minLaunch: 13, maxLaunch: 49, // speed off the line: from a nudge to a full wind
-  creep: 3.2,           // how fast the car backs up while you wind it
-  brake: 60,            // winding (or loading the spoon) stops the car this hard
-  roll: 8, drag: 0.34,  // friction as it rolls out
-  turnStill: 6, turnRoll: 1.7, turnAim: 1.5, // turning (radians/s): parked, rolling, lining up a shot
-  grip: 5.5,
+  speed: 34, carry: 31,   // top speed without and with the ball
+  aimSpeed: 15,           // top speed while you hold a shot
+  accel: 150,             // how hard it leaves (0 to top in about a quarter of a second)
+  stop: 95,               // how hard it pulls up when you let go
+  turn: 15,               // how fast the nose whips round (radians/s)
+  air: 0.3,               // share of that control while off the ground
   radius: 2,
-  ram: 27,              // closing speed that knocks the ball loose
-  topple: 36,           // closing speed that tips a car over
-  protect: 2.6,         // seconds a fresh carrier can't be robbed
+  scoop: 4.3,             // how close a loose ball has to be to hop aboard
+  pull: 9, pullForce: 95, // low loose balls inside this distance drift toward you
+  protect: 1,             // seconds a fresh carrier can't be robbed
+  freeTime: 3.6, freeLine: 6, // after a basket the other side can't be robbed until they are this far past the middle, or for this long
 };
-export const SPOON = {
-  fill: 1.45,           // seconds from slack to full bend
-  low: 0.35,            // held past full, power sags to this and climbs again
-  near: 5, far: 60,     // shortest and longest lob
-  up: 30, upPower: 7,   // always a tall rainbow
-  reach: 5.4, rest: 0.55, swatUp: 27,
-  tap: 0.14,            // quicker than this with a team-mate = pass
+export const ZIP = {
+  speed: 60,              // the spring lets go
+  time: 0.27,             // seconds it stays at that speed; this is when it steals and blocks
+  rest: 0.7,              // seconds from one zip to the next
+  steer: 5,               // how much you can bend it (radians/s)
+  cone: 0.65, near: 21,   // yours leans toward the ball or the carrier inside this angle and distance
+  lead: 0.6,              // how well that lean guesses where they'll be. 1 = can't be dodged
+  tell: 0.22,             // computer drivers crouch this long before they zip at you, so you can turn away (their zips don't lean)
+  reach: 5, reachBot: 4.3, // how close a zip has to pass to take the ball
+  blockHigh: 9.5,         // highest ball a zip can knock down
+  spill: 0.55,            // seconds the robbed car spends on its side
 };
+export const SHOT = {
+  beat: 0.6,              // seconds from pressing to the cross reaching the hoop, from anywhere
+  from: 0.25, to: 1.55,   // where the cross starts and turns back, as a share of the way to the hoop
+  good: [0.15, 0.09],     // you can be this many seconds out and still score: close in, far out
+  perfect: 0.42,          // the inner share of that window that drops clean
+  tap: 0.16,              // quicker than this = pass in 2v2, or no shot at all
+  time: 1.08, timeFar: 0.011, // flight time, plus this much per unit of distance
+};
+export const HOT = { need: 3, speed: 1.08, window: 1.3 }; // baskets in a row to catch fire, and what it gives
+export const PACE = { ready: 1.1, cheer: 0.75, toss: 0.7, keep: 2.2, double: 20 }; // seconds. keep = how long only the team that was scored on may take the ball
+export const SLAM = { time: 0.75, min: 9, lane: 3, short: 5, y: 6.6, arc: 5 }; // off a kicker with the ball: flight time, slowest run-up, lane width
+export const BUFFER = 0.18; // a press this early still counts
 export const BALL = { radius: 1.65, bounce: 0.62, wall: 0.6, rim: 0.42, board: 0.78 };
 export const GRAVITY = 34;
 export const BOX = { halfL: 41, halfW: 25 };
 export const HOOP = { y: 9.2, R: 3.1, tube: 0.18, x: 35.6, board: 39.4, boardW: 5.6, boardLo: 8, boardHi: 15, three: 25 };
-export const RAMP = { len: 7.5, wid: 6.4, h: 3.7, gap: 12.5, angle: 0.72 }; // folded card kickers pointing at each rim
+export const RAMP = { len: 7.5, wid: 7, h: 3.7, gap: 12.5, angle: 0.72 }; // folded card kickers pointing at each rim
 export const TEAMS = [
   { name: 'Leaf', color: 0x4f9a3a, css: '#4f9a3a', dark: '#2f6b22' },
   { name: 'Tomato', color: 0xd9432a, css: '#d9432a', dark: '#96260f' },

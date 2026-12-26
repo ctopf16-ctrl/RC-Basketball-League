@@ -28,7 +28,7 @@ One idea, three different games. Each main menu links to the other two.
 | | Look | Camera | How it moves and scores |
 |---|---|---|---|
 | **Rooftop** (`/`) | Turquoise and hot pink rooftop at dusk | Behind the car | Flip for speed and to take the ball; twin swing arms throw and hook it; ride the walls to dunk |
-| **Shoebox** (`/shoebox/`) | Handmade cardboard diorama | Fixed, looking down at the box | Pull-back toy cars: wind up, let go, roll. A spoon catapult lobs the ball |
+| **Shoebox** (`/shoebox/`) | Handmade cardboard diorama | Fixed, looking down at the box | Point and go, one button. Zip into a rival to take the ball, hold and let go to shoot, hit a kicker to slam. Play never stops |
 | **Big Air** (`/bigair/`) | Flat sports-poster shapes and stripes | Side on | Jump, jet and flip through the air. The ball is never carried, only hit |
 
 In Rooftop:
@@ -37,6 +37,17 @@ In Rooftop:
 - **Only a flip takes the ball.** Bumps just shove. The arrow over the carrier turns gold when you are close enough.
 - **Steering is from the car's point of view**, with the camera behind it, so holding a direction always keeps turning. `C` locks the camera onto the ball instead.
 - **Drive near a loose ball** and it hops on.
+
+In Shoebox:
+
+- **One button.** Without the ball it zips you forward, and a zip into a rival takes the ball. With the ball, hold it and let go when the cross is on the target. The nose finds the hoop for you, the timing is yours.
+- **No stoppages.** After a basket the net tosses the ball to the side that was scored on, who can't be robbed until just past the middle.
+- **Three in a row sets you on fire:** faster, with a wider shot window, until the other side scores. The last 20 seconds count double.
+
+| | Keyboard | Phone | Mouse | Gamepad |
+|---|---|---|---|---|
+| Drive | WASD / arrows | left thumb | point | stick |
+| Zip, shoot | Space | the big button | click | A |
 
 Every version has its own `js/config.js` tuning sheet. The files below are for Rooftop.
 

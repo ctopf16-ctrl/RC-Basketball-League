@@ -1,53 +1,72 @@
-// Computer drivers. Same three controls you have: point, wind, shoot.
-import { BOX, HOOP, RAMP } from './config.js';
-import { HOOPS, RAMPS, flat, wrap, windFor, clamp } from './sim.js';
+// Computer drivers. Same controls you have: a direction and one button.
+import { BOX, HOOP, RAMP, SHOT, ZIP } from './config.js';
+import { HOOPS, RAMPS, flat, wrap, clamp } from './sim.js';
 const { abs, cos, sin, atan2, hypot, max, min, sign } = Math;
 //             easy  fair  tough
-const MISS = [6.2, 3.0, 1.6];   // how far off their lobs drift
-const WAIT = [0.75, 0.35, 0.1]; // pause before each new launch
-const FLICK = [1.1, 0.85, 0.55];
-const NERVE = [0.7, 0.9, 1];    // how much of the needed wind they dare use
+const PUSH = [0.68, 0.78, 1];    // how much of the stick they use
+const MISS = [1.7, 1.35, 0.8];   // spread of their timing, in window widths
+const NOSE = [1.5, 1.2, 0.35];   // seconds beside a carrier before they zip at them
+const DASH = [0.15, 0.45, 1];     // how often they zip just to get somewhere
+const SLAM = [0.2, 0.4, 0.5];    // how often they pick the kicker
+const DODGE = [0.15, 0.4, 0.8];  // chance to swerve when someone zips at them
+const LEAD = [0.1, 0.45, 0.8];   // how far ahead of a carrier they aim
 
-function go(m, c, x, z, full = false) { // point at a spot, wind enough to get there, let go
-  const k = c.bot, o = c.out; x = clamp(x, 3 - BOX.halfL, BOX.halfL - 3); z = clamp(z, 3 - BOX.halfW, BOX.halfW - 3);
-  const dx = x - c.p.x, dz = z - c.p.z, D = hypot(dx, dz), sp = hypot(c.v.x, c.v.z), off = abs(wrap(atan2(dz, dx) - c.a));
-  if (D > 1.5) o.aim = { x: dx, z: dz };
-  if (k.winding) { const w = full ? 1 : max(0.12, windFor(D + 4) * NERVE[m.skill]); if (c.wind >= w - 0.01 && off < 0.25 || k.windT > 1.6) { k.winding = false; k.wait = WAIT[m.skill] * (0.5 + m.rand()); } else { o.wind = 1; k.windT += 1 / 120; if (c.wind >= w) o.wind = w; } return; }
-  if (D > 4 && k.wait <= 0 && c.grounded && (sp < 7 || (off > 1.1 && D > 8))) { k.winding = true; k.windT = 0; o.wind = 0.05; }
+function go(m, c, x, z, stop = 0) {
+  const o = c.out; x = clamp(x, 3 - BOX.halfL, BOX.halfL - 3); z = clamp(z, 3 - BOX.halfW, BOX.halfW - 3);
+  let dx = x - c.p.x, dz = z - c.p.z; const D = hypot(dx, dz); if (D <= stop || D < 0.5) return D;
+  for (const r of RAMPS) { // go round the back of a kicker, not into it
+    const X = c.p.x - r.x, Z = c.p.z - r.z, u = X * r.dx + Z * r.dz, w = -X * r.dz + Z * r.dx, along = (dx * r.dx + dz * r.dz) / D, tu = u + dx * r.dx + dz * r.dz;
+    if (c.p.y < 0.5 && abs(w) < RAMP.wid / 2 + 2 && u > RAMP.len && u < RAMP.len + 5 && along < -0.3 && tu < RAMP.len) { const s = sign(w) || 1; dx = -r.dz * s * D; dz = r.dx * s * D; break; }
+  }
+  const l = hypot(dx, dz) || 1, k = PUSH[m.skill]; o.aim = { x: dx / l * k, z: dz / l * k }; return D;
 }
+const strike = (c, k, p) => { if (!c.was && c.rest <= 0 && !(k.tell > 0)) { k.tell = ZIP.tell; k.at = { x: p.x - c.p.x, z: p.z - c.p.z }; } }; // crouch, then go where they were
+const tap = (c, k) => { if (!c.was && c.rest <= 0) { c.out.btn = true; k.nerve = 0; } };
 export function think(m, c, dt) {
-  const k = c.bot, o = c.out, b = m.ball, S = m.skill, h = b.holder; o.aim = null; o.wind = 0; o.shoot = false; k.wait = max(0, (k.wait || 0) - dt);
-  if (m.phase !== 'play') { k.winding = false; return o; }
+  const k = c.bot, o = c.out, b = m.ball, S = m.skill, h = b.holder; o.aim = null; o.btn = false;
+  if (k.tell > 0) { const l = hypot(k.at.x, k.at.z) || 1; c.tell = 1; k.tell -= dt; if (h && h.team === c.team) k.tell = 0; else { o.aim = { x: k.at.x / l * 0.4, z: k.at.z / l * 0.4 }; if (k.tell <= 0) { o.aim = { x: k.at.x / l, z: k.at.z / l }; k.nerve = 0; if (flat(c.p, b.p) < 19) o.btn = true; } return o; } } c.tell = 0;
   const goal = HOOPS[c.team], own = HOOPS[1 - c.team], D = flat(c.p, goal), side = sign(goal.x);
   if (h === c) {
-    if (k.mode !== 'ball') { k.mode = 'ball'; k.fire = false; k.err = (m.rand() + m.rand() - 1) * MISS[S]; k.yaw = (m.rand() + m.rand() - 1) * MISS[S] / 45; k.range = m.rand() < 0.3 ? 27 + m.rand() * 5 : 13 + m.rand() * 8; k.slam = m.rand() < [0.1, 0.3, 0.45][S]; k.lane = m.rand() < 0.5 ? 1 : -1; k.t0 = m.time; k.run = 0; }
-    const late = m.time - k.t0 > 6 || (m.clock < 3 && !m.overtime);
-    if (k.fire) { // sit, line up, bend the spoon until the lob looks long enough
-      const A = atan2(goal.z - c.p.z, goal.x - c.p.x) + k.yaw; o.aim = { x: cos(A), z: sin(A) }; const l = m.lob(c, c.load), len = (l.land.x - c.p.x) * cos(A) + (l.land.z - c.p.z) * sin(A);
-      o.shoot = !(c.loading && c.loadT > 0.2 && len >= D + k.err && abs(wrap(A - c.a)) < 0.08); if (c.rest > 0) o.shoot = false; return o;
+    if (k.mode !== 'ball') { k.mode = 'ball'; const three = m.rand() < 0.3; k.lane = c.p.z > 0 ? 1 : -1; if (m.rand() < 0.3) k.lane *= -1; k.slam = m.rand() < SLAM[S]; k.range = three ? 27 + m.rand() * 4 : 11 + m.rand() * 11; k.err = (m.rand() + m.rand() + m.rand() + m.rand() - 2) * 1.73 * MISS[S]; k.t0 = m.time; k.fire = false; k.wide = m.rand() * 9; k.passed = false; }
+    const rival = m.cars.reduce((q, e) => e.team !== c.team && (!q || flat(e.p, c.p) < flat(q.p, c.p)) ? e : q, null), near = rival ? flat(rival.p, c.p) : 99;
+    if (k.fire) { // drift toward the hoop and let go on the beat
+      if (D > 9) go(m, c, goal.x, goal.z); const l = m.lob(c); o.btn = !(c.loading && c.loadT > SHOT.tap + 0.04 && l.err >= k.err * l.good); if (!c.loading && c.was) o.btn = false; return o;
     }
-    if (k.slam && !late) { // run-up to a kicker, full wind, over the rim
-      const r = RAMPS.find(q => q.s === side && sign(q.z) === k.lane), sx = r.x - r.dx * 9, sz = r.z - r.dz * 9;
-      if (!k.run && hypot(c.p.x - sx, c.p.z - sz) < 4.5) k.run = 1;
-      if (k.run) { go(m, c, r.x + r.dx * RAMP.len, r.z + r.dz * RAMP.len, true); if (c.launchT < 0.1) k.run = 2; if (k.run === 2 && c.launchT > 0.9 && c.grounded) { k.slam = false; k.winding = false; } } else go(m, c, sx, sz);
+    if (rival && rival.zip > 0 && near < 17 && c.safe < 0.2) { if (!k.saw) { k.saw = true; k.dodge = m.rand() < DODGE[S] ? 0.35 : 0; const a = rival.zipA; k.way = (c.p.x - rival.p.x) * -sin(a) + (c.p.z - rival.p.z) * cos(a) > 0 ? 1 : -1; k.zx = -sin(a) * k.way; k.zz = cos(a) * k.way; } } else k.saw = false;
+    if (k.dodge > 0) { k.dodge -= dt; go(m, c, c.p.x + k.zx * 12, c.p.z + k.zz * 12); return o; }
+    const mate = m.cars.find(q => q !== c && q.team === c.team);
+    if (mate && !k.passed && near < 9 && c.safe < 0.3 && flat(mate.p, goal) < D - 4) { k.passed = true; if (m.rand() < 0.55) { o.btn = !c.was; go(m, c, goal.x, goal.z); return o; } }
+    const late = m.time - k.t0 > 4.5 || (m.clock < 2 && !m.overtime && !m.practice);
+    if (k.slam && !late) {
+      const r = RAMPS.find(q => q.s === side && sign(q.z) === k.lane), X = c.p.x - r.x, Z = c.p.z - r.z, u = X * r.dx + Z * r.dz, w = -X * r.dz + Z * r.dx;
+      if (u > -2 && !(abs(w) < RAMP.wid / 2 && c.p.y > 0.1)) { if (u > 1) k.slam = false; else go(m, c, r.x - r.dx * 7, r.z - r.dz * 7); }
+      else if (abs(w) < 3.5 || u > -2) go(m, c, r.x + r.dx * RAMP.len, r.z + r.dz * RAMP.len); else go(m, c, r.x - r.dx * 6, r.z - r.dz * 6);
       return o;
     }
-    const facing = (goal.x - c.p.x) * side > 5;
-    if (facing && D > 9 && (D < k.range + 3 || (late && D < 46)) && c.grounded) { k.fire = true; k.winding = false; return o; }
-    const a = k.lane * 0.45; go(m, c, goal.x - side * cos(a) * k.range, sin(a) * k.range * 0.8); return o;
+    if (D < k.range || (late && D < 48) || (near < 8 && D < 26 && c.safe < 0.4)) { k.fire = true; o.btn = !c.was; go(m, c, goal.x, goal.z); return o; }
+    let tx = goal.x - side * 8, tz = clamp(k.lane * k.wide * min(1, D / 30), -20, 20);
+    if (rival && near < 19) { // swing round whoever is in the way
+      const dx = tx - c.p.x, dz = tz - c.p.z, l = hypot(dx, dz) || 1, ox = rival.p.x - c.p.x, oz = rival.p.z - c.p.z, ahead = (ox * dx + oz * dz) / l, across = (oz * dx - ox * dz) / l;
+      if (ahead > -2 && abs(across) < 9) { if (!k.round) k.round = c.p.z > 14 ? -1 : c.p.z < -14 ? 1 : (across > 0 ? -1 : 1) * sign(dx || 1); const q = [0.35, 0.8, 1.1][S]; tx = c.p.x + (dx / l) * 10; tz = c.p.z + (dz / l) * 10 + k.round * 11 * q; if (abs(tz) > 22) k.round = -sign(tz); }
+    } else k.round = 0;
+    go(m, c, tx, tz); return o;
   }
-  k.mode = ''; k.fire = false;
-  const mates = m.cars.filter(q => q.team === c.team);
+  k.mode = '';
+  const mates = m.cars.filter(q => q.team === c.team), face = (x, z) => abs(wrap(atan2(z - c.p.z, x - c.p.x) - c.a));
   if (h && h.team !== c.team) {
-    const first = mates.every(q => q === c || flat(q.p, h.p) >= flat(c.p, h.p)), d = flat(c.p, h.p);
-    if (first) { const t = clamp(d / 40, 0, 0.7); go(m, c, h.p.x + h.v.x * t, h.p.z + h.v.z * t, d > 10 && S > 0); if (d < 5.2) { k.near = (k.near || 0) + dt; if (k.near > FLICK[S]) { o.shoot = !c.was; if (o.shoot) k.near = 0; } } else k.near = 0; }
-    else go(m, c, own.x + (h.p.x - own.x) * 0.35, own.z + (h.p.z - own.z) * 0.35);
+    const d = flat(c.p, h.p), first = mates.every(q => q === c || flat(q.p, h.p) >= d);
+    if (first) {
+      const t = clamp(d / 45, 0, 0.6) * LEAD[S], cut = d > 9 ? LEAD[S] * 0.3 : 0; go(m, c, h.p.x + h.v.x * t + (own.x - h.p.x) * cut, h.p.z + h.v.z * t + (own.z - h.p.z) * cut);
+      if (d < 15) { k.nerve = (k.nerve || 0) + dt; if (k.nerve > NOSE[S] * (0.7 + (c.id % 2) * 0.2) && h.safe <= 0 && !h.slam && face(h.p.x, h.p.z) < 0.7) strike(c, k, h.p); } else { k.nerve = max(0, (k.nerve || 0) - dt); dash(m, c, k, d, dt); }
+    } else go(m, c, own.x + (h.p.x - own.x) * 0.35, own.z + (h.p.z - own.z) * 0.35, 2);
     return o;
   }
-  if (h) { go(m, c, goal.x - side * 17, h.p.z > 0 ? -12 : 12); return o; }
-  const meet = m.path.find(q => q.y < 3.8 && flat(c.p, q) / 30 < q.t) || m.path[m.path.length - 1] || b.p;
-  const first = mates.every(q => q === c || flat(q.p, meet) >= flat(c.p, meet));
-  if (first) go(m, c, meet.x, meet.z); else go(m, c, own.x * 0.4 + meet.x * 0.4, meet.z > 0 ? -9 : 9);
-  if (b.shot && b.shot.by.team !== c.team && flat(b.p, c.p) < 5 && b.p.y < 7 && m.rand() < [0.01, 0.03, 0.06][S]) o.shoot = !c.was;
+  if (h) { go(m, c, goal.x - side * (15 + sin(m.time * 0.9 + c.id) * 6), (h.p.z > 0 ? -1 : 1) * (11 + sin(m.time * 1.3) * 5), 1); return o; } // our ball: get open
+  if (b.give === 1 - c.team || m.phase === 'goal' && m.conceded !== c.team) { go(m, c, own.x * (0.25 + S * 0.12) + c.slot * 4, c.slot ? 9 : b.p.z * 0.3, 2); return o; } // they get the ball back: drop in and defend
+  const meet = m.path.find(q => q.y < 5 && flat(c.p, q) / (32 * PUSH[S]) < q.t) || m.path[m.path.length - 1] || b.p, d = flat(c.p, meet);
+  if (mates.every(q => q === c || flat(q.p, meet) >= d)) { go(m, c, meet.x, meet.z); if (!b.shot && d > 6) dash(m, c, k, d + 8, dt); } else go(m, c, own.x * 0.3 + meet.x * 0.4, meet.z > 0 ? -9 : 9, 2);
   return o;
+}
+function dash(m, c, k, d, dt) { // zip to cover ground
+  if (d < 15 || !c.out.aim || abs(wrap(atan2(c.out.aim.z, c.out.aim.x) - c.a)) > 0.3) return; k.urge = (k.urge || 0) - dt; if (k.urge <= 0) { k.urge = 0.3; if (m.rand() < DASH[m.skill] * 0.6) tap(c, k); }
 }

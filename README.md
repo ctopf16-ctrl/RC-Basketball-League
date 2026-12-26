@@ -1,6 +1,6 @@
 # RC Basketball League
 
-Arcade car basketball with dual-axle stunt cars, for phone and computer. Flip to go faster, and flip into a rival to take the ball. With the ball, the second axle throws it: raise the left tyre, the right or both, let go and they whip it over the top. Shots have no aim assist. Or drive up the wall and drop through the hoop, ball and all.
+Arcade car basketball with dual-axle stunt cars, for phone and computer. Flip to go faster, and flip into a rival to take the ball. With the ball, aim it up or down and let go, throw it with a flip, or pop it up and hit it: three rooftop versions, picked in the menu. Shots have no aim assist. Or drive up the wall and drop through the hoop, ball and all.
 
 An original game: its own car, court, art, sound and rules. No downloads, accounts or build step.
 
@@ -14,22 +14,35 @@ Locally: `npm start`, then open the address it prints.
 |---|---|---|---|
 | Drive | WASD / arrows | left thumb | stick + triggers |
 | Flip (no ball) | Space or Shift | Flip | A or B |
-| Shoot (with the ball: hold, let go) | Space or Shift | Shoot | A or B |
-| Steer the shot | Q or E for a hook | slide along Shoot | LB or RB for a hook |
-| Pump fake (keep the ball) | | slide off the bottom of Shoot | |
+| Shoot (with the ball: hold, aim, let go) | Space or Shift, or hold the mouse button | Shoot | A or B |
+| Aim up, down | arrow keys (W S if you drive with the arrows), or move the mouse | slide up or down on Shoot | stick |
+| Bend the shot | Q or E for a hook, or move the mouse sideways | slide sideways on Shoot | LB or RB for a hook |
+| Pump fake (keep the ball) | F or X while aiming | slide off the bottom of Shoot | X while aiming |
 | Left tyre: roll left, hook left | Q | L | LB |
 | Right tyre: roll right, hook right | E | R | RB |
 | Drift | F / X | Drift | X |
 | Camera | C | Cam | Y |
 | Pause | P / Esc | Pause | Start |
 
-## Three versions
+## Three rooftop versions
 
-One idea, three different games. Each main menu links to the other two.
+The three big buttons at the top of the menu. Same court, cars and driving, but a different way to shoot and a different time of day. `?v=flip` or `?v=pop` on the address opens one directly.
+
+| | Look | How you shoot |
+|---|---|---|
+| **Rooftop** | Dusk, turquoise and hot pink | Hold Shoot, aim the ball up or down, let go |
+| **Flip Shot** | Midnight, lime and violet neon | Just flip. The flip throws the ball, and your speed sets the distance |
+| **Pop Shot** | Sunny morning, blue and red | Tap to pop the ball up, tap again to flip up and hit it. Its height sets the distance |
+
+In Flip Shot and Pop Shot a ring on the floor and a see-through ball show where the shot comes down. They turn gold on the hoop. A roll (one tyre) sends the ball round that side and back to the same spot, and a flip toward a team-mate is a pass. In Flip Shot, back up and flip to throw it over your shoulder. In Pop Shot, leave the ball alone and it drops back onto the car.
+
+## Two other games
+
+Each menu links to the others.
 
 | | Look | Camera | How it moves and scores |
 |---|---|---|---|
-| **Rooftop** (`/`) | Turquoise and hot pink rooftop at dusk | Behind the car | Flip for speed and to take the ball; twin swing arms throw and hook it; ride the walls to dunk |
+| **Rooftop** (`/`) | Painted 3D rooftop | Behind the car | Flip for speed and to take the ball; three ways to shoot; ride the walls to dunk |
 | **Shoebox** (`/shoebox/`) | Handmade cardboard diorama | Fixed, looking down at the box | Point and go, one button. Zip into a rival to take the ball, hold and let go to shoot, hit a kicker to slam. Play never stops |
 | **Big Air** (`/bigair/`) | Flat sports-poster shapes and stripes | Side on | Jump, jet and flip through the air. The ball is never carried, only hit |
 
@@ -38,8 +51,9 @@ In Rooftop:
 - **Flips are your speed.** There is no boost. Flip again as you land and each one is faster, up to three. One tyre rolls you round a corner. Flip while pulling back and you land facing the other way.
 - **Only a flip takes the ball.** Bumps just shove. The arrow over the carrier turns gold when you are close enough.
 - **Steering is from the car's point of view**, with the camera behind it, so holding a direction always keeps turning. `C` locks the camera onto the ball instead.
+- **The car goes where it points.** It only slides while you hold Drift.
 - **Drive near a loose ball** and it hops on.
-- **On a phone, Shoot is one sliding button.** Hold it to load, slide left or right and the ball bends that way, by as much as you slide. Slide off the bottom and the tyres drop with the ball still on board; slide back up to load again.
+- **Aiming up sends the ball higher and further,** aiming down keeps it flat and short. Holding longer changes nothing, so take your time. On a phone the height of your thumb on Shoot is the aim; slide off the bottom and the tyres drop with the ball still on board. On Rookie and in Free shoot a ring shows where the shot will land.
 
 In Shoebox:
 
@@ -56,13 +70,14 @@ Every version has its own `js/config.js` tuning sheet. The files below are for R
 
 ## Make it yours
 
-- `js/config.js`: every tuning number (speed, turning, flips, ball pick-up, arm swing, throw power, hoop size, court size, colours), with comments
+- `js/config.js`: every tuning number (speed, turning, flips, ball pick-up, aiming, Flip Shot, Pop Shot, hoop size, court size), with comments
+- `js/versions.js`: the three rooftop versions: words, team names, colours, sky, floor and lights
 - `js/carmodel.js`: the car's shape, built from code
 - `js/sim.js`: physics and rules
 - `js/bots.js`: computer drivers
 - `js/render.js`: court, crowd, effects, camera
 - `js/main.js`, `js/input.js`, `js/audio.js`: menus and HUD, controls, sound
 
-`npm test` checks the turning, the flips and steals, the pick-up, the shooting, dunks, the arena limits and full bot matches.
+`npm test` checks the turning, the flips and steals, the pick-up, all three ways to shoot, dunks, the arena limits and full bot matches.
 
 Uses [three.js](https://threejs.org) (MIT) and Barlow Condensed (OFL); licences sit beside the files.

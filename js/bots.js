@@ -3,7 +3,7 @@ import { COURT, HOOP, THROW, CAR } from './config.js';
 import { HOOPS, flat, clamp, steerToward } from './sim.js';
 
 //                    rookie  pro   all-star
-const MISS  = [7.5, 5.5, 3.4];          // how far long or short their shots drift
+const MISS  = [8.5, 5.5, 3.4];          // how far long or short their shots drift
 const REACT = [0.5, 0.6, 0.28];     // seconds in range before they flip for the ball
 const PUSH  = [0.83, 0.86, 0.94];    // throttle
 const COOL  = [3, 2, 1.2];           // seconds between flips

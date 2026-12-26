@@ -13,7 +13,7 @@ export const CAR = {
   turnFast: 2.5,       // turning at full flip speed
   turnEase: 6,         // how quickly a turn builds up: a tap is a nudge, a hold is a full turn
   turnStop: 20,        // how quickly it stops when you let go, so you don't swing past
-  aimTurn: 0.5,        // turning while the tyres are raised with the ball: finer, for lining up
+  aimTurn: 0.6,        // turning while the tyres are raised with the ball: finer, for lining up
   cornerSlow: 0.25,    // how much speed a full-lock corner scrubs off, so it never runs wide
   airTurn: 0.75,       // turning while falling, compared with on the ground
   grip: 34,            // sideways grip; lower = more slidey. High, so only the drift button slides
@@ -21,6 +21,7 @@ export const CAR = {
   wallGrip: 13,        // grip on the walls
   follow: 1,           // share of the car's momentum that turns with the nose (1 = on rails, no slide)
   driftFollow: 0.2,    // the same while drifting
+  driftOut: 7,         // grip as you let go of drift, easing back to full so the car doesn't snap straight
   driftGrip: 2.2,      // grip while the drift button is held
   driftTurn: 1.6,      // extra turning while drifting
   aimSpeed: 0.72,      // speed multiplier while lining up a shot

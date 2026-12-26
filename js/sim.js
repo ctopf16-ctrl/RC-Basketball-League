@@ -106,7 +106,7 @@ export class Match {
         p: V(), v: V(), f: V(1), u: V(0, 1), w: 0, grounded: true, speed: 0,
         prev: { p: V(), f: V(), u: V() }, drifting: false, stun: 0,
         noCatch: 0, safe: 0, was: false, fire: -1, aim: 0.5, back: false, bend: null, // bend: thumb steering, -1 left to 1 right, null if the tyres are worked one by one
-         shotT: 9, tumble: 9, bumpT: 9,
+         shotT: 9, tumble: 9, bumpT: 9, driftT: 9,
         flip: { t: 9, side: 0, back: false, chain: 0, buf: 0, turn: 0, hit: false, leap: 0 }, // side: -1 left, 0 both, 1 right
         arms: [0, 1].map(() => ({ th: 0, prev: 0, state: 'down', q: 0, om: 0, press: 0, rest: 0, t: 9, was: false, buf: 0, thrown: false })), // left, right
         stats: { pts: 0, shots: 0, makes: 0, threes: 0, steals: 0, blocks: 0, assists: 0, dunks: 0 },
@@ -415,7 +415,7 @@ export class Match {
 
     const F = c.flip, flip = this.flipping(c), weak = c.stun > 0 ? 0.25 : 1, steer = clamp(inp.steer, -1, 1) * weak, thr = clamp(inp.throttle, -1, 1) * weak, aiming = held && (this.ball.pop === c || c.arms[0].state === 'up' || c.arms[1].state === 'up');
     const vf = dot(c.v, c.f), sp = abs(vf); c.speed = vf;
-    c.drifting = inp.drift && ground;
+    c.drifting = inp.drift && ground; c.driftT = c.drifting ? 0 : c.driftT + dt;
     let rate = steer * lerp(CAR.turnSlow, CAR.turnFast, clamp(sp / FLIP.top, 0, 1)) * (c.drifting ? CAR.driftTurn : 1) * (aiming ? CAR.aimTurn : 1);
     if (vf < -1.5 && !inp.direct) rate = -rate;
     if (!ground) rate *= CAR.airTurn;
@@ -441,7 +441,7 @@ export class Match {
       } else v -= sign(v) * min(abs(v), (abs(v) > top ? FLIP.fade : CAR.coast) * (c.drifting ? 0.3 : 1) * dt);
       // slow cars can't cling to a wall: they peel off and drop
       const cling = 1 - wall * (1 - clamp(abs(v) / 18, 0.06, 1));
-      const g = exp(-(c.drifting && !flip ? CAR.driftGrip : c.stun > 0 || c.bumpT < 0.3 ? CAR.hitGrip : lerp(CAR.grip, CAR.wallGrip, wall)) * cling * dt);
+      const g = exp(-(c.drifting && !flip ? CAR.driftGrip : c.stun > 0 || c.bumpT < 0.3 ? CAR.hitGrip : lerp(lerp(CAR.driftOut, CAR.grip, min(1, c.driftT / 0.3)), CAR.wallGrip, wall)) * cling * dt);
       if (!c.drifting && c.stun <= 0 && c.bumpT > 0.3 && thr > 0 && v >= 0) v = max(v, min(top, v + hypot(side.x, side.y, side.z) * (1 - g) * 0.7)); // coming out of a drift, the slide turns into speed
       set(c.v, V(c.f.x * v + side.x * g, c.f.y * v + side.y * g, c.f.z * v + side.z * g));
       if (sh.d < CAR.rideHeight) add(c.p, n, (CAR.rideHeight - sh.d) * 0.35);

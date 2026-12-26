@@ -64,7 +64,7 @@ test('holding a direction keeps turning: a steady U-turn, not a snap, and no ang
 test('the car goes where it points: no slide in a turn, a real slide with drift held, and speed kept coming out', () => {
   const m = away(new Match({ practice: true })), c = place(m, -45, 0, 1, 0, false), slip = () => Math.atan2(Math.abs(c.v.z * c.f.x - c.v.x * c.f.z), Math.abs(c.speed)) * 180 / Math.PI; let a = 0, b = 0;
   run(m, 1.2, { ...idle, throttle: 1 }); assert.ok(c.speed > 35); run(m, 1, { ...idle, throttle: 1, steer: 1 }, () => { a = Math.max(a, slip()); }); run(m, 0.5, { ...idle, throttle: 1, steer: 1, drift: true }, () => { b = Math.max(b, slip()); });
-  console.log(`slip: turning ${a.toFixed(1)}, drifting ${b.toFixed(1)} degrees`); assert.ok(a < 2 && b > 25); run(m, 0.2, { ...idle, throttle: 1 }); assert.ok(slip() < 3 && c.speed > 20, String(c.speed));
+  console.log(`slip: turning ${a.toFixed(1)}, drifting ${b.toFixed(1)} degrees`); assert.ok(a < 2 && b > 25); let last = slip(), jerk = 0; run(m, 0.45, { ...idle, throttle: 1 }, () => { const s = slip(); jerk = Math.max(jerk, (last - s) / STEP); last = s; }); console.log(`straightens at most ${jerk.toFixed(0)} degrees a second`); assert.ok(jerk < 900, String(jerk)); assert.ok(slip() < 3 && c.speed > 20, String(c.speed));
 });
 
 // ── aiming ──

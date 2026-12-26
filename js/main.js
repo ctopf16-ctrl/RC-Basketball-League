@@ -1,6 +1,6 @@
 import { Match, STEP } from './sim.js';
 import { Stage } from './render.js';
-import { PAINTS, TEAMS, THROW } from './config.js';
+import { PAINTS, TEAMS } from './config.js';
 import { listen, read, pad } from './input.js';
 import { VERSIONS, dress } from './versions.js';
 import * as audio from './audio.js';
@@ -43,7 +43,7 @@ function play() {
   body.dataset.practice = practice; paused = false; $('toast').className = ''; $('count').textContent = ''; show('play'); hud(true); $('hint').hidden = false; clearTimeout(play.h); play.h = setTimeout(() => { $('hint').hidden = true; }, 12000);
   if (coarse && body.requestFullscreen) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {});
 }
-const pause = (v) => { if (view !== 'play' && view !== 'pause') return; paused = v; show(v ? 'pause' : 'play'); };
+const pause = (v) => { if (view !== 'play' && view !== 'pause') return; paused = v; pad.clear(); show(v ? 'pause' : 'play'); };
 
 // ── option pickers ──
 const picks = (box) => { const k = box.dataset.pick; const draw = () => box.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(save[k]) === b.value)); box.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; save[k] = b.value; keep(); draw(); $('rules').dataset.free = save.mode === '0'; }); draw(); };
@@ -75,11 +75,10 @@ function hud(force) {
   const t = m.practice || m.overtime ? m.clock : Math.ceil(m.clock); put('clock', (m.overtime ? '+' : '') + Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0'));
   $('clock').classList.toggle('low', !m.practice && !m.overtime && m.clock < 10);
   const held = m.owner === me, aims = m.shot === 'aim', up = me.arms.map(a => a.state === 'up' ? a.q : null), on = aims && (up[0] !== null || up[1] !== null), popped = m.ball.pop === me;
-  $('dial').hidden = !on; pad.slide = held && aims; $('tyres').classList.toggle('ball', held); $('tyres').classList.toggle('slide', held && aims); $('tyres').classList.toggle('hot', popped);
+  $('dial').hidden = !on; if (held && !pad.slide && pad.kind !== 'touch') pad.aim = 0.45; pad.slide = held && aims; $('tyres').classList.toggle('ball', held); $('tyres').classList.toggle('slide', held && aims); $('tyres').classList.toggle('hot', popped);
   put('padL', held ? ver.pads[0] : 'L'); put('mid', !held ? 'Flip' : popped ? 'Hit it' : ver.pads[1]); put('padR', held ? ver.pads[2] : 'R'); $('fake').hidden = !held;
-  if (on) { // a dial that tilts with the ball
-    const q = up[0] ?? up[1], deg = Math.round(Math.atan2(THROW.low + (THROW.high - THROW.low) * q, THROW.out) * 180 / Math.PI);
-    $('needle').style.transform = `rotate(${-deg}deg)`; $('dial').style.setProperty('--q', q); put('deg', deg + '°'); put('range', up[0] !== null && up[1] !== null ? (m.aim(me).three ? '3 points' : '2 points') : up[0] !== null ? 'Bends left' : 'Bends right');
+  if (on) { // a dial that tilts with the ball, stretched so every change shows
+    const q = up[0] ?? up[1]; $('needle').style.transform = `rotate(${-6 - 78 * q}deg)`; put('range', up[0] !== null && up[1] !== null ? (m.aim(me).three ? '3 points' : '2 points') : up[0] !== null ? 'Bends left' : 'Bends right');
   }
 }
 function announce(e) {
@@ -120,7 +119,7 @@ function frame(t) {
     if (toastT > 0 && (toastT -= dt) <= 0) $('toast').className = '';
     if (raw < 0.2) stage.pace(raw * 1000);
   } else audio.hum(m.cars[0], 0, false);
-  if (!paused) stage.draw(m, live ? acc / STEP : 1, dt, { menu: !live, garage: view === 'garage', followBall: save.followBall, aim: true, line: save.line, calm: save.calm });
+  if (!paused) stage.draw(m, live ? acc / STEP : 1, dt, { menu: !live, garage: view === 'garage', followBall: save.followBall, aim: true, line: save.line, ring: m.practice || m.skill === 0, calm: save.calm });
 }
 addEventListener('resize', () => { stage.resize(); if (paused) stage.draw(m, 1, 0, { followBall: save.followBall, calm: true }); });
 menu(); $('load').remove(); requestAnimationFrame(frame);

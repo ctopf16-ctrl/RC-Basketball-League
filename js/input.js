@@ -1,7 +1,7 @@
 // Keyboard, touch and gamepad, folded into one set of controls.
 const $ = (id) => document.getElementById(id);
 export const pad = { keys: new Set(), stick: { x: 0, y: 0, on: false }, touch: {}, gp: null, kind: 'keys', tapped: {} };
-const KEYS = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'action', ShiftLeft: 'boost', ShiftRight: 'boost', KeyE: 'drift', KeyQ: 'drift', KeyC: 'cam', KeyP: 'pause', Escape: 'pause' };
+const KEYS = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'both', KeyQ: 'left2', KeyE: 'right2', Comma: 'left2', Period: 'right2', ShiftLeft: 'boost', ShiftRight: 'boost', KeyF: 'drift', KeyX: 'drift', KeyC: 'cam', KeyP: 'pause', Escape: 'pause' };
 
 export function listen({ onKind, onTap }) {
   const kind = (k) => { if (pad.kind !== k) { pad.kind = k; onKind(k); } };
@@ -26,6 +26,14 @@ export function listen({ onKind, onTap }) {
     b.addEventListener('pointerdown', (e) => { e.preventDefault(); kind(e.pointerType === 'mouse' ? pad.kind : 'touch'); try { b.setPointerCapture(e.pointerId); } catch {} pad.touch[k] = true; b.classList.add('on'); });
     b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); b.addEventListener('lostpointercapture', off);
   });
+  // the tyre pad: press left, right or the middle for both, and slide between them
+  const tp = $('tyres'); let tid = null;
+  const zoneOf = (e) => { const r = tp.getBoundingClientRect(), x = (e.clientX - r.left) / r.width; return x < 0.32 ? 'left' : x > 0.68 ? 'right' : 'both'; };
+  const setT = (z) => { for (const k of ['left', 'right', 'both']) { pad.touch[k] = z === k; } tp.dataset.on = z || ''; };
+  tp.addEventListener('pointerdown', (e) => { e.preventDefault(); if (tid !== null) return; if (e.pointerType !== 'mouse') kind('touch'); tid = e.pointerId; try { tp.setPointerCapture(tid); } catch {} setT(zoneOf(e)); });
+  tp.addEventListener('pointermove', (e) => { if (e.pointerId !== tid) return; const z = zoneOf(e); if (z !== tp.dataset.on) setT(z); });
+  const offT = (e) => { if (e.pointerId === tid) { tid = null; setT(null); } };
+  for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) tp.addEventListener(k, offT);
   // stop iOS from zooming, scrolling or selecting mid-game
   for (const t of ['gesturestart', 'dblclick', 'contextmenu', 'selectstart']) document.addEventListener(t, (e) => { if (document.body.dataset.view === 'play') e.preventDefault(); });
   document.addEventListener('touchmove', (e) => { if (document.body.dataset.view === 'play') e.preventDefault(); }, { passive: false });
@@ -41,7 +49,7 @@ export function listen({ onKind, onTap }) {
 
 export function read(o) { // o = { easy, dir, steerTo }
   const k = pad.keys, t = pad.touch, g = pad.gp, has = (n) => k.has(n), b = (i) => !!g && g.buttons[i]?.pressed, ax = g && Math.abs(g.axes[0]) > 0.15 ? g.axes[0] : 0;
-  const c = { steer: (has('right') ? 1 : 0) - (has('left') ? 1 : 0) + ax, throttle: (has('up') ? 1 : 0) - (has('down') ? 1 : 0) + (g ? g.buttons[7].value - g.buttons[6].value : 0), boost: has('boost') || !!t.boost || b(1) || b(5), drift: has('drift') || !!t.drift || b(2) || b(4), action: has('action') || !!t.action || b(0), direct: false };
+  const c = { steer: (has('right') ? 1 : 0) - (has('left') ? 1 : 0) + ax, throttle: (has('up') ? 1 : 0) - (has('down') ? 1 : 0) + (g ? g.buttons[7].value - g.buttons[6].value : 0), boost: has('boost') || !!t.boost || b(1), drift: has('drift') || !!t.drift || b(2), left: has('left2') || has('both') || !!t.left || !!t.both || b(4) || b(0), right: has('right2') || has('both') || !!t.right || !!t.both || b(5) || b(0), direct: false };
   const s = pad.stick;
   if (s.on) {
     const l = Math.hypot(s.x, s.y);

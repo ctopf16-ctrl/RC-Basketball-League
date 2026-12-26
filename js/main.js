@@ -1,12 +1,12 @@
 import { Match, STEP, steerToward } from './sim.js';
 import { Stage } from './render.js';
-import { PAINTS, TEAMS, SHOT } from './config.js';
+import { PAINTS, TEAMS } from './config.js';
 import { listen, read, pad } from './input.js';
 import * as audio from './audio.js';
 
 const $ = (id) => document.getElementById(id), body = document.body;
 const coarse = matchMedia('(pointer: coarse)').matches, calmOS = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const save = { mode: '1', skill: '0', minutes: '3', paint: 0, wheels: 0, sound: true, easy: true, ballCam: true, calm: calmOS };
+const save = { mode: '1', skill: '0', minutes: '3', paint: 0, wheels: 0, sound: true, easy: true, ballCam: true, line: false, calm: calmOS };
 try { Object.assign(save, JSON.parse(localStorage.getItem('rcbl') || '{}')); } catch {}
 if (!PAINTS[save.paint]) save.paint = 0; if (!PAINTS[save.wheels]) save.wheels = 0;
 const keep = () => { try { localStorage.setItem('rcbl', JSON.stringify(save)); } catch {} };
@@ -18,7 +18,7 @@ try { stage = new Stage($('view'), coarse); } catch (e) { console.error(e); $('n
 const show = (v) => { view = v; body.dataset.view = v; document.querySelectorAll('[data-screen]').forEach(s => { s.hidden = s.dataset.screen !== v; }); };
 const newMatch = (o) => { m = new Match(o); stage.setCars(m, save); stage.buildPads(m); stage.fresh = true; acc = 0; };
 function menu(v = 'menu') {
-  if (!m || !m.showroom) { newMatch({ practice: true }); m.showroom = true; const c = m.cars[0]; Object.assign(c.p, { x: 9, z: 0 }); Object.assign(c.prev.p, c.p); m.phase = 'play'; m.grab(c); for (let i = 0; i < 40; i++) m.step({ steer: 0, throttle: 0, action: false }); }
+  if (!m || !m.showroom) { newMatch({ practice: true }); m.showroom = true; const c = m.cars[0]; Object.assign(c.p, { x: 14, z: 0 }); Object.assign(c.prev.p, c.p); m.phase = 'play'; m.grab(c); for (let i = 0; i < 40; i++) m.step({ steer: 0, throttle: 0 }); }
   paused = false; show(v);
 }
 function play() {
@@ -46,7 +46,7 @@ function tap(k) {
   if (k === 'pause') pause(view === 'play'); if (k === 'hide' && view === 'play') pause(true);
 }
 const poll = listen({ onKind: (k) => { body.dataset.input = k; hintText(); }, onTap: tap });
-const hintText = () => { $('hint').textContent = { keys: 'WASD drive, Shift boost, E drift, Space shoot (hold) or pass (tap), C camera', touch: 'Drive into the ball to pick it up. Hold Shoot, let go in the green.', pad: 'Triggers drive, B boost, X drift, A shoot (hold) or pass (tap), Y camera' }[pad.kind]; };
+const hintText = () => { $('hint').textContent = { keys: 'WASD drive, Shift boost, F drift. Hold Q, E or Space to raise the left, right or both tyres, let go to whip', touch: 'Drive into the ball. Hold L, R or Both to raise those tyres, let go to whip the ball.', pad: 'Triggers drive, B boost, X drift. Hold LB, RB or A to raise the left, right or both tyres, let go to whip' }[pad.kind]; };
 pad.kind = coarse ? 'touch' : 'keys'; body.dataset.input = pad.kind; hintText();
 
 // ── heads-up display ──
@@ -59,16 +59,16 @@ function hud(force) {
   const t = m.practice || m.overtime ? m.clock : Math.ceil(m.clock); put('clock', (m.overtime ? '+' : '') + Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0'));
   $('clock').classList.toggle('low', !m.practice && !m.overtime && m.clock < 10);
   $('tank').style.setProperty('--b', (m.practice ? 100 : me.boost) / 100); put('fuel', m.practice ? '∞' : Math.round(me.boost));
-  const held = m.ball.holder === me, on = held && me.charging && me.press > SHOT.tapTime; $('meter').hidden = !on; put('shootLabel', held ? 'Shoot' : 'Flip'); $('shoot').classList.toggle('ball', held);
-  if (on) { const a = m.aim(me), q = $('meter').style; q.setProperty('--n', a.locked ? (a.need - a.half) : 0); q.setProperty('--h', a.locked ? a.half * 2 : 0); q.setProperty('--v', Math.min(1, me.charge)); put('range', a.locked ? (a.three ? '3 points' : '2 points') : 'No hoop in sight'); $('meter').classList.toggle('tight', a.contested); }
+  const held = m.ball.holder === me, up = me.arms.map(a => a.state === 'up' ? a.q : 0), on = up[0] + up[1] > 0.02; $('meter').hidden = !on; $('tyres').classList.toggle('ball', held);
+  if (on) { $('mL').style.setProperty('--v', up[0]); $('mR').style.setProperty('--v', up[1]); put('range', !held ? '' : up[0] && up[1] ? (m.aim(me).three ? '3 points' : '2 points') : up[0] ? 'Hook, bends left' : 'Hook, bends right'); }
 }
 function announce(e) {
   const me = m.cars[0];
   switch (e.type) {
-    case 'basket': toast(e.near ? 'Flip slam' : e.swish ? 'Swish' : e.by ? 'Bucket' : 'Lucky bounce', `${e.by ? who(e.by) : TEAMS[e.team].name}, +${e.pts}${e.assist ? `, assist ${who(e.assist).toLowerCase()}` : ''}`, 't' + e.team, 2.2); buzz(e.team === 0 ? 60 : 20); break;
+    case 'basket': toast(e.dunk ? 'Drop-in dunk' : e.volley ? 'Volley' : e.hook ? 'Hook shot' : e.swish ? 'Swish' : e.by ? 'Bucket' : 'Lucky bounce', `${e.by ? who(e.by) : TEAMS[e.team].name}, +${e.pts}${e.assist ? `, assist ${who(e.assist).toLowerCase()}` : ''}`, 't' + e.team, 2.2); buzz(e.team === 0 ? 60 : 20); break;
     case 'steal': if (e.car === me) { toast('Stripped it', '', 't0 small', 1); buzz(25); } else if (e.victim === me) { toast('Ball knocked loose', '', 't1 small', 1); buzz(40); } break;
     case 'block': toast('Blocked', who(e.car), 't' + e.car.team, 1.2); break;
-    case 'shoot': if (e.car === me) { toast({ perfect: 'Perfect release', close: 'Just off', short: 'Let go too early', long: 'Held too long' }[e.grade], '', 'small ' + (e.grade === 'perfect' ? 'good' : ''), 0.9); } break;
+    case 'thru': if (e.car === me && m.phase === 'play') toast('Through the hoop', '', 'small', 0.8); break;
     case 'wreck': if (e.by === me) toast('Rolled them', '', 't0 small', 1); break;
     case 'count': $('count').textContent = e.n; $('count').className = ''; void $('count').offsetWidth; $('count').className = 'on'; break;
     case 'go': $('count').textContent = 'Go'; $('count').className = ''; void $('count').offsetWidth; $('count').className = 'on'; setTimeout(() => { $('count').className = ''; $('count').textContent = ''; }, 700); break;
@@ -85,7 +85,7 @@ function results(done) {
 }
 
 // ── main loop ──
-const still = { steer: 0, throttle: 0, boost: false, drift: false, action: false };
+const still = { steer: 0, throttle: 0, boost: false, drift: false, left: false, right: false };
 function frame(t) {
   requestAnimationFrame(frame);
   const raw = (t - last) / 1000; last = t; const dt = Math.min(0.05, Math.max(0, raw || 0)); poll();
@@ -98,7 +98,7 @@ function frame(t) {
     if (toastT > 0 && (toastT -= dt) <= 0) $('toast').className = '';
     if (raw < 0.2) stage.pace(raw * 1000);
   } else audio.hum(m.cars[0], 0, false);
-  if (!paused) stage.draw(m, live ? acc / STEP : 1, dt, { menu: !live, garage: view === 'garage', ballCam: save.ballCam, aim: true, calm: save.calm });
+  if (!paused) stage.draw(m, live ? acc / STEP : 1, dt, { menu: !live, garage: view === 'garage', ballCam: save.ballCam, aim: true, line: save.line, calm: save.calm });
 }
 addEventListener('resize', () => { stage.resize(); if (paused) stage.draw(m, 1, 0, { ballCam: save.ballCam, calm: true }); });
 menu(); $('load').remove(); requestAnimationFrame(frame);

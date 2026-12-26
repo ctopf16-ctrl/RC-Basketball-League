@@ -22,9 +22,11 @@ export function sound(e, me) {
   switch (e.type) {
     case 'bounce': { const v = Math.min(0.5, e.power * 0.022); if (e.hit === 'rim') { tone(410, 0.5, { type: 'triangle', to: 380, vol: v }); tone(1130, 0.25, { vol: v * 0.4 }); } else if (e.hit === 'board') { tone(170, 0.2, { to: 110, vol: v }); hiss(900, 0.08, { vol: v }); } else { tone(150, 0.16, { to: 62, vol: v * 1.2 }); hiss(500, 0.05, { vol: v * 0.5 }); } break; }
     case 'basket': hiss(5200, 0.34, { to: 1600, vol: 0.5, q: 0.7 }); [523, 659, 784, 1047].slice(0, e.pts === 3 ? 4 : 3).forEach((f, i) => tone(f * (e.team === me.team ? 1 : 0.75), 0.3, { type: 'triangle', vol: 0.2, at: 0.12 + i * 0.08 })); break;
-    case 'shoot': hiss(600, 0.3, { to: 2600, vol: 0.3 * near }); if (mine && e.grade === 'perfect') { tone(988, 0.12, { vol: 0.2 }); tone(1480, 0.25, { vol: 0.2, at: 0.08 }); } break;
+    case 'shoot': hiss(600, 0.3, { to: 2600, vol: 0.3 * near }); tone(180, 0.16, { type: 'square', to: 420, vol: 0.1 * near }); break;
     case 'pass': case 'throw': hiss(500, 0.2, { to: 1500, vol: 0.22 * near }); break;
     case 'flip': hiss(400, 0.28, { to: 1100, vol: 0.22 * near }); break;
+    case 'bat': tone(210, 0.18, { to: 80, vol: 0.45 * near }); hiss(1400, 0.1, { vol: 0.35 * near }); break;
+    case 'thru': hiss(4200, 0.4, { to: 900, vol: 0.4 * near, q: 0.7 }); break;
     case 'grab': tone(300, 0.09, { type: 'square', to: 520, vol: 0.09 * near }); break;
     case 'steal': tone(700, 0.14, { type: 'square', to: 260, vol: 0.14 * near }); hiss(1800, 0.1, { vol: 0.25 * near }); break;
     case 'block': tone(120, 0.3, { to: 50, vol: 0.5 }); hiss(1300, 0.16, { vol: 0.4 }); break;
@@ -38,7 +40,7 @@ export function sound(e, me) {
   }
 }
 export function hum(me, cheer, active) {
-  if (!ctx) return; const t = now(), s = Math.abs(me.speed), f = 70 + s * 11 + (me.boosting ? 60 : 0);
-  motor.a.frequency.setTargetAtTime(f, t, 0.05); motor.b.frequency.setTargetAtTime(f * 1.51, t, 0.05); motor.f.frequency.setTargetAtTime(400 + s * 55, t, 0.08);
-  motor.v.gain.setTargetAtTime(active ? 0.018 + s * 0.0011 : 0, t, 0.08); boost.g.gain.setTargetAtTime(active && me.boosting ? 0.17 : 0, t, 0.05); crowd.g.gain.setTargetAtTime(active ? 0.035 + cheer * 0.3 : 0.012, t, 0.15);
+  if (!ctx) return; const t = now(), s = Math.abs(me.speed), f = 70 + s * 8 + (me.boosting ? 60 : 0);
+  motor.a.frequency.setTargetAtTime(f, t, 0.05); motor.b.frequency.setTargetAtTime(f * 1.51, t, 0.05); motor.f.frequency.setTargetAtTime(400 + s * 40, t, 0.08);
+  motor.v.gain.setTargetAtTime(active ? 0.018 + s * 0.0008 : 0, t, 0.08); boost.g.gain.setTargetAtTime(active && me.boosting ? 0.17 : 0, t, 0.05); crowd.g.gain.setTargetAtTime(active ? 0.035 + cheer * 0.3 : 0.012, t, 0.15);
 }

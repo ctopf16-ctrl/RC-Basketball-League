@@ -4,58 +4,78 @@
 // ─────────────────────────────────────────────────────────────
 
 export const CAR = {
-  maxSpeed: 20,        // top speed without boost
-  boostSpeed: 31,      // top speed with boost
-  accel: 36,           // how hard it launches
-  boostAccel: 34,
-  brake: 62,
+  maxSpeed: 27,        // top speed without boost
+  boostSpeed: 42,      // top speed with boost
+  accel: 44,           // how hard it launches
+  boostAccel: 40,
+  brake: 70,
   coast: 9,            // slow-down when you let go
-  reverseSpeed: 14,
-  turnSlow: 4.0,       // turning (radians/s) when slow: skid-steer, spins on the spot
-  turnFast: 2.3,       // turning at full boost
-  grip: 11,            // sideways grip; lower = more slidey
-  driftGrip: 2.0,      // grip while the drift button is held
+  reverseSpeed: 19,
+  turnSlow: 3.9,       // turning (radians/s) when slow: skid-steer, spins on the spot
+  turnFast: 1.95,      // turning at full boost
+  turnEase: 9,         // how quickly steering responds; lower = smoother, heavier
+  grip: 8.5,           // sideways grip; lower = more slidey
+  driftGrip: 1.8,      // grip while the drift button is held
   driftTurn: 1.45,     // extra turning while drifting
-  carrySpeed: 0.93,    // speed multiplier while holding the ball
-  boostDrain: 32,      // boost used per second (tank is 100)
-  rideHeight: 0.85,
-  maxHeight: 9.5,      // the highest a car can ride a wall. No flying in this league.
-  protect: 0.8,        // seconds the ball can't be stolen after you pick it up
-  stripHit: 9,         // how hard a bump has to be to knock the ball loose
+  carrySpeed: 0.95,    // speed multiplier while holding the ball
+  boostDrain: 27,      // boost used per second (tank is 100)
+  rideHeight: 0.98,
+  maxHeight: 20,       // the highest a car can ride a wall
+  airPush: 14,         // gentle nudge from the throttle while falling
+  protect: 1.3,        // seconds the ball can't be stolen after you pick it up
+  stripHit: 11,        // how hard a bump has to be to knock the ball loose
+  catchSpeed: 36,      // the cradle can't hold a ball that arrives faster than this
+};
+
+// The second axle: two tyres on swing arms, one each side, worked separately.
+// Hold = that tyre lifts and the car rears up. Let go = it whips over the top.
+export const ARM = {
+  length: 1.32,        // hub to tyre
+  tyre: 0.98,          // tyre radius
+  track: 1.62,         // half the width between left and right tyres
+  raiseTime: 1.15,     // seconds from flat to fully raised (this is your shot power)
+  top: 1.75,           // fully raised angle, radians
+  whip: 15,            // whip speed (radians/s) from a tap...
+  whipPower: 11,       // ...plus this much from fully raised
+  recover: 0.2,        // rest before that arm can lift again
+  hop: 4, hopPower: 9, // whipping both without the ball kicks the car off the ground (or the wall)
+  spin: 6,             // whipping one without the ball kicks the car round
+  grace: 0.06,         // let go of both within this and they count as together
+  stealReach: 1.5,
+};
+
+// Where the ball goes when the tyres fling it. There is no aim assist: it leaves along
+// your nose, plus whatever speed the car already has.
+export const THROW = {
+  up: 12, upPower: 17,   // lift from a tap, plus this much from fully raised
+  out: 3, outPower: 27,  // forward speed, same idea
+  hookYaw: 0.5,         // one tyre: ball leaves at this angle...
+  hookCurl: 0.85,        // ...and bends back this fast (radians/s)
+  hookPower: 0.96,
+  tapTime: 0.16,         // both tyres tapped quicker than this = pass (or a pop with no team-mate)
+  threeLine: 29,         // distance from the hoop that counts as a three
 };
 
 export const BALL = {
-  radius: 0.95,
+  radius: 1.25,
   bounce: 0.74,        // floor bounce
-  wallBounce: 0.62,
-  rimBounce: 0.56,
-};
-
-export const SHOT = {
-  chargeTime: 0.95,    // seconds for the meter to fill
-  tapTime: 0.15,       // shorter press than this = pass / pop
-  windowNear: 0.13,    // half-size of the green zone up close
-  windowFar: 0.06,     // half-size of the green zone from deep
-  contested: 0.65,     // green zone shrinks to this with a defender close
-  aimCone: 1.35,       // radians either side of the nose that still aim at the hoop
-  threeLine: 20,       // distance from the rim that counts as a three
-};
-
-export const FLIP = {  // the no-ball flip: block shots, knock the ball loose
-  reach: 4.3,
-  height: 6.2,
-  cooldown: 1.0,
+  wallBounce: 0.8,       // lively, so banking it in takes touch
+  rimBounce: 0.55,
 };
 
 export const WORLD = { gravity: 30 };
 
 export const COURT = {
-  halfL: 38, halfW: 25, corner: 12, fillet: 5, ceiling: 26, wall: 13,
+  halfL: 56, halfW: 36, corner: 17, fillet: 7.5, ceiling: 36, wall: 23,
 };
 
+// D-shaped hoop: the flat side is bolted to the end wall. Big enough to drop a car through.
 export const HOOP = {
-  x: 30.5, y: 6.6, r: 2.0, tube: 0.13,
-  boardX: 33.05, boardT: 0.16, boardW: 3.3, boardLo: 5.9, boardHi: 10.8,
+  y: 10.5,             // rim height
+  R: 5.5,              // half its width along the wall
+  S: 2.6,              // straight part before the curve starts
+  tube: 0.24,
+  aim: 4.2,            // centre of the opening, measured from the wall
 };
 
 export const TEAMS = [
@@ -70,7 +90,7 @@ export const PAINTS = [
 
 export const PADS = [
   // x, z, big?
-  [0, 20, 1], [0, -20, 1], [26, 18, 1], [26, -18, 1], [-26, 18, 1], [-26, -18, 1],
-  [10, 9, 0], [10, -9, 0], [-10, 9, 0], [-10, -9, 0], [19, 0, 0], [-19, 0, 0],
-  [13, 19, 0], [13, -19, 0], [-13, 19, 0], [-13, -19, 0], [34, 0, 0], [-34, 0, 0],
+  [0, 29, 1], [0, -29, 1], [39, 26, 1], [39, -26, 1], [-39, 26, 1], [-39, -26, 1],
+  [15, 13, 0], [15, -13, 0], [-15, 13, 0], [-15, -13, 0], [29, 0, 0], [-29, 0, 0],
+  [20, 28, 0], [20, -28, 0], [-20, 28, 0], [-20, -28, 0], [45, 13, 0], [45, -13, 0], [-45, 13, 0], [-45, -13, 0],
 ];

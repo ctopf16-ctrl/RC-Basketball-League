@@ -8,7 +8,7 @@ const KEYS = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA:
 export function listen({ onKind, onTap }) {
   const kind = (k) => { if (pad.kind !== k) { pad.kind = k; onKind(k); } };
   addEventListener('keydown', (e) => {
-    const k = KEYS[e.code]; if (!k || e.metaKey || e.altKey || e.ctrlKey) return;
+    const k = KEYS[e.code] || (twin.on && /^Key[IK]$/.test(e.code) && 'twin'); if (!k || e.metaKey || e.altKey || e.ctrlKey) return;
     const playing = document.body.dataset.view === 'play';
     if (playing) { e.preventDefault(); kind('keys'); }
     if (!e.repeat) { pad.keys.add(e.code); if (/^Arrow|^Key[WASD]$/.test(e.code)) scheme(e.code[0] === 'A'); if (k === 'cam' || k === 'pause') onTap(k); }

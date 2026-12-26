@@ -372,11 +372,12 @@ export class Match {
     if (held && inp.aim != null) c.aim = up ? lerp(c.aim, clamp(inp.aim, 0, 1), 1 - exp(-THROW.aimEase * dt)) : clamp(inp.aim, 0, 1);
     if (fake && up) this.emit('fake', { car: c, q: max(...c.arms.map(a => a.q)) });
     if (inp.left || inp.right) { const to = inp.bend ?? null; c.bend = to === null || c.bend === null || !up ? to : lerp(c.bend, to, 1 - exp(-THROW.steerEase * dt)); } // letting go keeps the last aim
+    const ready = !c.sticks || c.arms.every(a => a.state === 'down' && a.rest <= 0); // a slingshot raises both together, as soon as a flip has settled
     c.arms.forEach((a, i) => {
-      const want = !!(i ? inp.right : inp.left), press = want && !a.was; a.was = want; a.t += dt; a.rest = max(0, a.rest - dt); a.buf = press ? 0.3 : want ? max(0, a.buf - dt) : 0;
+      const want = !!(i ? inp.right : inp.left), press = want && !a.was; a.was = want; a.t += dt; a.rest = max(0, a.rest - dt); a.buf = press || (want && c.sticks) ? 0.3 : want ? max(0, a.buf - dt) : 0;
       if (press) edge |= i ? 2 : 1;
       // Only a fresh press loads a throw, so scooping the ball mid-flip never fires it by accident.
-      if (held && a.buf > 0 && a.state === 'down' && a.rest <= 0 && live) Object.assign(a, { state: 'up', press: 0, th: 0, q: 0, buf: 0 });
+      if (held && a.buf > 0 && a.state === 'down' && a.rest <= 0 && ready && live) Object.assign(a, { state: 'up', press: 0, th: 0, q: 0, buf: 0, dir: 1 });
       if (a.state === 'up') {
         if (fake) { a.state = 'lower'; a.q = 0; return; } // pump fake: the ball stays put
         a.press += dt;
@@ -427,7 +428,7 @@ export class Match {
     const [l, r] = s.v, d = l - r, gap = max(0, abs(d) - TWIN.same) / (2 - TWIN.same), k = gap ? TWIN.turn * 2 ** TWIN.turnCurve : 0, across = l * r < 0;
     // one stick up and one in the middle is a gap of a half: that turns by TWIN.turn, and it grows to a full turn from there
     const turn = sign(d) * (gap <= 0.5 ? k * gap ** TWIN.turnCurve : lerp(TWIN.turn, 1, (gap - 0.5) * 2)), out = { steer: turn, throttle: across ? (l + r) / 2 : abs(l) > abs(r) ? l : r, brake: across ? TWIN.spinBrake * min(abs(l), abs(r)) : 0, direct: true, drift: false, left: false, right: false, flick: flick[0] || flick[1] ? flick : null };
-    s.bend = sign(d) * clamp((abs(d) - TWIN.bendFrom) / (1.2 - TWIN.bendFrom), 0, 1);
+    if (!out.flick) s.bend = sign(d) * clamp((abs(d) - TWIN.bendFrom) / (1.2 - TWIN.bendFrom), 0, 1);
     if (this.shot === 'aim' && this.ball.holder === c) this.sling(c, out, w);
     return out;
   }
@@ -445,17 +446,17 @@ export class Match {
   flicked(c, inp) {
     const s = c.sticks, [a, z] = inp.flick, join = s.t < TWIN.pair && !(a && z) && !!(a ? !s.f[0] && s.f[1] : s.f[0] && !s.f[1]);
     if (!join) Object.assign(s, { f: [a, z], t: 0, buf: TWIN.buffer, done: false, was: null, back: c.back, vel: this.shot === 'flip' && this.ball.holder === c ? this.bent(c) : null }); // the ring is right as the first thumb leaves
-    else { s.f = [a || s.f[0], z || s.f[1]]; if (s.was) this.flickMove(c, inp); }
+    else { s.f = [a || s.f[0], z || s.f[1]]; if (s.was && c.stun <= 0) this.flickMove(c, inp); }
   }
   flickMove(c, inp) {
-    const s = c.sticks, F = c.flip, b = this.ball, [a, z] = s.f, two = !!(a && z), spin = two && a * z < 0, back = two && !spin && a < 0, side = spin ? sign(a) : two ? 0 : a ? -1 : 1, mine = this.owner === c;
+    const s = c.sticks, F = c.flip, b = this.ball, [a, z] = s.f, two = !!(a && z), spin = two && a * z < 0, back = two && !spin && a < 0, side = spin ? sign(a) : two ? 0 : a ? -1 : 1, mine = this.owner === c, late = !!s.was;
     if (s.done) return; // that flick already did something with the ball
     if (s.was) { Object.assign(F, s.was.F); set(c.v, s.was.v); } else s.was = { F: { t: F.t, chain: F.chain }, v: { ...c.v } }; // the second thumb: take back the roll to one side that had begun
     s.buf = 0;
     const slam = mine && c.p.y > HOOP.y && flat(c.p, HOOPS[c.p.x > 0 ? 0 : 1]) < CAR.dunkFrom + 4; // above the rim you go down with the ball
     if (slam) s.hang = [0, 0];
     else if (b.pop === c) { if (b.freeT > TWIN.again) { s.done = true; this.popShot(c, 0, inp); F.side = side; } return; }
-    else if (mine && this.shot === 'pop' && !spin) {
+    else if (mine && this.shot === 'pop' && !spin && !(late && b.holdT < POPSHOT.wait)) { // got the ball between your two thumbs: that is still a flip
       if (b.holdT < POPSHOT.wait) return;
       s.done = true; if (inp.pass) this.pass(c); else this.popUp(c);
       c.arms.forEach((m, i) => { if (s.f[i]) Object.assign(m, { state: 'whip', t: 0, om: PI / 0.34, thrown: false, dir: 1 }); }); return;
@@ -469,7 +470,7 @@ export class Match {
     else if (!two && (a || z) < 0) this.startFlip(c, side, 0, { turn: TWIN.pivot, boost: 0, dir: -1 });
     else { this.startFlip(c, side, back ? -1 : 0, { boost: mine ? TWIN.carryFlip : 1 }); if (back) this.turned(c); }
   }
-  turned(c) { c.sticks.v = c.sticks.v.map(v => -v); } // it came down facing the other way, still rolling the same way
+  turned(c) { const s = c.sticks; s.v = s.f.map(v => -v); s.hang = [TWIN.hang, TWIN.hang]; } // it came down facing the other way, still rolling the same way
 
   // What a flip does to the ball: takes it off a rival, blocks a shot, or bats a high one forward.
   flipHits(c) {

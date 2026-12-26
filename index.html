@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>RC Basketball League</title>
-<meta name="claude:search" content="A 3D arcade basketball game played with remote-control stunt cars, on phone or computer. Raise the left tyre, the right tyre or both on swinging arms, then whip them over to throw, hook, bat or block the ball, or drive up the wall and drop through the big D-shaped hoop. Play computer drivers in 1v1, 2v2 or 3v3. Rooftop court at dusk in turquoise and hot pink. Car basketball, RC car sports game, car ball.">
+<meta name="claude:search" content="A 3D arcade basketball game played with remote-control stunt cars, on phone or computer. Flip for speed and to take the ball off a rival, whip your tyres over to throw or hook it, or drive up the wall and drop through the big D-shaped hoop. Play computer drivers in 1v1, 2v2 or 3v3. Rooftop court at dusk in turquoise and hot pink. Car basketball, RC car sports game, car ball.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="description" content="Car basketball with dual-axle stunt cars. Play on your phone or computer.">
 <meta name="theme-color" content="#2b2a6b">
@@ -19,7 +19,7 @@
 
 <main data-screen="menu">
   <h1>RC Basketball League</h1>
-  <p class="lead">Raise your left tyre, your right, or both. Whip them over to throw the ball, or drive up the wall and drop through the hoop.</p>
+  <p class="lead">Flip to go faster and to take the ball. Whip your tyres to throw it, or drive up the wall and drop through the hoop.</p>
   <div class="rows" id="rules">
     <div class="pick" data-pick="mode" role="group" aria-label="Mode"><button value="1">1v1</button><button value="2">2v2</button><button value="3">3v3</button><button value="0">Free shoot</button></div>
     <div class="pick vs" data-pick="skill" role="group" aria-label="Rivals"><button value="0">Rookie</button><button value="1">Pro</button><button value="2">All-star</button></div>
@@ -40,28 +40,27 @@
 <main data-screen="how" class="wide" hidden>
   <h2>How to play</h2>
   <ul>
-    <li><b>Work the second axle.</b> Hold left, right or both to lift those tyres on their arms. Let go and they whip over the top. The higher they are, the harder they hit.</li>
-    <li><b>Shoot.</b> Scoop the ball with your tyres down, then whip both. It leaves along your nose at your own speed. Nothing aims for you.</li>
-    <li><b>Hook.</b> Whip one tyre and the ball bends: left tyre swings it out right and back, right tyre the other way.</li>
-    <li><b>Hit it.</b> Swinging tyres are solid. Bat a loose ball out of the air, block a shot, or knock the ball off a rival.</li>
-    <li><b>Dunk.</b> Boost up the wall beside the hoop, turn across above the rim and let go. The net only opens downwards.</li>
-    <li><b>Kick off.</b> Without the ball, whipping both hops the car. On a wall it pushes you clear. Whipping one spins you.</li>
+    <li><b>Flip.</b> Without the ball, tap both tyres to flip forward and speed up. Flip again as you land and each one is faster, up to three.</li>
+    <li><b>Take the ball.</b> Flip into whoever has it and it is yours. Bumping them does nothing. The gold arrow means you are close enough.</li>
+    <li><b>Roll and turn back.</b> One tyre rolls you round a corner to that side. Flip while pulling back and you land facing the other way.</li>
+    <li><b>Pick it up.</b> Drive near a loose ball and it hops on. The arrow on the floor shows where it is.</li>
+    <li><b>Shoot.</b> With the ball, hold both tyres up and let go. Higher is harder. It leaves along your nose at your own speed, and nothing aims for you.</li>
+    <li><b>Hook and block.</b> Whip one tyre and the ball bends. Flip at a ball in the air to bat it or block a shot.</li>
+    <li><b>Dunk.</b> Drive up the wall beside the hoop, turn across above the rim and let go. The net only opens downwards.</li>
     <li><b>Score.</b> Two inside the arc or by dunk, three from outside. Tap both to pass. Tied at the buzzer? Next basket wins.</li>
   </ul>
   <table>
     <tr><th></th><th>Keyboard</th><th>Phone</th><th>Gamepad</th></tr>
     <tr><th>Drive</th><td>WASD, arrows</td><td>Left thumb</td><td>Stick, triggers</td></tr>
-    <tr><th>Left tyre</th><td>Q</td><td>L</td><td>LB</td></tr>
-    <tr><th>Right tyre</th><td>E</td><td>R</td><td>RB</td></tr>
-    <tr><th>Both tyres</th><td>Space</td><td>Both</td><td>A</td></tr>
-    <tr><th>Boost</th><td>Shift</td><td>Boost</td><td>B</td></tr>
+    <tr><th>Left tyre, roll left</th><td>Q</td><td>L</td><td>LB</td></tr>
+    <tr><th>Right tyre, roll right</th><td>E</td><td>R</td><td>RB</td></tr>
+    <tr><th>Both tyres: flip, shoot</th><td>Space, Shift</td><td>Flip, Shoot</td><td>A, B</td></tr>
     <tr><th>Drift</th><td>F, X</td><td>Drift</td><td>X</td></tr>
     <tr><th>Camera</th><td>C</td><td>Cam</td><td>Y</td></tr>
   </table>
   <div class="sets">
     <label><input type="checkbox" id="setSound" data-set="sound"> Sound</label>
-    <label><input type="checkbox" id="setEasy" data-set="easy"> Phone stick: car goes where you push</label>
-    <label><input type="checkbox" id="setCam" data-set="ballCam"> Camera follows the ball</label>
+    <label><input type="checkbox" id="setCam" data-set="followBall"> Camera locks onto the ball</label>
     <label><input type="checkbox" id="setLine" data-set="line"> Full aiming line (easier)</label>
     <label><input type="checkbox" id="setCalm" data-set="calm"> Less camera shake</label>
   </div>
@@ -76,15 +75,14 @@
   <div id="toast" aria-live="polite"><b></b><span></span></div>
   <div id="count"></div>
   <div id="meter" hidden><i id="mL"></i><i id="mR"></i><span id="range"></span></div>
-  <div id="tank"><b id="fuel">40</b><span>Boost</span></div>
   <div id="stick"><i id="nub"></i></div>
-  <div id="pads"><button data-hold="drift" id="drift">Drift</button><button data-hold="boost" id="boost">Boost</button><div id="tyres" role="group" aria-label="Second axle tyres"><span>L</span><span>Both</span><span>R</span></div></div>
+  <div id="pads"><button data-hold="drift" id="drift">Drift</button><div id="tyres" role="group" aria-label="Second axle tyres"><span>L</span><span id="mid">Flip</span><span>R</span></div></div>
 </section>
 
 <main data-screen="pause" class="mid" hidden>
   <h2>Paused</h2>
   <button class="go" data-do="resume">Resume</button>
-  <div class="sets"><label><input type="checkbox" id="pSound" data-set="sound"> Sound</label><label><input type="checkbox" id="pEasy" data-set="easy"> Phone stick: car goes where you push</label><label><input type="checkbox" id="pCam" data-set="ballCam"> Camera follows the ball</label></div>
+  <div class="sets"><label><input type="checkbox" id="pSound" data-set="sound"> Sound</label><label><input type="checkbox" id="pCam" data-set="followBall"> Camera locks onto the ball</label></div>
   <nav><button data-do="restart">Restart</button><button data-do="menu">Quit to menu</button></nav>
 </main>
 

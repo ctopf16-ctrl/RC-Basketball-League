@@ -4,31 +4,62 @@
 // ─────────────────────────────────────────────────────────────
 
 export const CAR = {
-  maxSpeed: 27,        // top speed without boost
-  boostSpeed: 42,      // top speed with boost
-  accel: 44,           // how hard it launches
-  boostAccel: 40,
-  brake: 70,
-  coast: 9,            // slow-down when you let go
-  reverseSpeed: 19,
-  turnSlow: 3.9,       // turning (radians/s) when slow: skid-steer, spins on the spot
-  turnFast: 1.95,      // turning at full boost
-  turnEase: 9,         // how quickly steering responds; lower = smoother, heavier
-  grip: 8.5,           // sideways grip; lower = more slidey
-  driftGrip: 1.8,      // grip while the drift button is held
-  driftTurn: 1.45,     // extra turning while drifting
-  carrySpeed: 0.92,    // speed multiplier while holding the ball
-  boostDrain: 27,      // boost used per second (tank is 100)
+  maxSpeed: 30,        // top speed on the throttle. Flipping takes you past it, see FLIP
+  accel: 56,           // how hard it launches
+  brake: 85,
+  coast: 14,           // slow-down when you let go
+  reverseSpeed: 20,
+  turnSlow: 5.4,        // turning (radians/s) when slow: skid-steer, spins on the spot
+  turnFast: 3.5,       // turning at full flip speed
+  turnEase: 9,         // how quickly a turn builds up: a tap is a nudge, a hold is a full turn
+  turnStop: 24,        // how quickly it stops when you let go, so you don't swing past
+  aimTurn: 0.5,        // turning while the tyres are raised with the ball: finer, for lining up
+  cornerSlow: 0.22,    // how much speed a full-lock corner scrubs off, so it never runs wide
+  airTurn: 0.75,       // turning while falling, compared with on the ground
+  grip: 13,            // sideways grip; lower = more slidey
+  follow: 0.85,        // share of the car's momentum that turns with the nose (1 = on rails)
+  driftFollow: 0.2,    // the same while drifting
+  driftGrip: 2.2,      // grip while the drift button is held
+  driftTurn: 1.4,      // extra turning while drifting
+  carrySpeed: 0.9,     // speed multiplier while holding the ball, so a chaser can catch you
   rideHeight: 0.98,
   maxHeight: 20,       // the highest a car can ride a wall
+  dunkFrom: 12, dunkPull: 60, // falling with the ball this near a hoop draws you over it
   airPush: 14,         // gentle nudge from the throttle while falling
-  protect: 1.3,        // seconds the ball can't be stolen after you pick it up
-  stripHit: 11,        // how hard a bump has to be to knock the ball loose
-  catchSpeed: 36,      // the cradle can't hold a ball that arrives faster than this
+};
+
+// Picking the ball up: drive near it. No need to line anything up.
+export const SCOOP = {
+  reach: 5,            // how close the ball has to be, in any direction
+  flipReach: 5.6,      // the same, mid-flip
+  high: 3.9,           // how far above the car it still drops into the cradle
+  pull: 64, pullFrom: 12, // a loose ball this close is drawn toward you, harder the nearer it is
+  catchSpeed: 62,      // faster than this and it bounces off
+  protect: 1.7,        // seconds the ball can't be taken after you get it...
+  human: [1.8, 1.3, 1], // ...times this for you, against rookie, pro, all-star
+};
+
+// Flipping: tap any tyre without the ball. It is your speed, your dodge and the only way to take the ball.
+export const FLIP = {
+  time: 0.42,          // seconds a flip lasts
+  rest: 0.06,          // gap before the next one
+  buffer: 0.2,         // press this early and the next flip still happens
+  kick: 15,            // speed added by a flip...
+  min: 38,             // ...at least up to this...
+  top: 45,             // ...and at most to this
+  chain: 0.4,          // flip again within this many seconds of landing to keep the chain
+  chainTop: 3,         // extra top speed for each flip in a chain (up to 3)
+  fade: 17,            // how fast the extra speed drains away afterwards
+  turn: 0.85,          // left or right tyre alone: rolls you this far round (radians)
+  steal: 5.8,          // flip this close to the carrier and the ball is yours
+  swat: 6.4,           // flip this close to a ball in the air and you hit it
+  stun: 0.55,          // seconds a flipped rival takes to recover
+  knock: 13,           // closing speed that rolls a rival who doesn't have the ball
 };
 
 // The second axle: two tyres on swing arms, one each side, worked separately.
-// Hold = that tyre lifts and the car rears up. Let go = it whips over the top.
+// With the ball: hold = that tyre lifts and the car rears up, let go = it whips over and throws.
+// Without the ball they flip the car instead, see FLIP.
 export const ARM = {
   length: 1.32,        // hub to tyre
   tyre: 0.98,          // tyre radius
@@ -37,11 +68,8 @@ export const ARM = {
   top: 1.75,           // fully raised angle, radians
   whip: 15,            // whip speed (radians/s) from a tap...
   whipPower: 11,       // ...plus this much from fully raised
-  recover: 0.2,        // rest before that arm can lift again
-  hop: 4, hopPower: 9, // whipping both without the ball kicks the car off the ground (or the wall)
-  spin: 6,             // whipping one without the ball kicks the car round
+  recover: 0.12,       // rest before that arm can lift again
   grace: 0.06,         // let go of both within this and they count as together
-  stealReach: 1.5,
 };
 
 // Where the ball goes when the tyres fling it. There is no aim assist: it leaves along
@@ -60,7 +88,8 @@ export const BALL = {
   radius: 1.62,
   gravity: 35,           // heavier than the cars, so it drops with some weight
   mass: 0.34,            // how much it shoves back on a car that hits it (0 = weightless)
-  bounce: 0.62,          // floor bounce
+  bounce: 0.55,          // floor bounce
+  roll: 0.6,             // how quickly a rolling ball slows down
   wallBounce: 0.68,
   rimBounce: 0.45,
 };
@@ -88,11 +117,4 @@ export const TEAMS = [
 export const PAINTS = [
   ['Pool blue', 0x1583f0], ['Lagoon', 0x10bfae], ['Lime', 0x9bd61b], ['Mango', 0xffb01f],
   ['Punch', 0xf4385f], ['Grape', 0x7d49e8], ['Chalk', 0xf2f0ea], ['Coal', 0x2b2d36],
-];
-
-export const PADS = [
-  // x, z, big?
-  [0, 34, 1], [0, -34, 1], [46, 30, 1], [46, -30, 1], [-46, 30, 1], [-46, -30, 1],
-  [18, 15, 0], [18, -15, 0], [-18, 15, 0], [-18, -15, 0], [34, 0, 0], [-34, 0, 0],
-  [24, 33, 0], [24, -33, 0], [-24, 33, 0], [-24, -33, 0], [53, 15, 0], [53, -15, 0], [-53, 15, 0], [-53, -15, 0],
 ];

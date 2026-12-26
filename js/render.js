@@ -206,12 +206,12 @@ export class Stage {
     });
   }
 
-  setCars(match, look) { // look = { paint, wheels } for the player's car
+  setCars(match, look, me = 0, looks = null) { // look = { paint, wheels } for the player's car. Online, looks has one for each person's car
     for (const c of this.cars) { this.scene.remove(c.root); c.own.forEach(g => g.dispose()); Object.values(c.mat).forEach(m => m.dispose()); }
     this.cars = match.cars.map((c) => {
-      const mine = c.human, t = TEAMS[c.team].color;
-      const paint = mine ? PAINTS[look.paint][1] : c.team ? [t, 0xf6efe2, 0x2b2d36][c.slot] : [0x10bfae, 0xf6efe2, 0x2b2d36][c.slot];
-      const m = makeCar(paint, mine ? PAINTS[look.wheels][1] : c.team ? [0x2b2d36, t, t][c.slot] : [0x2b2d36, t, t][c.slot], t);
+      const friend = looks && c.id !== me && c.human && PAINTS[looks[c.id]?.paint] && looks[c.id].paint !== look.paint ? looks[c.id] : null, own = c.id === me && c.human ? look : friend, mine = !!own, t = TEAMS[c.team].color; // a friend with your paint gets the team's, so you can tell them apart
+      const paint = mine ? PAINTS[own.paint][1] : c.team ? [t, 0xf6efe2, 0x2b2d36][c.slot] : [0x10bfae, 0xf6efe2, 0x2b2d36][c.slot];
+      const m = makeCar(paint, mine ? (PAINTS[own.wheels] || PAINTS[0])[1] : c.team ? [0x2b2d36, t, t][c.slot] : [0x2b2d36, t, t][c.slot], t);
       m.roll = 0; this.scene.add(m.root); return m;
     });
   }

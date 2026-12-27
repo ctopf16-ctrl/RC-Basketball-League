@@ -1,11 +1,11 @@
 // The page around a match: menus, controls, labels and online play. Night Court, Block Party and Junkyard all run on it.
-// game: { rules, store: where settings are kept, Stage, audio, teams, words: { zip, ring, slam } }
+// game: { rules, store: where settings are kept, Stage, audio, teams, words: { zip, ring, slam }, led: draws the scores and the clock (optional) }
 import { Match, STEP } from './sim.js';
 import { HOT } from './config.js';
 import { Sync } from '../../net/sync.js';
 import { SHOEBOX } from '../../net/state.js';
 
-export function run({ rules, store, Stage, audio, teams: TEAMS, words }) {
+export function run({ rules, store, Stage, audio, teams: TEAMS, words, led = (el, t) => { el.textContent = t; } }) {
   const net = new URLSearchParams(location.search).has('net') && parent !== window ? parent.rcnet : null; // inside the online lobby
   const $ = (id) => document.getElementById(id), body = document.body, coarse = matchMedia('(pointer: coarse)').matches;
   const save = { mode: '1', skill: '0', minutes: '2', sound: true, music: true, calm: matchMedia('(prefers-reduced-motion: reduce)').matches, learnt: {} }; try { Object.assign(save, JSON.parse(localStorage.getItem(store) || '{}')); } catch {}
@@ -23,7 +23,7 @@ export function run({ rules, store, Stage, audio, teams: TEAMS, words }) {
   if (net) Object.assign(acts, { again: () => net.again(), menu: () => net.lobby() });
   document.addEventListener('click', (e) => { const b = e.target.closest('[data-do]'); if (b) { audio.wake(); acts[b.dataset.do](); b.blur(); } });
   document.querySelectorAll('[data-pick]').forEach(box => { const k = box.dataset.pick, d = () => { box.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(save[k]) === b.value)); $('rules').dataset.free = save.mode === '0'; }; box.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { save[k] = b.value; keep(); d(); } }); d(); });
-  document.querySelectorAll('[data-set]').forEach(i => { const k = i.dataset.set; i.checked = !!save[k]; i.addEventListener('change', () => { save[k] = i.checked; keep(); document.querySelectorAll(`[data-set=${k}]`).forEach(o => { o.checked = i.checked; }); if (k === 'sound') audio.setSound(i.checked); if (k === 'music') audio.setMusic?.(i.checked); }); }); audio.setSound(save.sound); audio.setMusic?.(save.music);
+  document.querySelectorAll('[data-set]').forEach(i => { const k = i.dataset.set; i.checked = !!save[k]; i.addEventListener('change', () => { save[k] = i.checked; keep(); document.querySelectorAll(`[data-set=${k}]`).forEach(o => { o.checked = i.checked; }); if (k === 'sound') audio.setSound(i.checked); if (k === 'music') audio.setMusic?.(i.checked); if (k === 'calm') body.dataset.calm = save.calm; }); }); body.dataset.calm = !!save.calm; audio.setSound(save.sound); audio.setMusic?.(save.music);
 
   for (const t of ['pointerdown', 'touchend', 'keydown']) document.addEventListener(t, () => audio.wake()); // iPhones only count the end of a touch
 
@@ -69,18 +69,18 @@ export function run({ rules, store, Stage, audio, teams: TEAMS, words }) {
     return inp;
   }
 
-  // ── paper labels ──
-  const who = (c) => c === m.cars[mine] ? 'You' : c.human ? 'Your friend' : `${TEAMS[c.team].one || TEAMS[c.team].name} ${c.slot + 1}`, old = {}, put = (id, v) => { if (old[id] !== v) { old[id] = v; $(id).textContent = v; } };
+  // ── labels ──
+  const who = (c) => c === m.cars[mine] ? 'You' : c.human ? 'Your friend' : `${TEAMS[c.team].one || TEAMS[c.team].name} ${c.slot + 1}`, old = {}, put = (id, v) => { if (old[id] !== v) { old[id] = v; $(id).textContent = v; } }, bulbs = (id, v) => { v = String(v); if (old[id] !== v) { old[id] = v; led($(id), v); } };
   function note(a, b = '', cls = '', t = 1.7) { const e = $('note'); e.className = ''; void e.offsetWidth; e.firstElementChild.textContent = a; e.lastElementChild.textContent = b; e.className = 'on ' + cls; noteT = t; }
-  const count = (t) => { const c = $('count'); c.className = ''; void c.offsetWidth; c.textContent = t; c.className = t ? 'on' : ''; };
+  const count = (t) => { const c = $('count'); c.className = ''; void c.offsetWidth; c.textContent = c.dataset.t = t; c.className = t ? 'on' : ''; };
   function hud() {
-    put('s0', m.score[0]); put('s1', m.score[1]); const t = m.practice || m.overtime ? m.clock : Math.ceil(m.clock); put('clock', (m.overtime ? '+' : '') + Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0'));
+    bulbs('s0', m.score[0]); bulbs('s1', m.score[1]); const t = m.practice || m.overtime ? m.clock : Math.ceil(m.clock); bulbs('clock', (m.overtime ? '+' : '') + Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0'));
     const me = m.cars[mine], held = m.ball.holder === me; const load = held && me.loading, l = load && m.lob(me), now = !!l && l.grade > 0; if (now && !ripe) { audio.sound({ type: 'ripe' }); buzz(12); } ripe = now;
     const up = !held && (m.rules.hook ? m.threat(me) : me.vault), hit = up && m.inReach(me), dry = up && (m.rules.hook ? me.reel > 0 : me.swung); if (hit && !struck) { audio.sound({ type: 'ripe' }); buzz(12); } struck = hit;
     put('act', load ? (now ? 'Let go' : 'Wait') : held ? 'Shoot' : up ? (m.rules.hook ? (dry ? 'Reeling' : 'Hook') : 'Swat') : words.zip); B.classList.toggle('ball', held); B.classList.toggle('now', now || hit); B.classList.toggle('wait', up ? dry : !held && me.rest > 0.05);
     body.dataset.double = m.double && !m.overtime; body.dataset.hot = m.hot;
     const t2 = noteT > 0 && !now ? '' : tip(); put('hint', t2); $('hint').classList.toggle('now', now || hit); $('hint').hidden = !t2;
-    for (const i of [0, 1]) { const n = m.lastTeam === i ? Math.min(HOT.need, m.streak) : 0, e = $('f' + i); if (e.dataset.n !== String(n)) e.dataset.n = n; } // paper flames: baskets in a row
+    for (const i of [0, 1]) { const n = m.lastTeam === i ? Math.min(HOT.need, m.streak) : 0, e = $('f' + i); if (e.dataset.n !== String(n)) e.dataset.n = n; } // baskets in a row
     if (kind === 'touch') { const r = spot || (spot = B.getBoundingClientRect()), under = (p) => { const q = stage.onScreen(p); return q.x > r.left - 18 && q.y > r.top - 18; }; B.classList.toggle('thin', under(me.p) || under(m.ball.p)); } // see through the button when play is behind it
   }
   const buzz = (n) => { try { if (kind === 'touch') navigator.vibrate?.(n); } catch {} };
@@ -90,7 +90,7 @@ export function run({ rules, store, Stage, audio, teams: TEAMS, words }) {
     case 'grab': if (own) learn('ball'); break;
     case 'steal': if (own) { learn('take'); note('Got it!', '', `t${me.team} small`, 0.8); } else if (e.victim === me) note('They took it', '', `t${1 - me.team} small`, 0.8); if (own || e.victim === me) { buzz(25); if (!save.calm && !sync) hold = 0.07; } break; case 'swat': if (own && e.block) { note('Blocked!', '', `t${me.team} small`, 0.9); learn('block'); buzz(40); if (!save.calm && !sync) hold = 0.06; } else if (e.victim === me) note('They blocked it', '', `t${1 - me.team} small`, 0.9); break;
     case 'double': note('Double points', 'Last 20 seconds', '', 1.6); break; case 'ready': count('Ready'); break; case 'go': count('Go'); setTimeout(count, 500, ''); break; case 'overtime': note('Extra time', 'Next basket wins', '', 1.6); break; case 'over': setTimeout(results, 1000, m); } }
-  function results(d) { if (d !== m || (view !== 'play' && !(net && view === 'pause'))) return; clear(); net?.over(); $('verdict').textContent = m.winner === m.cars[mine].team ? 'You win' : 'They win'; $('verdict').className = 't' + m.winner; $('final').textContent = `${m.score[0]} – ${m.score[1]}`; $('box').innerHTML = m.cars.map(c => `<tr class="t${c.team}"><th>${who(c)}</th><td>${+c.stats.pts}</td><td>${+c.stats.makes}/${+c.stats.shots}</td><td>${+c.stats.steals}</td><td>${+c.stats.blocks}</td><td>${+c.stats.dunks}</td></tr>`).join(''); show('over'); }
+  function results(d) { if (d !== m || (view !== 'play' && !(net && view === 'pause'))) return; clear(); net?.over(); $('verdict').textContent = m.winner === m.cars[mine].team ? 'You win' : 'They win'; $('verdict').className = 't' + m.winner; led($('final'), `${m.score[0]} – ${m.score[1]}`); $('box').innerHTML = m.cars.map(c => `<tr class="t${c.team}"><th>${who(c)}</th><td>${+c.stats.pts}</td><td>${+c.stats.makes}/${+c.stats.shots}</td><td>${+c.stats.steals}</td><td>${+c.stats.blocks}</td><td>${+c.stats.dunks}</td></tr>`).join(''); show('over'); }
   function frame(t) {
     requestAnimationFrame(frame); const dt = Math.min(0.05, Math.max(0, (t - last) / 1000 || 0)); last = t; if (view === 'idle' || (view === 'pause' && !sync)) return;
     const play = view === 'play', live = play || (sync && view === 'pause'), i = play ? read() : IDLE, wait = sync && (sync.waiting || net.hold), slam = live && !sync && !save.calm && m.cars.some(c => c.slam && c.slam.t > 0.42); pace += ((slam ? 0.38 : 1) - pace) * Math.min(1, dt * (slam ? 16 : 7)); // a slam slows down for a moment

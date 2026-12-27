@@ -55,19 +55,19 @@ export const RULES = {
       off: 4.6,               // you stay this far from the middle of the rim
     },
   },
-  // Junkyard: tow trucks. The winch throws a hook up at a ball that goes over you
+  // Junkyard: the car stands its arms on end and stretches them, and the front tyres go up to meet a ball that goes over you (c.hook in sim.js is where they are)
   tow: {
     reach: 5.6, reachBot: 4.4, near: 23, cone: 0.75, lead: 0.7, protect: 1.3,
     hook: {
-      over: 5.2,              // the ball has to be this nearly overhead, measured along the floor from the truck
-      len: 14,                // how much rope there is. A shot peaks about 9 above the boom, so height is no trouble
-      speed: 70,              // how fast the hook flies
+      over: 5.2,              // the ball has to be this nearly overhead, measured along the floor from the car
+      len: 14,                // how far the arms stretch. A shot peaks about 9 above them, so height is no trouble
+      speed: 70,              // how fast the tyres go up
       time: 0.2,              // how long it stays out looking for the ball
-      back: 0.4,              // seconds to come back down
-      rest: 2.4,              // seconds from one throw to the next. A shot takes about 1.4, so one try each
-      size: 1,              // how close the hook has to pass to the skin of the ball
+      back: 0.4,              // seconds to fold back down
+      rest: 2.4,              // seconds from one stretch to the next. A shot takes about 1.4, so one try each
+      size: 1,              // how close the tyres have to pass to the skin of the ball
       drop: 0.5,              // share of the ball's own speed it bounces back with, so it drops loose instead of in your lap
-      grab: false,            // true = the hook keeps the ball instead of knocking it down
+      grab: false,            // true = the tyres keep the ball instead of knocking it down
     },
   },
 };

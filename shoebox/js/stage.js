@@ -42,7 +42,7 @@ export class Stage {
     this.arrow = this.add(new T.ExtrudeGeometry(flatShape([[0, 0], [2.6, 2.8], [1.05, 2.8], [1.05, 5.4], [-1.05, 5.4], [-1.05, 2.8], [-2.6, 2.8]]), { depth: 0.5, bevelEnabled: false }).translate(0, 0, -0.25), mat(K.arrow, null, { emissive: K.arrowGlow })); this.arrow.visible = false;
     // a ring of paper tabs round a carrier who can't be robbed yet
     const gd = this.guard = new T.Group(); for (let i = 0; i < 10; i++) { const t = new T.Mesh(new T.BoxGeometry(1.5, 0.1, 0.62), new T.MeshLambertMaterial({ color: K.guard[1 - i % 2], emissive: K.guardGlow[1 - i % 2] })), q = i / 10 * PI * 2; t.position.set(cos(q) * 4.1, 0.16, sin(q) * 4.1); t.rotation.y = -q + PI / 2; t.castShadow = true; gd.add(t); } gd.visible = false; s.add(gd);
-    // blocks: a ring under your truck shows what counts as overhead, a spot shows what the ball is over, and a halo says now
+    // blocks: a ring under your car shows what counts as overhead, a spot shows what the ball is over, and a halo says now
     const flatRing = (r0, r1, n, c, o) => new T.Mesh(new T.RingGeometry(r0, r1, n).rotateX(-PI / 2), new T.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false })); this.zone = flatRing(0.93, 1, 48, K.zone, 0.9); this.fill = flatRing(0, 0.93, 48, K.zone, 0.16); this.zone.add(this.fill); this.under = flatRing(0, 1.3, 24, K.under, 0.6);
     this.halo = new T.Mesh(new T.RingGeometry(2.1, 2.75, 28), new T.MeshBasicMaterial({ color: K.now, transparent: true, depthTest: false })); this.halo.renderOrder = 9; for (const o of [this.zone, this.under, this.halo]) { o.visible = false; s.add(o); }
     this.ballFire = this.flames(5, 1.5, 0.85); this.ballFire.visible = false; s.add(this.ballFire);

@@ -3,10 +3,9 @@ import * as T from '../../vendor/three.min.js';
 import { cv, tex, rnd, jit } from '../../shoebox/js/stage.js';
 import { World, place, hot } from '../../shoebox/js/kit.js';
 import { puddles } from '../../shoebox/js/render.js';
-import { truck } from './truck.js';
 const { sin, cos, PI } = Math;
 export const yard = {
-  car: truck,
+  rig: 'stretch',
   name: 'Junkyard',
   teams: [
     { name: 'Bolts', one: 'Bolt', color: 0x2e8dff, css: '#2e8dff', dark: '#123f86', light: '#8fc4ff' },

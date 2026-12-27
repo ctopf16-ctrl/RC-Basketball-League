@@ -5,7 +5,6 @@ import * as T from '../../vendor/three.min.js';
 import { cv, tex, rnd, jit } from './stage.js';
 import { World, place, hot, lace, painted } from './kit.js';
 import { puddles } from './render.js';
-import { wedge } from './wedge.js';
 const { sin, cos, PI, max, min, abs, floor, round, hypot, sqrt } = Math;
 const PINK = 0xff3d9e, AQUA = 0x1fe9dc, LILAC = 0x9f74ff, WARM = 0xffb552, CORAL = 0xff5b3e, BULB = 0xffd08a, ORANGE = 0xff7a1e, CREAM = 0xfff0d6;
 const FRONT = -43, SHORE = 70, MOON = [0.66, 0.15, -0.74]; // where the hotel fronts stand, where the sea starts, where the moon hangs
@@ -202,7 +201,7 @@ function badge(g, S) { // a basketball going down into the sea
 }
 
 export const beach = {
-  car: wedge,
+  rig: 'beach',
   name: 'Block Party',
   teams: [
     { name: 'Sharks', one: 'Shark', color: 0x2f9bff, css: '#2f9bff', dark: '#134a8f', light: '#9ed2ff' },

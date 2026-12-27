@@ -6,7 +6,7 @@ import { HOOPS, RAMPS } from './sim.js';
 import { Stage, LOOK, cv, tex, rnd, jit, mat, flatShape, mix } from './stage.js';
 import { World, place, hot, tick, lace, painted } from './kit.js';
 import { Glow, Mirror } from './glow.js';
-import { makeCar, poseCar } from './carkit.js';
+import { makeCar, poseCar } from './twin.js';
 const { sin, cos, PI, max, min, abs, hypot, exp } = Math, L = BOX.halfL, W = BOX.halfW;
 const smooth = (t) => t * t * (3 - 2 * t);
 const NIGHT = { ...LOOK, dots: hot(0xfff0cc, 1.5), dotGlow: hot(0xffd890, 0.7), crossBack: 0x0a0c18, off: hot(0xff3a24, 1.5), on: hot(0x4dff5e, 1.6), onDots: hot(0x5dff6a, 1.6), disc: hot(0xffb52e, 0.95), bull: hot(0xfff6e0, 1.05), mark: hot(0xfff0cc, 1.3), arrow: 0xffc23a, arrowGlow: hot(0xffa51e, 1.1),

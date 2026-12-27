@@ -21,7 +21,13 @@ export function sound(e, me) {
   const mine = e.car === me, d = e.car ? Math.hypot(e.car.p.x - me.p.x, e.car.p.z - me.p.z) : 0, near = mine ? 1 : Math.max(0.15, 1 - d / 45);
   switch (e.type) {
     case 'bounce': { const v = Math.min(0.5, e.power * 0.022); if (e.hit === 'rim') { tone(410, 0.5, { type: 'triangle', to: 380, vol: v }); tone(1130, 0.25, { vol: v * 0.4 }); } else if (e.hit === 'board') { tone(170, 0.2, { to: 110, vol: v }); hiss(900, 0.08, { vol: v }); } else { tone(118, 0.24, { to: 40, vol: Math.min(0.6, v * 1.6) }); tone(210, 0.07, { type: 'triangle', to: 90, vol: v * 0.6 }); hiss(320, 0.07, { vol: v * 0.6 }); } break; }
-    case 'basket': hiss(5200, 0.34, { to: 1600, vol: 0.5, q: 0.7 }); [523, 659, 784, 1047].slice(0, e.pts === 3 ? 4 : 3).forEach((f, i) => tone(f * (e.team === me.team ? 1 : 0.75), 0.3, { type: 'triangle', vol: 0.2, at: 0.12 + i * 0.08 })); break;
+    case 'jump': tone(120, 0.3, { type: 'triangle', to: 480, vol: 0.32 * near }); hiss(500, 0.3, { to: 2400, vol: 0.3 * near }); break;
+    case 'leap': tone(170, 0.26, { type: 'triangle', to: 620, vol: 0.28 * near }); hiss(700, 0.25, { to: 2800, vol: 0.28 * near }); break;
+    case 'trick': hiss(700 + e.n * 300, 0.32, { to: 3000 + e.n * 600, vol: 0.35 * near, q: 0.8 }); tone(330 * (1 + e.n * 0.25), 0.2, { type: 'triangle', to: 700 + e.n * 200, vol: 0.2 * near }); break;
+    case 'lob': tone(280, 0.35, { type: 'triangle', to: 760, vol: 0.24 * near }); hiss(900, 0.14, { to: 2200, vol: 0.18 * near }); break;
+    case 'meet': tone(520, 0.1, { type: 'square', to: 900, vol: 0.12 * near }); hiss(1800, 0.09, { vol: 0.35 * near }); break;
+    case 'slam': hiss(400, 0.36, { to: 3400, vol: 0.4 * near, q: 0.7 }); break;
+    case 'basket': if (e.slam) { tone(74, 0.5, { to: 30, vol: 0.7 }); tone(300, 0.5, { type: 'square', to: 262, vol: 0.12 }); tone(905, 0.4, { type: 'triangle', to: 880, vol: 0.14 }); hiss(1200, 0.2, { to: 300, vol: 0.5 }); } hiss(5200, 0.34, { to: 1600, vol: 0.5, q: 0.7 }); [523, 659, 784, 1047].slice(0, e.pts > 2 ? 4 : 3).forEach((f, i) => tone(f * (e.team === me.team ? 1 : 0.75), 0.3, { type: 'triangle', vol: 0.2, at: 0.12 + i * 0.08 })); break;
     case 'shoot': hiss(600, 0.3, { to: 2600, vol: 0.3 * near }); tone(180, 0.16, { type: 'square', to: 420, vol: 0.1 * near }); break;
     case 'fake': tone(260, 0.12, { type: 'triangle', to: 130, vol: 0.18 * near }); hiss(900, 0.1, { to: 400, vol: 0.12 * near }); break;
     case 'pass': case 'throw': hiss(500, 0.2, { to: 1500, vol: 0.22 * near }); break;

@@ -8,6 +8,7 @@ export { Roof, Twin, Box, STEP };
 
 export const GAMES = [
   ['aim', Roof, { shot: 'aim' }, ROOFTOP], ['flip', Roof, { shot: 'flip' }, ROOFTOP], ['pop', Roof, { shot: 'pop' }, ROOFTOP],
+  ['jump', Roof, { shot: 'jump' }, ROOFTOP], ['ramp', Roof, { shot: 'ramp' }, ROOFTOP], ['oop', Roof, { shot: 'oop' }, ROOFTOP],
   ['quick', Twin, { shot: 'flip' }, TWINSTICK], ['sling', Twin, { shot: 'aim' }, TWINSTICK], ['shoebox', Box, {}, SHOEBOX],
   ['blocks', Box, { rules: 'blocks' }, SHOEBOX], ['tow', Box, { rules: 'tow' }, SHOEBOX],
 ];

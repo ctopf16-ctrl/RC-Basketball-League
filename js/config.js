@@ -112,6 +112,51 @@ export const POPSHOT = {
   after: 0.3, afterFor: 1.2, // the flip that hits it is the shot, not a boost: the car keeps its speed, and for this many seconds it only builds up again this fast (1 = as usual)
 };
 
+// The three dunk games: Jump Slam, Ramp Slam and Alley-Oop. Nobody shoots. You get up above the rim with the ball and slam it.
+export const DUNK = {
+  games: ['jump', 'ramp', 'oop'],
+  reach: 9.8, low: 8.4,  // in the air, this close to the middle of the hoop and at least this high, the button slams it
+  time: 0.14, speed: 40, // how long the car takes to get over the rim: this, plus the distance at this speed
+  early: 0.36,           // a press this many seconds too soon still counts: the slam comes when it can
+  over: 3.4, arc: 1.7,   // how far above the rim it comes to, and how much it rises on the way
+  drive: 40,             // how fast it goes down through the net
+  most: 2,               // every flip in the air is a point more, up to this many...
+  cost: 3.2,              // ...but each one takes this much off your climb
+  push: 0.3,             // how much of the usual push you have in the air, so the speed you leave with is what counts
+  dodge: 0.9,            // seconds between two rolls or flips on the ground with the ball, so a chaser can catch you
+  top: 43,               // the fastest a flip with the ball makes you (Ramp Slam has its own)
+  leap: 19, leapTime: 0.36, leapPush: 34, // a flip this close to a rival in the air, or to their lob, takes you up to it, in this many seconds and no faster than this along the floor
+  swat: 4.1, late: 3,    // ...and this close to the ball it is a block, or this close once they are slamming it
+};
+// Jump Slam: hold to squat, let go to jump. Longer is higher.
+export const JUMP = {
+  squat: 0.5,            // seconds to be all the way down
+  low: 17, high: 28.5,   // speed upwards from a tap, and from a full squat
+  carry: 0.5,            // how much of your speed goes along with you
+  slow: 0.92,            // speed while squatting
+};
+// Ramp Slam: `from` is how far the edge is from the middle of the hoop, `side` how far round from straight ahead (radians).
+export const RAMPS = {
+  list: [
+    { from: 33.5, side: 0, high: 4.4, tilt: 0.66, wide: 11, down: 7.5 },   // the big one, outside the arc
+    { from: 17.5, side: 0.86, high: 3.5, tilt: 0.75, wide: 9, down: 5.6 },  // one on each side of the hoop
+    { from: 17.5, side: -0.86, high: 3.5, tilt: 0.75, wide: 9, down: 5.6 },
+  ],
+  skirt: 3,              // how wide the sloping sides are
+  top: 46, fade: 0.35,   // a flip with the ball makes you this fast, and it wears off this much slower than usual: it has to last until you are up the ramp
+};
+// Alley-Oop: lob the ball up to the rim, then get there and jump for it.
+export const OOP = {
+  gravity: 21,           // the lob hangs: how slowly it falls
+  front: 7.4, high: 13.8, // where it goes: this far in front of the middle of the hoop, this high. There it stops and hangs
+  far: 60,               // from further away than this it is thrown ahead instead
+  pace: 32, quick: 0.8, slow: 1.8, // it gets there when you would at this speed, but in no less and no more seconds than this
+  jump: 27, carry: 0.85, // how high you jump for it, and how much of your speed goes along
+  catch: 3.9,            // how close is close enough
+  early: 0.22,           // a jump this many seconds too soon waits for the right moment
+  reach: 13, low: 6.5,   // once you have it, the slam comes from further out than usual, and from lower down: meeting it is the hard part
+};
+
 export const BALL = {
   radius: 1.62,
   gravity: 35,           // heavier than the cars, so it drops with some weight

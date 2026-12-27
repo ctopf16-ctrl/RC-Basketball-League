@@ -1,9 +1,18 @@
-// The three rooftop versions: same court and cars, a different way to shoot, a different time of day.
+// The three rooftop versions: same court and cars, a different way to shoot, a different time of day. Then the three dunk games, on the same court.
+// type: which block of the start screen it is in. ramps: put the ramps up, with boards in the colour `ply`.
 import { TEAMS } from './config.js';
 import { nightLook } from '../night/stage.js';
 import { roof } from '../night/roof.js';
 import { flip } from '../night/flip.js';
 import { pop } from '../night/pop.js';
+import { jump } from '../night/jump.js';
+import { ramp } from '../night/ramp.js';
+import { oop } from '../night/oop.js';
+
+const TRICKS = ['Tricks', 'Every flip or roll in the air before the slam is a point more, up to two. Each one costs you some height, so go up fast.'],
+  POINTS = ['Points', 'Two for a slam. Three if you took off outside the arc.'],
+  STOP_IT = ['Stop a slam', 'On the ground, flip into them and take the ball as always. Once they are up in the air, a flip near them takes you up too, and knocks the ball loose.'],
+  PASS = ['Pass', 'With team-mates, pull back and tap.'];
 
 export const VERSIONS = {
   aim: {
@@ -51,6 +60,51 @@ export const VERSIONS = {
       orb: [300, 130, '#ffffff', '#fffbe0', '255,250,215', 16], fog: 0xbfe2f5, hemi: [0xe6f4ff, 0x9a9a8c, 1.6], sun: [0xfff3d6, 2.7, -20, 62, 30], env: 0.7, exposure: 0.86,
       floor: 'paint', panes: [0x2f9be6, 0.62], line: '#ffffff', mark: '#ffe14d', centre: '#ffffff', ramp: 0x3b7fb5, steel: 0x4d7ea6, rail: 0x1d6fb4, roof: 0xb9b4a6, seat: 0x7fa9c6, towers: 0x7896ad,
       windows: ['#dff3ff', '#8fb2cc', 0.45], city: [0.55, 0.1, 0.25, 0.66], ball: '#f07a22', seam: '#33180d', dot: 0x0e3a75,
+    },
+  },
+  jump: {
+    type: 'dunk', night: jump, name: 'Jump Slam', lead: 'Your car jumps. Hold to squat, let go to take off, and tap above the rim to slam it.',
+    pads: ['Roll', 'Jump', 'Roll'],
+    how: [['Jump', 'With the ball, hold the button and the car squats. Let go and it jumps. A longer hold jumps higher, and your speed carries you forward.'],
+      ['Slam', 'The dots show where you will fly, gold when that reaches the rim. Up there, tap when the rim lights up and the car turns over and drives the ball down.'], POINTS, TRICKS, STOP_IT, PASS],
+    keys: [], teams: [['Springs', 0x24cf7a], ['Rockets', 0x8a5cff]], css: { night: '#2c1a52', sun: '#ffd257', ink: '#2c1a52' },
+    look: {
+      sky: [[0, '#5a4bb0'], [0.28, '#9a78d6'], [0.42, '#f0a6c0'], [0.5, '#ffd9b8'], [0.55, '#c9a4c8'], [1, '#6f5a9c']], stars: 30, cloud: 'rgba(255,240,245,.5)',
+      orb: [300, 200, '#ffffff', '#fff0d8', '255,225,190', 18], fog: 0xe2b4c8, hemi: [0xfff0f4, 0x7a6a90, 1.55], sun: [0xffe9cf, 2.5, -22, 62, 28], env: 0.7, exposure: 0.95,
+      floor: 'paint', burst: ['#efdcc4', '#f3e3cf', '#e79a86'], line: '#ffffff', mark: '#ffd23e', centre: '#3b2468', ramp: 0x5b3f92, steel: 0x7a5fb0, rail: 0xfff0dc, roof: 0x8f78b4, seat: 0x7560a6, towers: 0x5f4a92,
+      windows: ['#fff0c8', '#7d68ae', 0.4], city: [0.74, 0.1, 0.28, 0.5], ball: '#ec6f24', seam: '#2e150c', dot: 0x3b2468,
+    },
+  },
+  ramp: {
+    type: 'dunk', night: ramp, name: 'Ramp Slam', lead: 'Hit a ramp with some speed, throw in a flip on the way, and slam it when the rim lights up.',
+    pads: ['Roll', 'Flip', 'Roll'],
+    how: [['Take off', 'Drive up a ramp along the arrows. There are three at each hoop: one on each side, and a big one outside the arc.'],
+      ['Speed', 'Flip just before a ramp to fly further. You keep the ball when you flip here. The arrows turn gold when you are going to reach the rim.'],
+      ['Slam', 'Up there, tap when the rim lights up and the car turns over and drives the ball down.'], POINTS, TRICKS, STOP_IT, PASS],
+    keys: [], teams: [['Grinders', 0xff6a1f], ['Rollers', 0x1f8fff]], css: { night: '#14304a', sun: '#ffd24a', ink: '#14304a' },
+    look: {
+      ramps: true, ply: '#d09a5e',
+      sky: [[0, '#2f78bf'], [0.3, '#6db3e0'], [0.45, '#cfe6e4'], [0.52, '#ffeec4'], [0.56, '#c2c9c2'], [1, '#7f99a6']], stars: 0, cloud: 'rgba(255,255,255,.7)',
+      orb: [300, 190, '#ffffff', '#fff6d0', '255,240,190', 17], fog: 0xd6dfd6, hemi: [0xf0f6ff, 0x8c8a80, 1.5], sun: [0xffefc9, 2.7, -26, 58, 26], env: 0.65, exposure: 0.88,
+      floor: 'paint', burst: ['#aeb4b8', '#b7bdc0', '#a4abb0'], line: '#ffffff', mark: '#ffd24a', centre: '#22384c', ramp: 0x8b959c, steel: 0x5b6c78, rail: 0xffd24a, roof: 0x9aa09c, seat: 0x7f8f98, towers: 0x5a6a74,
+      windows: ['#eaf6ff', '#8a9ba6', 0.45], city: [0.55, 0.08, 0.12, 0.6], ball: '#f07a22', seam: '#33180d', dot: 0x14304a,
+    },
+  },
+  oop: {
+    type: 'dunk', night: oop, name: 'Alley-Oop', lead: 'Tap to lob the ball up to the rim, chase it, and tap again to jump. Meet it up there and slam it.',
+    pads: ['Roll', 'Lob', 'Roll'],
+    how: [['Lob', 'With the ball, tap once and it floats up to the front of the rim.'],
+      ['Go and get it', 'Drive at the hoop and tap again to jump. The dots turn gold when jumping now gets you to the ball. Meet it near the rim and the slam comes by itself.'],
+      ['Points', 'Two for a slam. Three if you lobbed it from outside the arc.'],
+      ['Tricks', 'A flip or a roll in the air before you catch it is a point more, up to two.'],
+      ['Team-mates', 'Anybody on your side can jump for the lob. Pull back and tap for an ordinary pass.'],
+      ['Stop it', 'A flip under a rival’s lob takes you up to it, and knocks it away.']],
+    keys: [], teams: [['Kings', 0xff4438], ['Aces', 0x35c8ff]], css: { night: '#0d3340', sun: '#ffcf6b', ink: '#0d3340' },
+    look: {
+      sky: [[0, '#0a2338'], [0.26, '#125164'], [0.4, '#3f9a92'], [0.48, '#f2c57e'], [0.52, '#ffe0a0'], [0.56, '#2f6a6e'], [1, '#0c2a36']], stars: 160, cloud: 'rgba(255,228,190,.25)',
+      orb: [300, 236, '#fffbe6', '#ffe9b0', '255,214,140', 19], fog: 0x8fb5a4, hemi: [0xdff4ee, 0x3d5a5c, 1.45], sun: [0xffe6bc, 2.5, -24, 62, 27], env: 0.7, exposure: 1.05,
+      floor: 'wood', line: '#fff8ea', mark: '#ffcf6b', centre: '#0f3d4a', ramp: 0x124653, steel: 0x2b6470, rail: 0xffe9c4, roof: 0x2c5a60, seat: 0x2a5f6a, towers: 0x1f4a56,
+      windows: ['#ffe08a', '#2f6470', 0.42], city: [0.5, 0.08, 0.35, 0.26], ball: '#ee7426', seam: '#2a1509', dot: 0x0f3d4a,
     },
   },
 };

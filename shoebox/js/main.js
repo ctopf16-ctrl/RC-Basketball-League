@@ -7,7 +7,6 @@ import { beach } from './beach.js';
 import * as audio from './audio.js';
 const blocks = document.body.dataset.rules === 'blocks', setting = blocks ? beach : strip, $ = (id) => document.getElementById(id);
 class Here extends Night { get setting() { return setting; } }
-{ const here = $(blocks ? 'pickBlocks' : 'pickClassic'); here.removeAttribute('href'); here.setAttribute('aria-current', 'page'); }
-if (blocks) { document.querySelector('h1').textContent = 'Block Party'; $('friend').href = '../online/index.html?game=blocks'; }
+if (blocks) { document.querySelector('h1').textContent = 'Block Party'; $('lead').textContent = 'Night Court on the beach. Drive up a ramp to fly and block their shots.'; }
 audio.station?.(blocks ? 'beach' : 'strip');
 run({ rules: blocks ? 'blocks' : 'classic', store: 'shoebox', Stage: Here, audio, teams: setting.teams, words: { zip: 'Zip' } });

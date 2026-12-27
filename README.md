@@ -1,6 +1,6 @@
 # RC Basketball League
 
-Arcade car basketball with dual-axle stunt cars, for phone and computer. Flip to go faster, and flip into a rival to take the ball. With the ball, aim it up or down and let go, throw it with a flip, or pop it up and hit it in three rooftop versions, or zip round a street court after dark. Play the computer, or a friend online with a three-letter code. Shots have no aim assist. Or drive up the wall and drop through the hoop, ball and all.
+Arcade car basketball with dual-axle stunt cars, for phone and computer. Flip to go faster, and flip into a rival to take the ball. With the ball, aim it up or down and let go, throw it with a flip, or pop it up and hit it in three rooftop versions, or zip round a street court after dark. Play the computer, or up to five friends online with a three-letter code. Shots have no aim assist. Or drive up the wall and drop through the hoop, ball and all.
 
 An original game: its own car, court, art, sound and rules. No downloads, accounts or build step.
 
@@ -26,7 +26,11 @@ Locally: `npm start`, then open the address it prints.
 
 ## The eight games
 
-The eight big buttons at the top of the menu. The first three share a court, cars and driving, with a different way to shoot and a different time of day. `?v=flip` or `?v=pop` on the address opens one directly.
+The start screen has a picture for each game, coloured by kind: **Classic** (Rooftop, Flip Shot, Pop Shot), **Two sticks** (Quick Flick, Slingshot) and **One button** (Night Court, Block Party, Junkyard). Tap one to open its page, choose 1v1, 2v2, 3v3 or Free shoot, the rivals and the length, and press Play. The One button games go up to 2v2.
+
+**Settings** (sound, music, camera, aiming line, day or night, your car's colours) count for every game. The browser's Back button takes you back a screen, and pauses a match.
+
+The Classic games share a court, cars and driving, with a different way to shoot and a different time of day. `?v=flip` or `?v=pop` on the address opens one directly.
 
 | | Look | How you play |
 |---|---|---|
@@ -39,7 +43,7 @@ The eight big buttons at the top of the menu. The first three share a court, car
 | **Block Party** (`/shoebox/?v=blocks`) | Beach court at night, palms and a moon. Sharks against Flamingos | Night Court with an easier defence: zips take the ball from further away, and a ramp throws you up to block shots and slams |
 | **Junkyard** (`/junkyard/`) | Scrapyard at night under sodium lights. Bolts against Rust | Night Court rules with a taller block. When a rival's shot goes over you, the button stands the car's arms upright and stretches them, and the front wheels knock the ball down |
 
-**Day or Night.** The first five each have a night version: pick **Night** in the menu (or put `look=night` on the address). It is one switch for all five, the rules don't change, and online each of you sees your own choice.
+**Day or Night.** The first five each have a night version: pick **Night** on the game's page or under Settings (or put `look=night` on the address). It is one switch for all five, the rules don't change, and online each of you sees your own choice.
 
 | | At night |
 |---|---|
@@ -55,15 +59,21 @@ In Flip Shot and Pop Shot a ring on the floor and a see-through ball show where 
 
 ## Play a friend online
 
-**Play a friend** in the menu of Rooftop, Flip Shot, Pop Shot, Night Court, Block Party or Junkyard. One person taps **Get a code** and sends the three letters, the other types them in. There is no public matchmaking: the code is the only way in, and a game holds two people. Then either of you picks a game, the teams (1v1, 2v2 with a computer driver each, or both of you against two) and the length. After a match, rematch or go back to the lobby and pick another; you stay connected.
+**Play a friend** on the start screen. One person taps **Get a code** and sends the three letters, the others type them in. A room holds six people: whoever made it and up to five friends. There is no public matchmaking, the code is the only way in.
 
-- Online games can't be paused. If someone switches to another app, the match waits for them.
-- If the connection drops, the same code gets you back in.
-- The two browsers connect straight to each other. Finding each other goes through free public services (the [PeerJS](https://peerjs.com) cloud, with two open MQTT services as a spare), so there is no server to run, but some school and work networks block them.
+Anybody in the room can pick the game, the sides and the length:
+
+- **1v1, 2v2 or 3v3.** Night Court, Block Party and Junkyard go up to 2v2.
+- **Sides.** You are put on the side with fewer people. Tap an empty car to move there. The computer drives the cars nobody takes.
+- **More people than cars?** The others watch, and can tap to follow another car. After each match they come on for the side that lost, which goes to the back of the queue.
+- Everybody's name is over their car, in the colour of their side.
+- Online games can't be paused. If someone switches to another app or loses the connection, the match waits for them. With three or more people playing, the computer takes their car after eight seconds, and they get it back when they return.
+- If the connection drops, the same code gets you back in. If the person who made the room leaves, the room closes.
+- Each browser connects straight to the one that made the room, so that person should have the best connection. Finding each other goes through free public services (the [PeerJS](https://peerjs.com) cloud, with two open MQTT services as a spare), so there is no server to run, but some school and work networks block them.
 
 ## Other games
 
-The **Other games** button. New games to try out go here: add a line to `js/other.js`.
+The **Other games** button on the start screen. New games to try out go here: add a line to `js/other.js`.
 
 | | Look | How it plays |
 |---|---|---|
@@ -142,11 +152,12 @@ Every game has its own `js/config.js` tuning sheet (Junkyard shares Night Court'
 - `js/sim.js`: physics and rules
 - `js/bots.js`: computer drivers
 - `js/render.js`: court, crowd, effects, camera
+- `index.html`, `css/style.css`: the start screen. The three colours are `--type-classic`, `--type-sticks` and `--type-street`, and the pictures are in `pics/`. `css/setup.css` is the page behind each rooftop game, and `js/pages.js` handles Back and the settings every game shares
 - `js/main.js`, `js/input.js`, `js/audio.js`: menus and HUD, controls, sound
 - `js/other.js`: the games in the Other category
 - `twinstick/`: Twin Stick, with its own copy of all of the above, so changing one never changes the other. `twinstick/js/twin.js` is the two sticks, and the numbers are under `TWIN` in `twinstick/js/config.js`
 - `tools/person.mjs`: a pretend player with slow eyes and clumsy thumbs, for trying out Twin Stick numbers: `node tools/person.mjs aim 6`
-- `net/`: online play. `link.js` finds the friend and connects, `sync.js` keeps the two copies of a match together, `state.js` turns a match into data
+- `net/`: online play. `link.js` finds the friends and connects, `sync.js` keeps everybody's copy of a match together, `state.js` turns a match into data, `people.js` puts names over the cars and lets people watch
 - `shoebox/`: Night Court and Block Party, and the engine Junkyard runs on. `strip.js`, `beach.js` and `junkyard/js/yard.js` are the places, `twin.js` is the car they share, the dual-axle stunt car from Rooftop
 - `online/`: the lobby. It holds the connection and runs the games in a frame inside it
 

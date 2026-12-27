@@ -1,6 +1,8 @@
 @font-face{font-family:Barlow;src:url(../fonts/barlow-condensed-latin-600-normal.woff2);font-weight:600;font-display:swap}
 @font-face{font-family:Barlow;src:url(../fonts/barlow-condensed-latin-800-italic.woff2);font-weight:800;font-style:italic;font-display:swap}
-:root{color-scheme:dark;--night:#1d1b4b;--ink:#1d1b4b;--volt:#16d9c5;--blaze:#ff3f7d;--sun:#ffd166;--chalk:#fff8ea;--L:env(safe-area-inset-left,0px);--R:env(safe-area-inset-right,0px);--B:env(safe-area-inset-bottom,0px);--T:env(safe-area-inset-top,0px)}
+:root{color-scheme:dark;--type-classic:#ffb52e;--type-sticks:#3fd0e4;--type-street:#ff7d9c;--night:#1d1b4b;--ink:#1d1b4b;--volt:#16d9c5;--blaze:#ff3f7d;--sun:#ffd166;--chalk:#fff8ea;--L:env(safe-area-inset-left,0px);--R:env(safe-area-inset-right,0px);--B:env(safe-area-inset-bottom,0px);--T:env(safe-area-inset-top,0px)}
+/* the three kinds of game, by colour: [data-type] sets --type */
+[data-type=classic]{--type:var(--type-classic)}[data-type=sticks]{--type:var(--type-sticks)}[data-type=street]{--type:var(--type-street)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:var(--night)}
 body{color:var(--chalk);font:600 18px/1.35 Barlow,"Avenir Next Condensed","Arial Narrow",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -17,9 +19,6 @@ button:hover{background:#ffffff3a}button:active{transform:translateY(1px)}
 :focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 .go{background:var(--sun);color:var(--ink);font-size:30px;padding:12px 44px;min-height:58px;transform:skewX(-7deg)}.go:hover{background:#ffe09a}.go:active{transform:skewX(-7deg) translateY(2px)}
 nav{display:flex;flex-wrap:wrap;gap:10px}
-.more{align-items:center;gap:4px 16px}.more span{color:#cfc8ff}.more a{color:var(--sun);min-height:44px;display:flex;align-items:center;text-underline-offset:4px}
-.modes{display:flex;flex-wrap:wrap;gap:6px}.modes button{display:grid;text-align:left;padding:8px 16px 9px;line-height:1.15;border-bottom:4px solid #0000}.modes b{font-weight:800;font-style:italic;font-size:23px}.modes span{font-size:15px;opacity:.85}.modes [aria-pressed=true]{background:var(--chalk);color:var(--ink);border-color:var(--sun)}.modes [aria-pressed=true]:hover{background:var(--chalk)}
-.acts{display:grid;gap:14px;justify-items:start}
 .rows{display:grid;gap:8px}.pick{display:flex;flex-wrap:wrap;gap:4px}
 .pick button{min-width:76px}.pick [aria-pressed=true]{background:var(--volt);color:#0c2430}
 [data-free=true] .vs{opacity:.35;pointer-events:none}
@@ -61,30 +60,41 @@ header b{min-width:66px;padding:8px 10px;color:#141236;transform:skewX(-9deg)}he
 #drift{right:calc(20px + var(--R));bottom:calc(162px + var(--B));width:72px;height:72px;font-size:17px!important}
 #pads button.on{background:#fff8ea!important;color:var(--ink);transform:scale(.95)}
 @media(max-height:430px){main{gap:9px}h1{font-size:44px;max-width:none}.lead{font-size:17px}.go{min-height:48px;font-size:26px;padding:8px 36px}header{font-size:27px}header b{min-width:52px;padding:6px 8px}#clock{font-size:23px;padding:8px 10px;min-width:78px}#toast{top:20%}.wide li{font-size:16px}}
-@media(max-aspect-ratio:1/1){main[data-screen=menu],main[data-screen=garage]{justify-content:space-between;background:linear-gradient(color-mix(in srgb,var(--night) 88%,#0000) 0,color-mix(in srgb,var(--night) 0%,#0000) 38%,color-mix(in srgb,var(--night) 0%,#0000) 46%,color-mix(in srgb,var(--night) 94%,#0000) 70%)}main[data-screen=menu] .lead{margin-bottom:auto}main[data-screen=garage] h2{margin-bottom:auto}h1{font-size:clamp(46px,14vw,84px)}.go{align-self:stretch}.pick button{flex:1 1 auto;min-width:0;padding:8px 6px;white-space:nowrap}.rows{width:100%}main nav .go{flex:1}header{left:calc(12px + var(--L));transform:none}.wide td,.wide th{padding-right:9px;font-size:16px}#dial{left:18px;top:24%}.corner button{padding:6px 10px}}
+@media(max-aspect-ratio:1/1){main.setup,main[data-screen=garage]{justify-content:space-between;background:linear-gradient(color-mix(in srgb,var(--night) 88%,#0000) 0,color-mix(in srgb,var(--night) 0%,#0000) 38%,color-mix(in srgb,var(--night) 0%,#0000) 46%,color-mix(in srgb,var(--night) 94%,#0000) 70%)}.setup .lead{margin-bottom:auto}main[data-screen=garage] h2{margin-bottom:auto}h1{font-size:clamp(46px,14vw,84px)}.go{align-self:stretch}.pick button{flex:1 1 auto;min-width:0;padding:8px 6px;white-space:nowrap}.rows{width:100%}main nav .go{flex:1}header{left:calc(12px + var(--L));transform:none}.wide td,.wide th{padding-right:9px;font-size:16px}#dial{left:18px;top:24%}.corner button{padding:6px 10px}}
 @media(max-height:430px) and (min-aspect-ratio:1/1){#dial{top:26%;width:92px;height:92px}#needle{width:86px}}
 @media(prefers-reduced-motion:reduce){#toast.on,#count.on{animation:none}}
 @media(max-height:430px){main{padding-top:calc(12px + var(--T));padding-bottom:calc(12px + var(--B))}.lead{display:none}.swatch{max-width:none}.swatch button{width:44px;height:44px}}
 @media(max-aspect-ratio:1/1){main[data-screen=garage]{background:linear-gradient(color-mix(in srgb,var(--night) 88%,#0000) 0,color-mix(in srgb,var(--night) 0%,#0000) 16%,color-mix(in srgb,var(--night) 0%,#0000) 30%,color-mix(in srgb,var(--night) 95%,#0000) 46%)}.swatch{max-width:none}}
 
-@media(min-aspect-ratio:1/1){.more{position:absolute;right:calc(22px + var(--R));bottom:calc(10px + var(--B));padding:0 14px;background:color-mix(in srgb,var(--night) 72%,#0000);border-radius:6px}}
-@media(min-aspect-ratio:1/1) and (max-height:600px){main[data-screen=menu]{gap:9px}main[data-screen=menu] h1{font-size:46px;max-width:none}}
 @media(max-aspect-ratio:1/1){#tyres{width:53vw}[data-input=touch] #stick{left:calc(80px + var(--L))}}
 
-@media(max-height:430px) and (min-aspect-ratio:1/1){.acts{display:flex;align-items:center;gap:14px}.acts nav{flex-wrap:nowrap}.modes button{padding:5px 14px 6px}.modes b{font-size:21px}.pick button{min-height:42px;padding:6px 14px}.more{bottom:auto;top:calc(12px + var(--T))}}
-@media(max-aspect-ratio:1/1){.acts{width:100%;justify-items:stretch}.modes{width:100%;flex-wrap:nowrap}.modes button{flex:1 1 0;padding:8px 9px 9px}.modes b{font-size:20px}.modes span{font-size:13px}.modes button:not([aria-pressed=true]){background:color-mix(in srgb,var(--night) 72%,#fff3)}#tyres.ball:not(.slide) span{font-size:20px}#tyres.ball:not(.slide) span:not(#mid){font-size:15px}}
+@media(max-aspect-ratio:1/1){#tyres.ball:not(.slide) span{font-size:20px}#tyres.ball:not(.slide) span:not(#mid){font-size:15px}}
 @media(max-height:430px) and (min-aspect-ratio:1/1){main[data-screen=over]{display:grid;grid-template-columns:auto auto;justify-content:center;align-content:safe center;align-items:center;gap:6px 18px}main[data-screen=over] table{grid-column:1/-1}main[data-screen=over] td,main[data-screen=over] th{padding:2px 14px}#final{font-size:36px}main[data-screen=over] #verdict{justify-self:end}main[data-screen=over] .go{justify-self:end}}
 
-/* the four games, a friend, and the Other category */
-.modes a{display:grid;text-align:left;padding:8px 16px 9px;min-height:44px;line-height:1.15;border-bottom:4px solid #0000;border-radius:6px;background:#ffffff24;color:inherit;text-decoration:none}.modes a:hover{background:#ffffff3a}
-.starts{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
-.friend{display:grid;place-content:center;min-height:58px;padding:8px 26px;border-radius:6px;background:var(--volt);color:#0c2430;font-size:24px;font-weight:800;font-style:italic;text-decoration:none;transform:skewX(-7deg)}.friend:hover{filter:brightness(1.12)}
 .others{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;width:min(760px,100%)}.others a{display:grid;align-content:end;gap:2px;min-height:130px;padding:14px 16px;border-radius:8px;background:var(--bg);color:#241510;text-decoration:none;line-height:1.2}.others a:hover{filter:brightness(1.08)}.others b{font-weight:800;font-style:italic;font-size:32px}
 [data-net] .alone{display:none}[data-net][data-team="0"] header .t0::after,[data-net][data-team="1"] header .t1::after{content:"You";display:block;font:600 14px/1 Barlow,sans-serif}[data-net] header b{line-height:.8}
-@media(max-height:430px) and (min-aspect-ratio:1/1){.modes a{padding:5px 14px 6px}.friend{min-height:48px;padding:6px 20px;font-size:21px}.starts{flex-wrap:nowrap}.starts .go{padding:8px 30px}}
-@media(max-aspect-ratio:1/1){.modes{display:grid;grid-template-columns:1fr 1fr}.modes a{padding:8px 9px 9px;background:color-mix(in srgb,var(--night) 72%,#fff3)}.starts>*{flex:1 1 0}.starts .go{padding:12px 10px;align-self:auto}.friend{padding:8px 10px;white-space:nowrap}}
-@media(min-aspect-ratio:1/1){main[data-screen=menu] :is(.modes,.pick,nav) :is(button,a):not([aria-pressed=true]){background:color-mix(in srgb,var(--night) 58%,#8f8bd066)}main[data-screen=menu] :is(.modes,.pick,nav) :is(button,a):not([aria-pressed=true]):hover{background:color-mix(in srgb,var(--night) 40%,#8f8bd0aa)}}
-/* eight games: three across on an upright phone, two rows of four with names only on a small phone held sideways */
-@media(max-aspect-ratio:1/1){#mains{grid-template-columns:repeat(3,minmax(0,1fr))}#mains :is(a,button){padding:7px 6px 8px}#mains b{font-size:clamp(14px,4.3vw,18px);white-space:nowrap}#mains span{font-size:12px}}
-@media(max-height:430px) and (min-aspect-ratio:1/1){main[data-screen=menu]{gap:8px}main[data-screen=menu] h1{font-size:clamp(34px,10vh,44px)}main[data-screen=menu] .rows{gap:5px}#mains{display:grid;grid-template-columns:repeat(4,auto)}#mains span{display:none}#mains :is(a,button){align-content:center;padding:3px 14px;min-height:38px}#mains b{font-size:19px;white-space:nowrap}}
-@media(max-aspect-ratio:1/1) and (max-height:720px){#mains span{display:none}#mains :is(a,button){place-content:center;text-align:center;padding:8px 4px 7px;min-height:40px}}
+
+/* home: a tile for each game, in three blocks, each kind of game its own colour. Flat pages always wear the same navy, whichever game you came from */
+.flat{--night:#1d1b4b;--ink:#17153d;--sun:#ffd166;--volt:#16d9c5;background:linear-gradient(160deg,#2b2968,var(--night) 60%)}
+.home{display:grid;grid-template:"name edge" auto "types types" minmax(0,1fr) "friend friend" auto/1fr auto;align-items:center;justify-items:stretch;gap:12px 20px;padding:calc(14px + var(--T)) calc(max(16px,3vw) + var(--R)) calc(14px + var(--B)) calc(max(16px,3vw) + var(--L))}
+.home h1{grid-area:name;max-width:none;font-size:clamp(26px,3.4vw,46px)}.home .edge{grid-area:edge;flex-wrap:nowrap;gap:4px}.home .edge button{padding:8px 12px;white-space:nowrap;background:none}.home .edge button:hover{background:#ffffff24}
+.friend{grid-area:friend;justify-self:center;display:grid;place-content:center;width:min(100%,360px);min-height:54px;border-radius:6px;background:var(--chalk);color:var(--ink);font-size:26px;font-weight:800;font-style:italic;text-decoration:none;transform:skewX(-7deg)}.friend:hover{background:#fff}
+.types{grid-area:types;align-self:stretch;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;min-height:0}
+.types section{display:grid;grid-template-rows:auto minmax(0,1fr);gap:6px;min-height:0}.types h2{font-size:21px;color:var(--type)}.types section>div{display:grid;gap:10px;min-height:0;grid-auto-rows:minmax(0,1fr)}
+.tile{display:flex;flex-direction:column;align-items:stretch;padding:0;min-height:44px;overflow:hidden;border:4px solid var(--type);border-radius:10px;background:var(--type);color:var(--ink);text-align:left;text-decoration:none;line-height:1.1}.tile:hover{background:var(--type);filter:brightness(1.1)}.tile:active{transform:translateY(2px)}
+.tile img{flex:1 1 0;min-height:0;width:100%;object-fit:cover;border-radius:6px 6px 0 0}
+.tile span{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px;padding:6px 10px 5px}.tile b{font-size:clamp(20px,2vw,28px);font-weight:800;font-style:italic;white-space:nowrap}.tile small{font-size:17px}
+/* a phone held sideways: name beside the picture */
+@media(max-height:480px) and (min-aspect-ratio:1/1){.home{gap:8px 14px;padding-top:calc(4px + var(--T));padding-bottom:calc(8px + var(--B))}.types{gap:12px}.types section{gap:3px}.types section>div{gap:6px}.types h2{font-size:18px}.friend{min-height:46px;font-size:23px}
+.tile{flex-direction:row-reverse;border-width:3px;border-radius:8px}.tile img{height:100%;width:0;border-radius:0 5px 5px 0}.tile span{flex:0 0 52%;flex-direction:column;flex-wrap:nowrap;justify-content:center;align-items:flex-start;padding:2px 4px 2px 8px}.tile b{font-size:clamp(17px,2.7vw,23px)}.tile small{font-size:14px}}
+@media(max-height:480px) and (max-width:760px){.tile small{display:none}}
+/* upright: the blocks go under each other */
+@media(max-aspect-ratio:1/1){.home{grid-template:"name" auto "types" minmax(0,1fr) "friend" auto "edge" auto/minmax(0,1fr);gap:10px;padding-inline:calc(12px + var(--L)) calc(12px + var(--R));padding-bottom:calc(6px + var(--B))}.home h1{font-size:clamp(28px,8vw,52px)}.home .edge{gap:0}.friend{width:100%}
+.types{grid-template-columns:none;grid-template-rows:repeat(3,minmax(0,1fr));gap:10px}.types section{gap:4px}.types section>div{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
+.tile span{padding:4px 6px}.tile b{font-size:clamp(18px,5vw,30px)}.tile small{font-size:clamp(14px,3.4vw,18px)}}
+@media(max-aspect-ratio:1/1) and (max-height:760px){.types h2{font-size:18px}.tile small{display:none}}
+/* settings, how to play, other games */
+.page{justify-content:flex-start;padding-inline:max(24px + var(--L),50vw - 380px) max(24px + var(--R),50vw - 380px)}.page h2{margin-top:6px}
+.line{display:flex;align-items:center;gap:14px}.line>span{min-width:6.5em}.page .pick button{min-width:76px}
+@media(max-height:480px) and (min-aspect-ratio:1/1){[data-screen=settings]{gap:6px}[data-screen=settings] .sets{grid-template-columns:auto auto;gap:0 28px}}
+[data-screen=howto] [data-type] li{padding-left:10px;border-left:5px solid var(--type)}[data-screen=howto] [data-type] b{color:var(--type);margin-right:6px}

@@ -151,6 +151,11 @@ export class Match {
     this.phase = 'inbound'; this.phaseT = RESTART.wait; this.emit('inbound', { car: who });
   }
   waits(c) { return this.phase === 'inbound' && c.team === this.conceded; }
+  // online: a computer driver takes over a car whose person dropped out, and hands it back when they return
+  hand(c, toBot) {
+    c.bot = toBot ? { mode: '', t: 0, seed: this.rand() } : null; c.fire = -1; c.bend = null; c.flip.buf = 0; c.was = !toBot;
+    for (const a of c.arms) { a.was = !toBot; a.buf = 0; if (a.state === 'up') { a.state = 'lower'; a.q = 0; } } // the ball stays on board, and a button already held counts from its next press
+  }
 
   step(input) {
     const dt = STEP; this.time += dt;

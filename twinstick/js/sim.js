@@ -93,6 +93,7 @@ export function steerToward(c, dx, dz) {
   return atan2(dot(d, r), dot(d, c.f));
 }
 
+const sticks = () => ({ v: [0, 0], n: [-1, -1], f: [0, 0], hang: [0, 0], skip: [false, false], t: 9, buf: 0, bend: 0, vel: null, done: false, was: null });
 export class Match {
   constructor({ size = 1, skill = 1, minutes = 3, practice = false, allBots = false, seed = 0, shot = 'flip', humans = allBots ? [] : [0] } = {}) { // humans: which cars are driven by people
     // shot: 'flip' (Quick Flick) throws the ball with a flip, 'aim' (Slingshot) raises the tyres to throw it. People drive with two sticks, one for each side; computer drivers steer
@@ -111,7 +112,7 @@ export class Match {
         flip: { t: 9, side: 0, back: false, chain: 0, buf: 0, turn: 0, hit: false }, // side: -1 left, 0 both, 1 right
         arms: [0, 1].map(() => ({ th: 0, prev: 0, state: 'down', q: 0, om: 0, press: 0, rest: 0, t: 9, was: false, buf: 0, thrown: false })), // left, right
         // twin sticks. v: what each side drives at, n: how often each stick was let go, f: the last flick, hang: how long that side rolls on, t: since that flick
-        sticks: human ? { v: [0, 0], n: [-1, -1], f: [0, 0], hang: [0, 0], skip: [false, false], t: 9, buf: 0, bend: 0, vel: null, done: false, was: null } : null,
+        sticks: human ? sticks() : null,
         stats: { pts: 0, shots: 0, makes: 0, threes: 0, steals: 0, blocks: 0, assists: 0, dunks: 0 },
       });
     }
@@ -154,6 +155,11 @@ export class Match {
     this.phase = 'inbound'; this.phaseT = RESTART.wait; this.emit('inbound', { car: who });
   }
   waits(c) { return this.phase === 'inbound' && c.team === this.conceded; }
+  // online: a computer driver takes over a car whose person dropped out, and hands it back when they return
+  hand(c, toBot) {
+    c.bot = toBot ? { mode: '', t: 0, seed: this.rand() } : null; c.fire = -1; c.bend = null; c.flip.buf = 0; c.was = !toBot; c.sticks = toBot ? null : sticks();
+    for (const a of c.arms) { a.was = !toBot; a.buf = 0; if (a.state === 'up') { a.state = 'lower'; a.q = 0; } } // the ball stays on board, and a button already held counts from its next press
+  }
 
   step(input) {
     const dt = STEP; this.time += dt;

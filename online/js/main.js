@@ -1,123 +1,225 @@
-// The online lobby: get or type a code, pick any of the games together, play.
-// This page holds the connection, and the games run in a frame inside it, so you can swap games without losing your friend.
+// The online lobby: get or type a code, pick a game and sides together, play. Up to six people in one room.
+// This page holds the connection, and the games run in a frame inside it, so you can swap games without losing anybody.
+// The person who made the room is the host: their copy of the room is the one that counts, and their page runs the real match.
 import { Link, newCode, cleanCode } from '../../net/link.js';
+import { cleanName } from '../../net/people.js';
 
 const $ = (id) => document.getElementById(id), body = document.body, coarse = matchMedia('(pointer: coarse)').matches;
-const VERSION = 2; // change this when the messages between the two pages change
-const GAMES = {
-  aim: { name: 'Rooftop', line: 'Aim up and down', page: '../index.html?net', bg: 'linear-gradient(160deg,#6a3f98,#e2617e 60%,#ffa765)' },
-  flip: { name: 'Flip Shot', line: 'Your flip throws it', page: '../index.html?net', bg: 'linear-gradient(160deg,#0c1440,#3f56b8 60%,#b45cff)' },
-  pop: { name: 'Pop Shot', line: 'Pop it up, hit it', page: '../index.html?net', bg: 'linear-gradient(160deg,#1c6fd0,#4aa5ee 60%,#ff4b5c)' },
-  quick: { name: 'Quick Flick', line: 'Two sticks, let go', page: '../twinstick/index.html?net', bg: 'linear-gradient(160deg,#10394f,#1f7a7d 60%,#ff8a1f)' },
-  sling: { name: 'Slingshot', line: 'Two sticks, pull back', page: '../twinstick/index.html?net', bg: 'linear-gradient(160deg,#3a1530,#a83440 60%,#ff9a4d)' },
-  shoebox: { name: 'Night Court', line: 'Neon strip, one button', page: '../shoebox/index.html?net', bg: 'linear-gradient(160deg,#0b1440,#8a2433 60%,#ffa53a)' },
-  blocks: { name: 'Block Party', line: 'Beach, big blocks', page: '../shoebox/index.html?v=blocks&net', bg: 'linear-gradient(160deg,#1a0f38,#a02c74 60%,#3fdcf5)' },
-  junkyard: { name: 'Junkyard', line: 'Stretch up, block it', page: '../junkyard/index.html?net', bg: 'linear-gradient(160deg,#16110e,#8f3a12 60%,#ffc21f)' },
+const VERSION = 3; // change this when the messages between the pages change
+const FULL = 6;    // people in a room
+const PATIENCE = 8; // with three or more playing, seconds before the computer drives for somebody who has gone quiet
+const ROOF = '../index.html?net', TWIN = '../twinstick/index.html?net';
+const GAMES = { // max: cars on each side
+  aim: { name: 'Rooftop', type: 'classic', max: 3, page: ROOF, teams: ['Volts', 'Blaze'] },
+  flip: { name: 'Flip Shot', type: 'classic', max: 3, page: ROOF, teams: ['Limes', 'Violets'] },
+  pop: { name: 'Pop Shot', type: 'classic', max: 3, page: ROOF, teams: ['Splash', 'Punch'] },
+  quick: { name: 'Quick Flick', type: 'sticks', max: 3, page: TWIN, teams: ['Tangerines', 'Plums'] },
+  sling: { name: 'Slingshot', type: 'sticks', max: 3, page: TWIN, teams: ['Cobalts', 'Jades'] },
+  shoebox: { name: 'Night Court', type: 'street', max: 2, page: '../shoebox/index.html?net', teams: ['Coyotes', 'Rattlers'] },
+  blocks: { name: 'Block Party', type: 'street', max: 2, page: '../shoebox/index.html?v=blocks&net', teams: ['Sharks', 'Flamingos'] },
+  junkyard: { name: 'Junkyard', type: 'street', max: 2, page: '../junkyard/index.html?net', teams: ['Bolts', 'Rust'] },
 };
-const MODES = { duel: { size: 1, humans: [0, 1], about: 'Just the two of you, one on each side.' }, bots: { size: 2, humans: [0, 2], about: 'One on each side, with a computer driver each.' }, team: { size: 2, humans: [0, 1], about: 'You two together against two computer drivers.' } };
-const MINUTES = ['2', '3', '5'];
+const MINUTES = [2, 3, 5];
 
-let link = null, view = 'start', notice = '', role = '', code = '', friend = null;
-let picks = { game: 'aim', mode: 'duel', minutes: '3' }, round = 0, match = null, frame = null, api = null, ready = {}, away = { me: false, them: false }, looking = 0;
-const ask = new URLSearchParams(location.search); if (Object.hasOwn(GAMES, ask.get('game'))) picks.game = ask.get('game');
+let link = null, view = 'start', notice = '', role = '', code = '', me = 0, inside = false; // me: your number in the room, the host is 0. inside: a guest who has been let in
+let room = null, round = 0, match = null, frame = null, api = null, looking = 0;
+let name = ''; try { name = cleanName(localStorage.getItem('rcbl-name')); } catch {}
+const ask = new URLSearchParams(location.search), wanted = Object.hasOwn(GAMES, ask.get('game')) ? ask.get('game') : 'aim';
 
 const show = (v) => { view = v; body.dataset.view = v; document.querySelectorAll('[data-screen]').forEach((s) => { s.hidden = s.dataset.screen !== v; }); if (v === 'start') { $('notice').textContent = notice; $('notice').hidden = !notice; notice = ''; } if (v !== 'game') banner(''); };
-const banner = (t) => { $('banner').textContent = t; $('banner').hidden = !t; };
-const send = (m, sure) => link?.send(m, sure);
+let bannerT = 0; const banner = (t, secs = 0) => { clearTimeout(bannerT); if ($('banner').textContent !== t) $('banner').textContent = t; $('banner').hidden = !t; if (secs) bannerT = setTimeout(banner, secs * 1000, ''); };
+const send = (m, sure, to) => link?.send(m, sure, to), host = () => role === 'host';
+const person = (id) => room?.people.find((p) => p.id === id), called = (id) => person(id)?.name || 'Somebody';
+const list = (l) => l.length < 3 ? l.join(' and ') : l.slice(0, -1).join(', ') + ' and ' + l.at(-1);
 
 // ── the code ──
 function open(how, c) {
-  close(); role = how; code = c; friend = null; looking = Date.now(); link = new Link({ state, message }); how === 'host' ? link.host(c) : link.join(c); waiting();
+  close(); role = how; code = c; looking = Date.now(); link = new Link({ state, message }, { max: FULL - 1 });
+  if (how === 'host') { me = 0; room = { game: wanted, size: 1, minutes: 3, on: false, people: [], seats: [null, null] }; ids.clear(); lines.clear(); count = 0; enter(0, name); link.host(c); } else link.join(c);
+  waiting();
 }
-function close() { if (link) { link.leave({ t: 'bye' }); link = null; } match = null; friend = null; away.them = false; if (api) api.stop(); }
+function close() { if (link) { link.leave({ t: 'bye' }); link = null; } match = null; room = null; inside = false; if (api) api.stop(); }
 let said = ''; // the last thing the link told us
-function waiting() { show('wait'); $('bigcode').textContent = [...code].join(''); $('waitName').textContent = role === 'host' ? 'Your code' : 'Joining'; $('share').hidden = role !== 'host'; wording(); }
+function waiting() { show('wait'); $('bigcode').textContent = code; $('waitName').textContent = host() ? 'Your code' : 'Joining'; $('share').hidden = !host(); wording(); }
 function wording() {
   if (view !== 'wait' || !link) return; const secs = (Date.now() - looking) / 1000; let t;
   if (!link.reachable && secs > 6) t = navigator.onLine === false ? 'You’re offline. Connect to the internet and this will carry on by itself.' : 'Can’t reach the matchmaking service. Still trying. Some school and work networks block it.';
-  else if (role === 'host') t = said === 'lost' ? 'Your friend dropped out. They can get back in with the same code.' : !link.reachable ? 'Getting your code ready…' : 'Send these letters to your friend. The game starts here when they join, so come back to this page.';
-  else if (said === 'full') t = 'That game already has two players. Trying again in case there’s room.';
+  else if (host()) t = said === 'lost' ? 'Your friend dropped out. They can get back in with the same code.' : !link.reachable ? 'Getting your code ready…' : 'Send these letters to your friends, up to five of them. The game starts here when the first one joins, so come back to this page.';
+  else if (said === 'full') t = 'That game already has six people. Trying again in case there’s room.';
   else if (said === 'lost') t = 'The connection dropped. Getting you back in…';
   else if (said === 'found') t = 'Found your friend. Connecting…';
   else if (said === 'trying') t = link.fails > 1 ? 'Found your friend, but the two of you can’t connect. Trying again. It helps to be on the same Wi-Fi, or to turn off a VPN.' : 'Connecting…';
-  else t = secs > 9 ? 'Nobody has answered yet. Check the letters, and that your friend still has their code on screen.' : 'Looking for your friend…';
+  else t = secs > 9 ? 'Nobody has answered yet. Check the letters, and that your friend still has their game open.' : 'Looking for your friend…';
   if ($('waitText').textContent !== t) $('waitText').textContent = t;
 }
 setInterval(wording, 500);
-function state(s) {
-  if (s === 'taken') { code = newCode(); link = null; return open('host', code); } // two people got the same letters
+
+// host: each connection (the link's own long id) and the short number that person has in the room
+const ids = new Map(), lines = new Map(); let count = 0;
+function state(s, id) {
+  if (s === 'taken') { code = newCode(); link = null; return open('host', code); } // two rooms got the same letters
+  if (host() && s === 'open') return; // they say hello next
+  if (host() && s === 'lost') { if (ids.has(id)) gone(ids.get(id), false); return; }
   if (s !== 'opening' && s !== 'waiting' && s !== 'looking') said = s; else if (said !== 'lost') said = s;
-  if (s === 'open') { send({ t: 'hi', v: VERSION }); if (role === 'host') send({ t: 'picks', picks }); return; }
-  if (s === 'lost') { friend = null; match = null; away.them = false; looking = Date.now(); if (api) api.stop(); return waiting(); }
+  if (s === 'open') return send({ t: 'hi', v: VERSION, name });
+  if (s === 'lost') { match = null; inside = false; looking = Date.now(); api?.stop(); return waiting(); }
   if (s === 'trying' || s === 'full' || s === 'found') looking = Date.now();
   wording();
 }
 
-// ── messages from the friend ──
-function message(m) {
-  if (m.t === 'hi') {
-    if (m.v !== VERSION) { close(); notice = 'One of you has an older copy of the game. Both reload this page and try again.'; return show('start'); }
-    friend = true; if (view === 'wait') lobby(); if (document.hidden) send({ t: 'away', v: true }); return;
+// ── the room, on the host's side. The order of the people is also the order in which they get to play next ──
+const seated = (id) => room.seats.indexOf(id), waitingToPlay = () => room.people.filter((p) => !p.sit && !p.gone && seated(p.id) < 0);
+function seat(id) { // the first free seat, on the side with fewer people
+  const n = (t) => room.seats.slice(t * room.size, (t + 1) * room.size).filter((x) => x !== null).length;
+  for (const t of n(1) < n(0) ? [1, 0] : [0, 1]) for (let i = t * room.size; i < (t + 1) * room.size; i++) if (room.seats[i] === null) { room.seats[i] = id; return true; }
+  return false;
+}
+const fill = () => { for (const p of waitingToPlay()) if (!seat(p.id)) break; };
+function resize(size) { // everybody stays on their side if there is room
+  const old = room.seats, was = room.size, extra = []; room.size = size; room.seats = Array(size * 2).fill(null);
+  for (const t of [0, 1]) { const l = old.slice(t * was, (t + 1) * was).filter((x) => x !== null); l.forEach((id, i) => { if (i < size) room.seats[t * size + i] = id; else extra.push(id); }); }
+  extra.forEach(seat); fill();
+}
+function enter(id, n) { room.people.push({ id, name: cleanName(n) || `Player ${[1, 2, 3, 4, 5, 6].find((k) => !room.people.some((p) => p.name === `Player ${k}`))}`, sit: false }); if (!room.on) fill(); }
+function gone(id, meant) { // meant: they left. Otherwise the connection dropped and they may be back
+  const p = person(id); if (!p) return; const car = match?.on ? match.cars[id] : undefined, others = () => room.people.some((q) => q.id && !q.gone);
+  if (room.on && !match?.over && !meant && car !== undefined) { p.gone = true; api?.leave(car); banner(`${p.name} dropped out. The computer drives until they’re back.`, 4); return tell(); }
+  room.people = room.people.filter((q) => q !== p); room.seats = room.seats.map((x) => x === id ? null : x); for (const [k, v] of ids) if (v === id) ids.delete(k); lines.delete(id);
+  if (!others()) return alone();
+  if (room.on && !match?.over) { if (car !== undefined) { api?.leave(car); banner(`${p.name} left. The computer took over.`, 4); } maybe(); } else fill();
+  tell();
+}
+function tidy() { room.on = false; room.people = room.people.filter((p) => !p.gone); room.seats = room.seats.map((x) => person(x) ? x : null); } // no match is on, so nobody's place is kept
+function alone() { match = null; tidy(); fill(); api?.stop(); said = 'lost'; looking = Date.now(); waiting(); } // the room stays open for whoever comes back
+function tell() { if (host()) send({ t: 'room', room }); draw(); }
+function change(id, k, v) { // somebody picked something
+  const p = person(id); if (!p) return;
+  if (k === 'name') { const n = cleanName(v); if (n) p.name = n; return tell(); }
+  if (room.on) return;
+  if (k === 'game' && Object.hasOwn(GAMES, v)) { room.game = v; if (room.size > GAMES[v].max) resize(GAMES[v].max); }
+  else if (k === 'size' && Number.isInteger(v) && v >= 1 && v <= GAMES[room.game].max) resize(v);
+  else if (k === 'minutes' && MINUTES.includes(v)) room.minutes = v;
+  else if (k === 'seat' && Number.isInteger(v)) {
+    const was = seated(id); if (v === -1) { p.sit = true; if (was >= 0) room.seats[was] = null; fill(); }
+    else if (v >= 0 && v < room.seats.length && room.seats[v] === null) { if (was >= 0) room.seats[was] = null; room.seats[v] = id; p.sit = false; }
   }
-  if (!friend) return;
+  tell();
+}
+function finished(winner) { // people who were watching come on, and the side that lost goes to the back of the queue
+  tidy(); fill();
+  const next = waitingToPlay(), lost = room.seats.slice((1 - winner) * room.size, (2 - winner) * room.size).filter((x) => x !== null && match.cars[x] !== undefined); // not somebody who only just sat down
+  for (const id of lost) { const p = next.shift(); if (!p) break; room.seats[seated(id)] = p.id; const off = person(id); room.people = [...room.people.filter((q) => q !== off), off]; }
+  tell();
+}
+
+// ── messages ──
+const real = (r) => r && Object.hasOwn(GAMES, r.game) && [1, 2, 3].includes(r.size) && r.size <= GAMES[r.game].max && MINUTES.includes(r.minutes) && Array.isArray(r.people) && r.people.length <= FULL + 5 && Array.isArray(r.seats) && r.seats.length === r.size * 2;
+const fair = (o) => o && Object.hasOwn(GAMES, o.game) && [1, 2, 3].includes(o.size) && o.size <= GAMES[o.game].max && MINUTES.includes(o.minutes) && Object.values(o.cars || {}).every((c) => Number.isInteger(c) && c >= 0 && c < o.size * 2);
+const OLD = 'One of you has an older copy of the game. Both reload this page and try again.';
+function message(m, from) {
+  if (!m || typeof m !== 'object') return; if (host()) return heard(m, from);
   switch (m.t) {
-    case 'bye': notice = 'Your friend left.'; if (role === 'host') { link.drop(true); friend = null; match = null; away.them = false; api?.stop(); said = 'lost'; waiting(); } else { close(); show('start'); } break;
-    case 'ask': if (role === 'host') pick(m.k, m.v); break;
-    case 'picks': if (role === 'guest' && fair(m.picks)) { picks = m.picks; draw(); } break;
-    case 'go': if (role === 'host' && (view === 'lobby' || match?.over)) begin(); break; // both may press it at once
-    case 'load': if (role === 'guest' && Object.hasOwn(GAMES, m.match?.game) && Object.values(MODES).some((k) => k.size === m.match.size && String(k.humans) === String(m.match.humans))) load(m.match); break;
-    case 'ready': ready[m.round] = { ...ready[m.round], them: m.look || {} }; maybe(); break;
-    case 'start': if (match && match.round === m.round) kick(m.looks); break;
-    case 'lobby': if (view === 'game' && match?.round === m.round) lobby('Your friend went back to the lobby.'); break;
-    case 'away': away.them = m.v; link.away = m.v; break;
-    case 'g': if (match && m.round === match.round && match.on) api?.receive(m.d); break;
+    case 'old': close(); notice = OLD; return show('start');
+    case 'you': me = m.id; inside = true; break;
+    case 'room': if (!inside || !real(m.room)) return; room = { ...m.room, people: m.room.people.map((p) => ({ ...p, name: cleanName(p.name) })) }; if (view === 'wait') lobby(); draw(); break;
+    case 'load': if (inside && fair(m.match)) load(m.match); break;
+    case 'start': if (match && match.round === m.round && !match.on) kick(m.looks); break;
+    case 'lobby': if (view === 'game' && match?.round === m.round) lobby(m.text); break;
+    case 'bye': close(); notice = 'The person who started the game left.'; show('start'); break;
+    case 'away': link.away(undefined, !!m.v); break;
+    case 'g': if (match?.on && m.round === match.round) api?.receive(m.d); break;
+  }
+}
+function heard(m, line) { // host: from one of the guests
+  if (m.t === 'hi') {
+    if (m.v !== VERSION) { send({ t: 'old' }, true, line); setTimeout(() => link?.drop(true, line), 500); return; }
+    let id = ids.get(line); if (id !== undefined && person(id)) delete person(id).gone; else { id = ++count; ids.set(line, id); enter(id, m.name); } lines.set(id, line);
+    send({ t: 'you', id }, true, line); if (view === 'wait') lobby(); tell(); if (document.hidden) send({ t: 'away', v: true }, true, line);
+    if (room.on && match && !match.over) send({ t: 'load', match: plain() }, true, line); return;
+  }
+  const id = ids.get(line), p = person(id); if (!p) return;
+  switch (m.t) {
+    case 'bye': link.drop(true, line); gone(id, true); break;
+    case 'ask': change(id, m.k, m.v); break;
+    case 'go': if (view === 'lobby' && !room.on || match?.over) begin(); break; // several may press it at once
+    case 'ready': if (match && m.round === match.round) { match.ready[id] = m.look && typeof m.look === 'object' ? m.look : {}; if (match.on) late(id); else maybe(); } break;
+    case 'out': // back to the lobby. With only two of you the match ends, otherwise it goes on without them
+      if (!match || m.round !== match.round || !room.on) break; if (room.people.filter((q) => !q.gone).length < 3) stop(`${p.name} went back to the lobby.`); else { delete match.ready[id]; if (match.on && match.cars[id] !== undefined) { api?.leave(match.cars[id]); banner(`${p.name} went back to the lobby. The computer took over.`, 4); } else maybe(); } break;
+    case 'back': if (room.on && match && !match.over) send({ t: 'load', match: plain() }, true, line); break;
+    case 'away': p.away = !!m.v; link.away(line, !!m.v); break;
+    case 'g': { const car = match?.on && m.round === match.round && match.ready[id] ? match.cars[id] : undefined; if (car !== undefined) api?.receive(m.d, car); } break;
   }
 }
 
-const fair = (p) => p && Object.hasOwn(GAMES, p.game) && Object.hasOwn(MODES, p.mode) && MINUTES.includes(p.minutes);
-
-// ── the lobby: both can choose, the host's copy is the one that counts ──
-$('games').innerHTML = Object.entries(GAMES).map(([k, g]) => `<button value="${k}" style="--bg:${g.bg}"><b>${g.name}</b><span>${g.line}</span></button>`).join('');
+// ── the lobby: everybody can choose ──
+$('games').innerHTML = Object.entries(GAMES).map(([k, g]) => `<button value="${k}" data-type="${g.type}"><b>${g.name}</b></button>`).join('');
+const press = (box, v) => $(box).querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.value === String(v)));
 function draw() {
-  $('games').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.value === picks.game));
-  document.querySelectorAll('[data-pick]').forEach((p) => p.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.value === picks[p.dataset.pick])));
-  $('about').textContent = MODES[picks.mode].about; $('play').textContent = 'Play ' + GAMES[picks.game].name;
+  if (!room) return; const g = GAMES[room.game], n = room.people.filter((p) => !p.gone).length; press('games', room.game); press('size', room.size); press('minutes', room.minutes);
+  $('size').querySelector('[value="3"]').hidden = g.max < 3; { const c = $('roomCode'); if (c) c.textContent = code; } $('invite').hidden = n >= FULL;
+  $('sides').replaceChildren(...[0, 1].map((t) => {
+    const box = document.createElement('section'), h = document.createElement('h3'); h.textContent = g.teams[t]; box.append(h);
+    for (let i = t * room.size; i < (t + 1) * room.size; i++) box.append(chip(room.seats[i], i)); return box;
+  }));
+  const bench = room.people.filter((p) => seated(p.id) < 0 && !p.gone), here = seated(me) >= 0; $('bench').hidden = !bench.length && !here;
+  $('bench').replaceChildren(...bench.map((p) => chip(p.id, -1)), ...(here && !room.on ? [button('Just watch', -1)] : []));
+  const up = waitingToPlay().length; $('about').textContent = room.on ? 'A match is on. You’re in the next one.' : up ? `${up === 1 ? 'One of you watches' : up + ' of you watch'} first, then ${up === 1 ? 'takes' : 'take'} over from the side that loses.${room.size < g.max ? ' Pick more cars a side to get everybody in.' : ''}` : room.seats.includes(null) ? 'The computer drives the empty cars. Tap one to take it.' : 'Everybody’s in.';
+  $('lobby').dataset.on = room.on; $('play').textContent = room.on ? 'Back to the match' : 'Play ' + g.name; $('play').disabled = !room.on && room.seats.every((x) => x === null);
+  api?.again?.(next());
 }
-function pick(k, v) {
-  if (!({ game: GAMES, mode: MODES }[k] ? Object.hasOwn({ game: GAMES, mode: MODES }[k], v) : k === 'minutes' && MINUTES.includes(v))) return;
-  if (role === 'guest') send({ t: 'ask', k, v }); picks = { ...picks, [k]: v }; if (role === 'host') send({ t: 'picks', picks }); draw();
-}
-$('games').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) pick('game', b.value); });
-document.querySelectorAll('[data-pick]').forEach((p) => p.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) pick(p.dataset.pick, b.value); }));
-function lobby(text = 'You’re connected. You can both choose.') { match = null; api?.stop(); said = ''; $('lobbyText').textContent = text; draw(); show('lobby'); }
+const next = () => up() ? 'Next match' : 'Rematch', up = () => room && !room.on && match?.over && room.seats.some((id) => id !== null && match.cars[id] === undefined);
+function chip(id, i) { if (id === null) return button('Computer', i); const e = document.createElement('span'); e.className = 'chip' + (id === me ? ' me' : ''); e.textContent = called(id) + (id === me ? ' (you)' : ''); return e; }
+function button(text, v) { const b = document.createElement('button'); b.className = 'chip free'; b.textContent = text; b.disabled = room.on; b.addEventListener('click', () => pick('seat', v)); return b; }
+function pick(k, v) { if (host()) change(0, k, v); else send({ t: 'ask', k, v }); }
+for (const k of ['games', 'size', 'minutes']) $(k).addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && !room.on) pick(k === 'games' ? 'game' : k, k === 'games' ? b.value : +b.value); });
+function lobby(text = '') { match = null; api?.stop(); said = ''; $('lobbyText').textContent = text; draw(); show('lobby'); }
 
-// ── a match: the host says which, both load it, and it starts when both are ready ──
-function begin() { if (role !== 'host' || !friend) return; const m = MODES[picks.mode]; const o = { round: ++round, game: picks.game, minutes: +picks.minutes, size: m.size, humans: m.humans, seed: 1 + Math.floor(Math.random() * 1e9) }; send({ t: 'load', match: o }); load(o); }
+// ── a match: the host says which, everybody loads it, and it starts when the people playing are ready ──
+const plain = () => { const { round, game, minutes, size, seed, cars, names } = match; return { round, game, minutes, size, seed, cars, names }; };
+function begin() {
+  if (!host() || room.on) return; if (room.people.length < 2) return alone(); if (room.seats.every((x) => x === null)) return; const cars = {}, names = {};
+  room.seats.forEach((id, i) => { if (id !== null) { cars[id] = i; names[i] = called(id); } }); room.on = true; tell();
+  const o = { round: ++round, game: room.game, minutes: room.minutes, size: room.size, seed: 1 + Math.floor(Math.random() * 1e9), cars, names }; send({ t: 'load', match: o }); load(o);
+}
+function stop(text) { if (!host() || !match) return; send({ t: 'lobby', round: match.round, text }); tidy(); if (room.people.length < 2) return alone(); fill(); lobby(text); tell(); }
 function load(o) {
-  match = { ...o, on: false }; round = o.round; const page = GAMES[o.game].page; api?.stop(); show('game'); banner('Loading ' + GAMES[o.game].name + '…'); const mine = match;
-  setTimeout(() => { if (match === mine && !mine.on) { if (!api) { frame.remove(); frame = null; } rcnet.lobby('That game didn’t load on both of your devices. Try again, or pick another.'); } }, 30000);
+  api?.stop(); match = { ...o, names: Object.fromEntries(Object.entries(o.names || {}).map(([k, n]) => [k, cleanName(n)])), on: false, over: false, ready: {}, t: Date.now() }; round = o.round; const page = GAMES[o.game].page, mine = match; show('game'); banner('Loading ' + GAMES[o.game].name + '…');
+  if (host()) { setTimeout(() => { if (match === mine && !mine.on) maybe(true); }, 15000); }
+  setTimeout(() => { if (match !== mine || mine.on) return; if (!api) { frame?.remove(); frame = null; } const t = 'That game didn’t load on enough devices. Try again, or pick another.'; if (host()) stop(t); else rcnet.lobby(); }, 30000);
   if (frame && frame.dataset.page === page) { if (api) loaded(); return; }
   frame?.remove(); api = null; frame = document.createElement('iframe'); frame.dataset.page = page; frame.allow = 'autoplay; fullscreen; gamepad'; frame.title = 'Game'; frame.src = page; $('stage').append(frame);
 }
-function loaded() { const look = api.look(); ready[match.round] = { ...ready[match.round], me: look }; send({ t: 'ready', round: match.round, look }); banner('Waiting for your friend to load…'); maybe(); }
-function maybe() { // host: both are ready
-  const r = match && ready[match.round]; if (role !== 'host' || !r?.me || !r.them || match.on) return; const looks = [r.me, r.them]; send({ t: 'start', round: match.round, looks }); kick(looks); ready = {};
+function loaded() { const look = api.look(); if (host()) { match.ready[0] = look; maybe(); } else send({ t: 'ready', round: match.round, look }); if (!match.on) banner('Waiting for the others to load…'); }
+function maybe(now) { // host: is everybody ready who has a car? now: they have had long enough, start with who is here
+  if (!host() || !match || match.on || !match.ready[0]) return; const here = room.people.filter((p) => !p.gone && match.cars[p.id] !== undefined), slow = here.filter((p) => !match.ready[p.id]);
+  if (slow.length && !(now || Date.now() - match.t > 15000) || (slow.length && room.people.length < 3)) return;
+  const looks = {}; for (const [id, car] of Object.entries(match.cars)) if (match.ready[id]) looks[car] = match.ready[id]; match.looks = looks;
+  for (const p of room.people) if (p.id && match.ready[p.id]) send({ t: 'start', round: match.round, looks }, true, lines.get(p.id)); kick(looks);
+  for (const [id, car] of Object.entries(match.cars)) if (!match.ready[id]) api.leave(car);
+}
+function late(id) { // host: somebody came in while the match is running, to watch or to get their car back
+  if (match.over) return send({ t: 'lobby', round: match.round, text: 'That match just finished.' }, true, lines.get(id)); send({ t: 'start', round: match.round, looks: match.looks }, true, lines.get(id)); const car = match.cars[id]; if (car !== undefined) { api.join(car); banner(`${called(id)} is back.`, 2); } else api.fresh();
 }
 function kick(looks) {
-  const seat = role === 'host' ? 0 : 1, m = match; m.on = true; m.over = false; banner(''); const by = []; m.humans.forEach((c, i) => { by[c] = looks[i]; });
-  api.start({ host: role === 'host', me: m.humans[seat], other: m.humans[1 - seat], looks: by, options: { size: m.size, humans: m.humans, minutes: m.minutes, seed: m.seed, skill: 1, shot: m.game } });
+  const m = match, car = m.cars[me] ?? null, people = Object.values(m.cars).sort(); m.on = true; banner('');
+  api.start({ me: car, people, names: m.names, looks: looks || {}, sync: { host: host(), me: car, people, patience: people.length > 2 ? PATIENCE : Infinity }, options: { size: m.size, humans: people, minutes: m.minutes, seed: m.seed, skill: 1, shot: m.game } }); api.again(next());
   frame.focus(); frame.contentWindow.focus();
 }
 // what the games can see of this page
 window.rcnet = {
   attach(a) { api = a; insets(); if (match && view === 'game') loaded(); },
   send(d, sure = false) { if (match?.on) send({ t: 'g', round: match.round, d }, sure); },
-  lobby(text) { send({ t: 'lobby', round: match?.round }); lobby(text); },
-  again() { if (role === 'host') begin(); else send({ t: 'go' }); },
-  over() { if (match) match.over = true; },
-  waiting(v) { if (view === 'game' && match?.on) banner(away.them ? 'Your friend stepped away. The match waits for them.' : v ? 'Waiting for the connection…' : ''); },
-  get hold() { return away.them || away.me; },
+  lobby() { // the button in the game
+    if (host()) return match && !match.over ? stop(`${called(0)} went back to the lobby.`) : room.people.length < 2 ? alone() : lobby(); if (match && !match.over) send({ t: 'out', round: match.round }); lobby();
+  },
+  again() { if (host()) begin(); else send({ t: 'go' }); },
+  over(winner) { if (!match || match.over) return; match.over = true; if (host()) finished(winner); draw(); },
+  waiting(v) { // called every frame
+    if (view !== 'game' || !match?.on) return; const away = v && host() ? room.people.filter((p) => p.away && match.cars[p.id] !== undefined).map((p) => p.name) : [];
+    if (v) { if ($('banner').hidden || !bannerWait) banner(away.length ? `${list(away)} stepped away. The match waits for them.` : 'Waiting for the connection…'); bannerWait = true; } else if (bannerWait) { bannerWait = false; banner(''); }
+  },
 };
+let bannerWait = false;
 // notches: a frame can't see them, so tell it
 const probe = document.createElement('i'); probe.style.cssText = 'position:fixed;visibility:hidden;padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)'; body.append(probe);
 function insets() { const c = getComputedStyle(probe), r = frame?.contentDocument?.documentElement; if (r) for (const [k, v] of [['--T', 'Top'], ['--R', 'Right'], ['--B', 'Bottom'], ['--L', 'Left']]) r.style.setProperty(k, c['padding' + v]); }
@@ -128,20 +230,22 @@ const full = () => { if (coarse) document.documentElement.requestFullscreen?.({ 
 const acts = {
   host() { said = ''; open('host', newCode()); },
   quit() { close(); show('start'); },
-  play() { full(); if (role === 'host') begin(); else send({ t: 'go' }); },
-  async share() {
-    const url = new URL('?code=' + code, location.href.split(/[?#]/)[0]).href, text = `Play RC Basketball League with me. The code is ${code}.`;
-    try { if (navigator.share) await navigator.share({ text, url }); else { await navigator.clipboard.writeText(`${text} ${url}`); $('share').textContent = 'Copied'; setTimeout(() => { $('share').textContent = 'Send the code'; }, 1600); } } catch { /* they changed their mind */ }
+  play() { full(); if (host()) begin(); else send({ t: room.on ? 'back' : 'go' }); },
+  async share(b) {
+    const url = new URL('?code=' + code, location.href.split(/[?#]/)[0]).href, text = `Play RC Basketball League with me. The code is ${code}.`, was = b.innerHTML;
+    try { if (navigator.share) await navigator.share({ text, url }); else { await navigator.clipboard.writeText(`${text} ${url}`); if (b.textContent !== 'Copied') { b.textContent = 'Copied'; setTimeout(() => { b.innerHTML = was; }, 1600); } } } catch { /* they changed their mind */ }
   },
 };
-document.addEventListener('click', (e) => { const b = e.target.closest('[data-do]'); if (b) { acts[b.dataset.do](); b.blur(); } });
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-do]'); if (b) { acts[b.dataset.do](b); b.blur(); } });
+$('name').value = name; $('name').addEventListener('change', () => { name = $('name').value = cleanName($('name').value); try { localStorage.setItem('rcbl-name', name); } catch {} });
 $('code').addEventListener('input', () => { $('code').value = cleanCode($('code').value); });
 $('join').addEventListener('submit', (e) => { e.preventDefault(); const c = cleanCode($('code').value); if (c.length < 3) { notice = 'The code is three letters long.'; show('start'); $('code').focus(); return; } $('code').blur(); said = ''; open('guest', c); });
-let hidden = 0; document.addEventListener('visibilitychange', () => { away.me = document.hidden; send({ t: 'away', v: document.hidden }); if (document.hidden) hidden = Date.now(); else link?.wake(Date.now() - hidden > 5000); });
+let hidden = 0; document.addEventListener('visibilitychange', () => { send({ t: 'away', v: document.hidden }); if (document.hidden) hidden = Date.now(); else link?.wake(Date.now() - hidden > 5000); });
 addEventListener('online', () => link?.wake()); addEventListener('pagehide', (e) => { if (!e.persisted) send({ t: 'bye' }); });
 let lock; const awake = async () => { try { if (view !== 'start' && !document.hidden && (!lock || lock.released)) lock = await navigator.wakeLock?.request('screen'); } catch { /* not allowed here */ } }; setInterval(awake, 5000); // the screen stays on while you wait
 
 if (cleanCode(ask.get('code') || '').length === 3) $('code').value = cleanCode(ask.get('code'));
 if (location.search) history.replaceState(null, '', location.pathname);
 if (!globalThis.crypto?.subtle || !globalThis.RTCPeerConnection) notice = 'Online play needs an up-to-date browser and a secure (https) address.';
-draw(); show('start');
+show('start');
+window.lobby = { get room() { return room; }, get match() { return match; }, get link() { return link; }, get api() { return api; } }; // handy in the browser console

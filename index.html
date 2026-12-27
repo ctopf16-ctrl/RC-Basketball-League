@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>RC Basketball League</title>
-<meta name="claude:search" content="A 3D arcade basketball game played with remote-control stunt cars, on phone or computer. Flip for speed and to take the ball off a rival, then aim it up or down and shoot, throw it with a flip, pop it up and hit it, or drive up the wall and drop through the big D-shaped hoop. Play computer drivers in 1v1, 2v2 or 3v3. Rooftop court at dusk in turquoise and hot pink. Car basketball, RC car sports game, car ball.">
+<meta name="claude:search" content="A 3D arcade basketball game played with remote-control stunt cars, on phone or computer. Flip for speed and to take the ball off a rival, then aim it up or down and shoot, throw it with a flip, pop it up and hit it, or drive up the wall and drop through the big D-shaped hoop. Eight games with different courts and ways to shoot. Play computer drivers in 1v1, 2v2 or 3v3, or friends online. Car basketball, RC car sports game, car ball.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="description" content="Car basketball with dual-axle stunt cars. Play on your phone or computer.">
 <meta name="theme-color" content="#2b2a6b">
@@ -12,6 +12,7 @@
 <script>{ const v = new URLSearchParams(location.search).get('v'); if (['quick', 'sling', 'onetwo'].includes(v)) location.replace('twinstick/index.html?v=' + (v === 'sling' ? v : 'quick')); } // old links to Twin Stick</script>
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon-180.png">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/setup.css">
 <link rel="stylesheet" href="night/night.css">
 </head>
 <body data-view="menu">
@@ -19,32 +20,71 @@
 <p id="load">Rolling out the court…</p>
 <p id="nogl" hidden>This game needs WebGL. Try an up-to-date browser, or turn on hardware acceleration.</p>
 
-<main data-screen="menu">
-  <h1 id="title">RC Basketball League</h1>
-  <p class="lead" id="lead"></p>
-  <div class="modes" id="mains" role="group" aria-label="Games"><button data-version="aim"><b>Rooftop</b><span>Aim up and down</span></button><button data-version="flip"><b>Flip Shot</b><span>Your flip throws it</span></button><button data-version="pop"><b>Pop Shot</b><span>Pop it up, hit it</span></button><a href="twinstick/index.html?v=quick"><b>Quick Flick</b><span>Two sticks, let go</span></a><a href="twinstick/index.html?v=sling"><b>Slingshot</b><span>Two sticks, pull back</span></a><a href="shoebox/index.html"><b>Night Court</b><span>Neon strip, one button</span></a><a href="shoebox/index.html?v=blocks"><b>Block Party</b><span>Beach, big blocks</span></a><a href="junkyard/index.html"><b>Junkyard</b><span>Stretch up, block it</span></a></div>
-  <div class="rows" id="rules">
-    <div class="pick" id="look" role="group" aria-label="Day or night"><button value="day">Day</button><button value="night">Night</button></div>
-    <div class="pick" data-pick="mode" role="group" aria-label="Mode"><button value="1">1v1</button><button value="2">2v2</button><button value="3">3v3</button><button value="0">Free shoot</button></div>
-    <div class="pick vs" data-pick="skill" role="group" aria-label="Rivals"><button value="0">Rookie</button><button value="1">Pro</button><button value="2">All-star</button></div>
-    <div class="pick vs" data-pick="minutes" role="group" aria-label="Match length"><button value="2">2 min</button><button value="3">3 min</button><button value="5">5 min</button></div>
+<main data-screen="menu" class="flat home">
+  <h1>RC Basketball League</h1>
+  <div class="types">
+    <section data-type="classic"><h2>Classic</h2><div><button class="tile" data-open="aim"><img src="pics/aim.jpg" alt="" width="480" height="340"><span><b>Rooftop</b><small>Aim up and down</small></span></button><button class="tile" data-open="flip"><img src="pics/flip.jpg" alt="" width="480" height="340"><span><b>Flip Shot</b><small>Your flip throws it</small></span></button><button class="tile" data-open="pop"><img src="pics/pop.jpg" alt="" width="480" height="340"><span><b>Pop Shot</b><small>Pop it up, hit it</small></span></button></div></section>
+    <section data-type="sticks"><h2>Two sticks</h2><div><a class="tile" href="twinstick/index.html?v=quick"><img src="pics/quick.jpg" alt="" width="480" height="340"><span><b>Quick Flick</b><small>Let go to throw</small></span></a><a class="tile" href="twinstick/index.html?v=sling"><img src="pics/sling.jpg" alt="" width="480" height="340"><span><b>Slingshot</b><small>Pull back to shoot</small></span></a></div></section>
+    <section data-type="street"><h2>One button</h2><div><a class="tile" href="shoebox/index.html"><img src="pics/shoebox.jpg" alt="" width="480" height="340"><span><b>Night Court</b><small>Time your shot</small></span></a><a class="tile" href="shoebox/index.html?v=blocks"><img src="pics/blocks.jpg" alt="" width="480" height="340"><span><b>Block Party</b><small>Fly up, block it</small></span></a><a class="tile" href="junkyard/index.html"><img src="pics/junkyard.jpg" alt="" width="480" height="340"><span><b>Junkyard</b><small>Stretch up, block it</small></span></a></div></section>
   </div>
-  <div class="acts"><div class="starts"><button class="go" data-do="play">Play</button><a class="friend" id="friend" href="online/index.html">Play a friend</a></div>
-  <nav><button data-do="garage">Garage</button><button data-do="how">Controls and settings</button><button data-do="other">Other games</button></nav></div>
+  <a class="friend" href="online/index.html">Play a friend</a>
+  <nav class="edge"><button data-do="settings">Settings</button><button data-do="howto">How to play</button><button data-do="other">Other games</button></nav>
 </main>
 
-<main data-screen="other" class="wide" hidden>
+<main data-screen="setup" class="setup" data-type="classic" hidden>
+  <nav class="edge"><button data-do="back">All games</button><button data-do="how">How to play</button></nav>
+  <h1 id="title"></h1>
+  <p class="lead" id="lead"></p>
+  <div class="rows" id="rules">
+    <div class="pick" data-pick="mode" role="group" aria-label="Players"><button value="1">1v1</button><button value="2">2v2</button><button value="3">3v3</button><button value="0">Free shoot</button></div>
+    <div class="pick vs" data-pick="skill" role="group" aria-label="Rivals"><button value="0">Rookie</button><button value="1">Pro</button><button value="2">All-star</button></div>
+    <div class="pick vs" data-pick="minutes" role="group" aria-label="Match length"><button value="2">2 min</button><button value="3">3 min</button><button value="5">5 min</button></div>
+    <div class="pick" data-look role="group" aria-label="Day or night"><button value="day">Day</button><button value="night">Night</button></div>
+  </div>
+  <button class="go" data-do="play">Play</button>
+</main>
+<script>{ const q = new URLSearchParams(location.search), hide = (s, v) => { document.querySelector(`[data-screen=${s}]`).hidden = v; }; if (q.has('net')) hide('menu', true); else if (['aim', 'flip', 'pop'].includes(q.get('v'))) { hide('menu', true); hide('setup', false); } } // the right screen from the first moment</script>
+
+<main data-screen="settings" class="flat page" hidden>
+  <nav class="edge"><button data-do="back">All games</button></nav>
+  <h2>Settings</h2>
+  <div class="sets">
+    <label><input type="checkbox" data-set="sound"> Sound</label>
+    <label><input type="checkbox" data-set="music"> Music (One button games)</label>
+    <label><input type="checkbox" data-set="calm"> Less camera movement</label>
+    <label><input type="checkbox" data-set="followBall"> Camera locks onto the ball</label>
+    <label><input type="checkbox" data-set="line"> Longer aiming line (easier)</label>
+  </div>
+  <div class="line"><span>Day or night</span><div class="pick" data-look role="group" aria-label="Day or night"><button value="day">Day</button><button value="night">Night</button></div></div>
+  <div class="line"><span>Your car</span><button data-do="garage">Change colours</button></div>
+</main>
+
+<main data-screen="howto" class="flat page" hidden>
+  <nav class="edge"><button data-do="back">All games</button></nav>
+  <h2>How to play</h2>
+  <ul>
+    <li><b>Score</b> more than the other side before time runs out. Two points, or three from outside the arc.</li>
+    <li><b>Get the ball</b> by driving near it. It hops onto your car.</li>
+    <li><b>Take it off a rival</b> by flipping or zipping into them. Just bumping them does nothing.</li>
+  </ul>
+  <ul data-type="classic"><li><b>Rooftop</b> Hold Shoot, aim the ball up or down, let go.</li><li><b>Flip Shot</b> Flip and the ball flies. Drive faster to throw further.</li><li><b>Pop Shot</b> Tap to pop the ball up, tap again to hit it.</li></ul>
+  <ul data-type="sticks"><li><b>Quick Flick</b> A stick for the wheels on each side. Let go of both to throw the ball.</li><li><b>Slingshot</b> The same two sticks. Pull both back to aim, let go to shoot.</li></ul>
+  <ul data-type="street"><li><b>Night Court</b> Hold the button, let go when the cross is in the hoop.</li><li><b>Block Party</b> Night Court, with ramps that send you up to block.</li><li><b>Junkyard</b> Night Court, where your car stands up to knock shots down.</li></ul>
+  <p>Each game’s own page has the controls and the finer points.</p>
+</main>
+
+<main data-screen="other" class="flat page" hidden>
+  <nav class="edge"><button data-do="back">All games</button></nav>
   <h2>Other games</h2>
   <p>Games we are still trying out.</p>
   <div class="others" id="others"></div>
-  <nav><button class="go" data-do="menu">Done</button></nav>
 </main>
 
 <main data-screen="garage" hidden>
-  <h2>Garage</h2>
+  <h2>Your car</h2>
   <p>Body: <b id="paintName"></b></p><div class="swatch" id="paint"></div>
   <p>Tyres: <b id="wheelsName"></b></p><div class="swatch" id="wheels"></div>
-  <nav><button class="go" data-do="menu">Done</button></nav>
+  <nav><button class="go" data-do="back">Done</button></nav>
 </main>
 
 <main data-screen="how" class="wide" hidden>
@@ -79,7 +119,7 @@
     <label><input type="checkbox" id="setLine" data-set="line"> Longer aiming line (easier)</label>
     <label><input type="checkbox" id="setCalm" data-set="calm"> Less camera shake</label>
   </div>
-  <nav><button class="go" data-do="menu">Done</button></nav>
+  <nav><button class="go" data-do="back">Done</button></nav>
 </main>
 
 <section data-screen="play" id="hud" hidden>
@@ -97,7 +137,7 @@
   <h2 id="pauseName">Paused</h2>
   <button class="go" data-do="resume">Resume</button>
   <div class="sets"><label><input type="checkbox" id="pSound" data-set="sound"> Sound</label><label><input type="checkbox" id="pCam" data-set="followBall"> Camera locks onto the ball</label></div>
-  <nav><button data-do="restart" class="alone">Restart</button><button data-do="menu">Quit to menu</button></nav>
+  <nav><button data-do="restart" class="alone">Restart</button><button data-do="menu">Quit</button></nav>
 </main>
 
 <main data-screen="over" class="mid" hidden>
@@ -105,6 +145,6 @@
   <table><thead><tr><th></th><th>Points</th><th>Shots</th><th>Steals</th><th>Blocks</th></tr></thead><tbody id="box"></tbody></table>
   <button class="go" data-do="again">Rematch</button><nav><button data-do="menu">Menu</button></nav>
 </main>
-<script src="fresh.js" data-files="main audio bots carmodel config input other render sim versions ../net/state ../net/sync ../night/stage ../night/roof ../night/flip ../night/pop ../shoebox/js/glow ../shoebox/js/kit ../shoebox/js/stage ../shoebox/js/config ../shoebox/js/sim ../shoebox/js/bots"></script>
+<script src="fresh.js" data-files="main audio bots carmodel config input other pages render sim versions ../net/state ../net/sync ../net/people ../night/stage ../night/roof ../night/flip ../night/pop ../shoebox/js/glow ../shoebox/js/kit ../shoebox/js/stage ../shoebox/js/config ../shoebox/js/sim ../shoebox/js/bots"></script>
 </body>
 </html>

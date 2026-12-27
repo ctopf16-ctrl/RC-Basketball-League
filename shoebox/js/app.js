@@ -1,4 +1,4 @@
-// The page around a match: menus, controls, labels and online play. Shoebox, Shoebox Blocks and Junkyard all run on it.
+// The page around a match: menus, controls, labels and online play. Night Court, Block Party and Junkyard all run on it.
 // game: { rules, store: where settings are kept, Stage, audio, teams, words: { zip, ring, slam } }
 import { Match, STEP } from './sim.js';
 import { HOT } from './config.js';
@@ -8,7 +8,7 @@ import { SHOEBOX } from '../../net/state.js';
 export function run({ rules, store, Stage, audio, teams: TEAMS, words }) {
   const net = new URLSearchParams(location.search).has('net') && parent !== window ? parent.rcnet : null; // inside the online lobby
   const $ = (id) => document.getElementById(id), body = document.body, coarse = matchMedia('(pointer: coarse)').matches;
-  const save = { mode: '1', skill: '0', minutes: '2', sound: true, calm: matchMedia('(prefers-reduced-motion: reduce)').matches, learnt: {} }; try { Object.assign(save, JSON.parse(localStorage.getItem(store) || '{}')); } catch {}
+  const save = { mode: '1', skill: '0', minutes: '2', sound: true, music: true, calm: matchMedia('(prefers-reduced-motion: reduce)').matches, learnt: {} }; try { Object.assign(save, JSON.parse(localStorage.getItem(store) || '{}')); } catch {}
   const keep = () => { try { localStorage.setItem(store, JSON.stringify(save)); } catch {} };
   let stage, m, sync = null, mine = 0, acc = 0, last = 0, view = 'menu', noteT = 0, pace = 1, hold = 0, ripe = false, struck = false, spot = null;
   try { stage = new Stage($('view'), coarse); } catch (e) { $('nogl').hidden = false; throw e; }
@@ -23,7 +23,7 @@ export function run({ rules, store, Stage, audio, teams: TEAMS, words }) {
   if (net) Object.assign(acts, { again: () => net.again(), menu: () => net.lobby() });
   document.addEventListener('click', (e) => { const b = e.target.closest('[data-do]'); if (b) { audio.wake(); acts[b.dataset.do](); b.blur(); } });
   document.querySelectorAll('[data-pick]').forEach(box => { const k = box.dataset.pick, d = () => { box.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(save[k]) === b.value)); $('rules').dataset.free = save.mode === '0'; }; box.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { save[k] = b.value; keep(); d(); } }); d(); });
-  document.querySelectorAll('[data-set]').forEach(i => { const k = i.dataset.set; i.checked = !!save[k]; i.addEventListener('change', () => { save[k] = i.checked; keep(); document.querySelectorAll(`[data-set=${k}]`).forEach(o => { o.checked = i.checked; }); if (k === 'sound') audio.setSound(i.checked); }); }); audio.setSound(save.sound);
+  document.querySelectorAll('[data-set]').forEach(i => { const k = i.dataset.set; i.checked = !!save[k]; i.addEventListener('change', () => { save[k] = i.checked; keep(); document.querySelectorAll(`[data-set=${k}]`).forEach(o => { o.checked = i.checked; }); if (k === 'sound') audio.setSound(i.checked); if (k === 'music') audio.setMusic?.(i.checked); }); }); audio.setSound(save.sound); audio.setMusic?.(save.music);
 
   for (const t of ['pointerdown', 'touchend', 'keydown']) document.addEventListener(t, () => audio.wake()); // iPhones only count the end of a touch
 
@@ -70,7 +70,7 @@ export function run({ rules, store, Stage, audio, teams: TEAMS, words }) {
   }
 
   // ── paper labels ──
-  const who = (c) => c === m.cars[mine] ? 'You' : c.human ? 'Your friend' : `${TEAMS[c.team].name} ${c.slot + 1}`, old = {}, put = (id, v) => { if (old[id] !== v) { old[id] = v; $(id).textContent = v; } };
+  const who = (c) => c === m.cars[mine] ? 'You' : c.human ? 'Your friend' : `${TEAMS[c.team].one || TEAMS[c.team].name} ${c.slot + 1}`, old = {}, put = (id, v) => { if (old[id] !== v) { old[id] = v; $(id).textContent = v; } };
   function note(a, b = '', cls = '', t = 1.7) { const e = $('note'); e.className = ''; void e.offsetWidth; e.firstElementChild.textContent = a; e.lastElementChild.textContent = b; e.className = 'on ' + cls; noteT = t; }
   const count = (t) => { const c = $('count'); c.className = ''; void c.offsetWidth; c.textContent = t; c.className = t ? 'on' : ''; };
   function hud() {

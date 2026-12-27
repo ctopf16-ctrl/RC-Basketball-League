@@ -1,4 +1,4 @@
-// Shoebox tuning sheet. Change a number, refresh, play. Units: a car is about 4 long.
+// Tuning sheet for Night Court, Block Party and Junkyard. Change a number, refresh, play. Units: a car is about 4 long.
 export const CAR = {
   speed: 35, carry: 32,   // top speed without and with the ball
   straight: 1.2, wind: 0.6, // keep it pointing one way with the stick right over and it winds up to this much faster, in this many seconds
@@ -44,7 +44,7 @@ export const SLAM = { time: 0.75, min: 9, lane: 3, short: 5, y: 6.6, arc: 5 }; /
 // The versions. Each one is the sheet above with these numbers in place of the usual ones.
 export const RULES = {
   classic: { reach: ZIP.reach, reachBot: ZIP.reachBot, near: ZIP.near, cone: ZIP.cone, lead: ZIP.lead, protect: CAR.protect },
-  // Shoebox Blocks: an easier zip, and a ramp throws you up to meet a shot or a slam
+  // Block Party: an easier zip, and a ramp throws you up to meet a shot or a slam
   blocks: {
     reach: 7, reachBot: 4.5, near: 26, cone: 0.95, lead: 0.95, protect: 1,
     vault: {
@@ -76,8 +76,4 @@ export const BALL = { radius: 1.65, bounce: 0.62, wall: 0.6, rim: 0.42, board: 0
 export const GRAVITY = 34;
 export const BOX = { halfL: 41, halfW: 25 };
 export const HOOP = { y: 9.2, R: 3.1, tube: 0.18, x: 35.6, board: 39.4, boardW: 5.6, boardLo: 8, boardHi: 15, three: 25 };
-export const RAMP = { len: 7.5, wid: 7, h: 3.7, gap: 12.5, angle: 0.72 }; // folded card kickers pointing at each rim
-export const TEAMS = [
-  { name: 'Leaf', color: 0x4f9a3a, css: '#4f9a3a', dark: '#2f6b22', light: '#93c86a' },
-  { name: 'Tomato', color: 0xd9432a, css: '#d9432a', dark: '#96260f', light: '#f58a63' },
-];
+export const RAMP = { len: 7.5, wid: 7, h: 3.7, gap: 12.5, angle: 0.72 }; // kickers pointing at each rim

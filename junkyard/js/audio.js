@@ -1,5 +1,5 @@
-// Steel, chain and engines. Anything not here sounds as it does in Shoebox.
-import * as box from '../../shoebox/js/audio.js';
+// Steel, chain and engines. Anything not here is in basics.js.
+import * as box from './basics.js';
 const { tone, puff } = box; let on = true;
 export const wake = box.wake;
 export function setSound(v) { on = v; box.setSound(v); }

@@ -1,9 +1,9 @@
 // The junkyard: crushed cars and guard rails round an oily concrete court, tow trucks with a swinging boom, and a crowd of strays.
-// Built on Shoebox's stage, which keeps the camera, the shot cue and the effects. Things that don't move are welded into a few big meshes.
+// Built on Night Court's stage, which keeps the camera, the shot cue and the effects. Things that don't move are welded into a few big meshes.
 import * as T from '../../vendor/three.min.js';
 import { BOX, HOOP, RAMP, SHOT, ZIP } from '../../shoebox/js/config.js';
 import { HOOPS, RAMPS, clamp } from '../../shoebox/js/sim.js';
-import { Stage, mix, cv, tex, rnd, jit, mat, flatShape } from '../../shoebox/js/render.js';
+import { Stage, mix, cv, tex, rnd, jit, mat, flatShape } from '../../shoebox/js/stage.js';
 const { sin, cos, PI, max, min, abs, hypot, exp } = Math;
 export const TEAMS = [
   { name: 'Bolts', color: 0x2f7fd0, css: '#2f7fd0', dark: '#174a84', light: '#7fb8ee' },
@@ -82,7 +82,7 @@ export class Yard extends Stage {
   get teams() { return TEAMS; }
   get tags() { return [0x6db4f5, 0xf0664c]; }
   constructor(el, mobile) {
-    super(el, mobile); this.cross.children.forEach((b, i) => { b.material.color.set(i < 2 ? 0x26221f : 0xd8432b); }); this.arrow.material.map = null;
+    super(el, mobile); this.cross.children.forEach((b, i) => { b.material.color.set(i < 2 ? 0x26221f : 0xd8432b); });
     // a ring of steel nuts round a carrier who can't be robbed yet
     this.guard.clear(); const w = new Weld(); for (let i = 0; i < 12; i++) { const a = i / 12 * PI * 2; w.put(tube(6), i % 2 ? 0xe6e8e4 : HAZARD, [0.62, 0.3, 0.62], [cos(a) * 4.1, 0.18, sin(a) * 4.1], [0, a, 0]); w.can(0x33302e, 0.3, 0.32, [cos(a) * 4.1, 0.19, sin(a) * 4.1]); } w.mesh(this.guard, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, emissive: 0x3a3222 }));
   }

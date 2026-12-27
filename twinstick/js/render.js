@@ -289,6 +289,13 @@ export class Stage {
 
   scores(l, me) { return !!l && inHoop(l.x, l.z, 1.2) && abs(l.x) < COURT.halfL && l.x * HOOPS[me.team].x > 0; }
 
+  // Up a wall the camera stays out over the court: `yaw` comes back turned toward the wall, just far enough that there is room behind the car.
+  offWall(n, yaw, back) {
+    if (!this.climb || n.y) return yaw;
+    const wall = Math.atan2(-n.z, -n.x), room = Math.acos(max(-1, min(1, (9 - n.d) / back))), lim = mix(PI, room, this.climb), a = Math.atan2(sin(yaw - wall), cos(yaw - wall)), b = abs(a);
+    return wall + (b <= lim ? a : Math.sign(a) * lim * (PI - b) / (PI - lim)); // eases to face the wall squarely when the car points right away from it, so it never flicks from side to side
+  }
+
   view(m, me, dt, opt, bx, by, bz) {
     const C = this.camera, p = this.cars[opt.me || 0].root.position, tall = innerHeight > innerWidth, sh = {};
     if (opt.menu) { // showroom orbit
@@ -299,18 +306,22 @@ export class Stage {
     const l0 = hypot(me.f.x, me.f.z), mine = m.owner === me, h = HOOPS[me.team], q = mine ? h : { x: bx, y: by, z: bz }, ax = q.x - p.x, az = q.z - p.z, d = hypot(ax, az), way = Math.atan2(az, ax), turn = (a) => Math.atan2(sin(a), cos(a));
     if (hypot(me.p.x - this.at?.x, me.p.z - this.at?.z) > 14) this.fresh = true; this.at = { x: me.p.x, z: me.p.z }; // put down somewhere else after a basket: cut there, don't swoop
     if (this.fresh) this.yaw = Math.atan2(me.f.z, me.f.x);
-    const aiming = mine && me.arms.some(a => a.state === 'up'), nose = l0 < 0.35 ? this.yaw : Math.atan2(me.f.z, me.f.x), near = min(1, max(0, (d - 4) / 8)), off = turn(way - nose);
+    const aiming = mine && me.arms.some(a => a.state === 'up'), nose = l0 < 0.35 ? this.yaw : Math.atan2(me.f.z, me.f.x), near = min(1, max(0, (d - 4) / 8)), off = turn(way - nose), level = min(1, max(0, (l0 - 0.35) / 0.4)); // level: 0 with the nose straight up or down a wall, when it points nowhere on the floor
     // backing up to a hoop in Quick Flick: look that way, to line up a shot over your shoulder
     const over = m.shot === 'flip' && m.ball.holder === me && me.back && me.speed < -3 && abs(off) > 2.2 ? PI : 0;
-    const to = opt.followBall ? turn(way - this.yaw) * near : turn(nose + over + (aiming ? 0 : 0.4 * sin(off - over) * near) - this.yaw), k = to * (1 - exp(-(opt.followBall ? 4.2 : 7.5) * dt)), cap = 6.5 * dt;
+    const shot = !!me.sticks && !m.owner && (m.ball.shot?.by === me || (m.ball.last === me && by > 5 && m.ball.freeT < 2.5)); // two sticks: your thumbs are busy, so the camera keeps your own shot in view even as you drive under it
+    const back = (tall ? 21 : 18.5) + this.air * (shot ? 16 : 7) + (this.tip || 0) * 0.45;
+    // how much we are up a wall, 0 to 1, or about to be: it starts a moment early, so reversing at a wall doesn't squash the camera against it
+    const n = shell({ x: p.x, y: COURT.ceiling / 2, z: p.z }, {}), into = n.y ? 0 : -me.v.x * n.x - me.v.z * n.z, soon = into > 6 ? min(1, (into - 6) / 5) * min(1, max(0, (0.8 - (n.d - COURT.fillet) / into) / 0.3)) : 0, up = max(soon, min(1, max(0, (p.y - 1.2) / 4)));
+    this.climb = this.fresh ? up : this.climb + (up - this.climb) * (1 - exp(-(up > this.climb ? 12 : 4) * dt)); if (this.climb < 0.01) this.climb = 0;
+    const to = turn(this.offWall(n, opt.followBall ? this.yaw + turn(way - this.yaw) * near : nose + over + (aiming ? 0 : 0.4 * sin(off - over) * near * level), back) - this.yaw), k = to * (1 - exp(-(opt.followBall ? 4.2 : 7.5) * dt)), cap = 6.5 * dt;
     this.yaw += this.fresh ? 0 : max(-cap, min(cap, k)); this.dir.set(cos(this.yaw), 0, sin(this.yaw));
     // look up when the ball is high and ahead of us
-    const shot = !!me.sticks && !m.owner && (m.ball.shot?.by === me || (m.ball.last === me && by > 5 && m.ball.freeT < 2.5)); // two sticks: your thumbs are busy, so the camera keeps your own shot in view even as you drive under it
-    const ahead = shot ? 1 : max(0, cos(way - this.yaw)), ty = mix(2.2, min(q.y, 18), min(0.75, 8 / max(d, 5)) * ahead * (d < 6 && q.y < 4 ? 0 : 1));
+    const ahead = shot ? 1 : max(0, cos(way - this.yaw)), rise = max(0, p.y - 1), eye = 2.2 + rise * 0.75, ty = max(eye - 1, mix(eye, min(q.y, 18), min(0.75, 8 / max(d, 5)) * ahead * (d < 6 && q.y < 4 ? 0 : 1))); // up a wall the view rises with the car, but not all the way, so it stays level
     this.tip = (this.tip || 0) + ((aiming ? me.aim * 9 : 0) - (this.tip || 0)) * min(1, dt * 7); // aiming high tilts the view up
     // a tall shot pulls the camera back so you see the whole rainbow and still see your car
     const high = !m.owner && d < 60 ? min(1, max(0, (by - 9) / 13)) : 0; this.air += (high - this.air) * (this.fresh ? 1 : 1 - exp(-(shot ? 8 : 3) * dt));
-    const back = (tall ? 21 : 18.5) + this.air * (shot ? 16 : 7) + this.tip * 0.45, want = new T.Vector3(p.x - this.dir.x * back, p.y + (tall ? 9.5 : 7.9) + this.air * 1.5, p.z - this.dir.z * back);
+    const want = new T.Vector3(p.x - this.dir.x * back, p.y - rise * 0.4 + (tall ? 9.5 : 7.9) + this.air * 1.5, p.z - this.dir.z * back);
     for (let i = 0; i < 3; i++) { shell(want, sh); if (sh.d < 0.8) { want.x += sh.x * (0.8 - sh.d); want.y += sh.y * (0.8 - sh.d); want.z += sh.z * (0.8 - sh.d); } }
     this.cam.lerp(want, this.fresh ? 1 : 1 - exp(-10 * dt));
     const lk = new T.Vector3(p.x + this.dir.x * 7, ty + this.tip * 0.5, p.z + this.dir.z * 7); this.look.lerp(lk, this.fresh ? 1 : 1 - exp(-7 * dt)); this.fresh = false;

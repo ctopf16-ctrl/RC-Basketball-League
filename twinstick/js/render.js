@@ -233,8 +233,7 @@ export class Stage {
       case 'bump': S.burst(e.p, min(30, e.power * 1.6 | 0), [0xffd166, 0xffffff], 9, 0.28, 0.45); break;
       case 'wreck': S.burst(e.car.p, 50, [0xffd166, 0xff7a1a, 0xffffff], 14, 0.45, 0.8); this.shake = max(this.shake, 0.45); break;
       case 'shoot': S.burst({ x: e.car.p.x, y: e.car.p.y + 3, z: e.car.p.z }, 16, 0xffffff, 8, 0.34, 0.5, 4); break;
-      case 'smack': S.burst(this.ballBox.position, 34, [0xffffff, 0xffd166, TEAMS[e.car.team].color], 15, 0.42, 0.5, 6); this.squash = 1; this.shake = max(this.shake, 0.24); break;
-      case 'bat': S.burst(this.ballBox.position, 22, [0xffffff, TEAMS[e.car.team].color], 11, 0.4, 0.5, 8); this.shake = max(this.shake, 0.2); break;
+        case 'bat': S.burst(this.ballBox.position, 22, [0xffffff, TEAMS[e.car.team].color], 11, 0.4, 0.5, 8); this.shake = max(this.shake, 0.2); break;
       case 'thru': this.kick[e.end] = 1; break;
       case 'flip': { const c = e.car, u = c.u; for (let i = 0; i < 18 + e.chain * 6; i++) { const a = Math.random() * 7, k = 3 + Math.random() * 5; S.add(c.p.x - u.x * 0.8, c.p.y - u.y * 0.8, c.p.z - u.z * 0.8, cos(a) * k - c.f.x * 9, 1 + Math.random() * 3 - c.f.y * 9, sin(a) * k - c.f.z * 9, i % 3 ? 0xffe3c0 : TEAMS[c.team].color, 0.6, 0.45, 0, 3); } break; }
       case 'overtime': case 'over': this.cheer = 1; break;

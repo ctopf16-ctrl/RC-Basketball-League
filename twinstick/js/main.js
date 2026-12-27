@@ -20,6 +20,7 @@ if (!Object.hasOwn(VERSIONS, save.version)) save.version = 'quick';
 if (!PAINTS[save.paint]) save.paint = 0; if (!PAINTS[save.wheels]) save.wheels = 0;
 const keep = () => { try { localStorage.setItem('rcbl-twin', JSON.stringify(save)); } catch {} };
 
+audio.setSound(save.sound);
 let ver = dress(save.version);
 let stage, m, sync = null, mine = 0, looks = null, acc = 0, last = 0, paused = false, view = 'menu', toastT = 0;
 try { stage = new Stage($('view'), coarse, ver.look); } catch (e) { console.error(e); $('nogl').hidden = false; throw e; }
@@ -65,7 +66,10 @@ for (const k of ['paint', 'wheels']) {
 document.querySelectorAll('[data-set]').forEach((i) => { const k = i.dataset.set; i.checked = !!save[k]; i.addEventListener('change', () => { save[k] = i.checked; keep(); document.querySelectorAll(`[data-set=${k}]`).forEach(o => { o.checked = i.checked; }); if (k === 'sound') audio.setSound(i.checked); }); });
 const acts = { play, again: play, garage: () => menu('garage'), how: () => menu('how'), menu: () => menu(), pause: () => pause(true), resume: () => pause(false), restart: play, cam: () => tap('cam') };
 if (net) Object.assign(acts, { again: () => net.again(), menu: () => net.lobby() });
-document.addEventListener('click', (e) => { const v = e.target.closest('button[data-version]'); if (v && v.dataset.version !== save.version) version(v.dataset.version); const b = e.target.closest('[data-do]'); if (b) { audio.wake(); acts[b.dataset.do](); b.blur(); } });
+// a phone sends no click while another finger is down, and here your thumbs always are: Cam and Pause go by the touch itself
+let touched = 0;
+document.querySelector('.corner').addEventListener('pointerup', (e) => { const b = e.target.closest('[data-do]'); if (!b || e.pointerType !== 'touch') return; touched = performance.now(); audio.wake(); acts[b.dataset.do](); });
+document.addEventListener('click', (e) => { if (performance.now() - touched < 500 && (!e.target.closest('main') || e.target.closest('main').dataset.screen === 'pause')) return; const v = e.target.closest('button[data-version]'); if (v && v.dataset.version !== save.version) version(v.dataset.version); const b = e.target.closest('[data-do]'); if (b) { audio.wake(); acts[b.dataset.do](); b.blur(); } });
 for (const t of ['pointerdown', 'touchend', 'keydown']) document.addEventListener(t, () => audio.wake()); // iPhones only count the end of a touch
 function tap(k) {
   if (k === 'cam' && view === 'play') { save.followBall = !save.followBall; keep(); document.querySelectorAll('[data-set=followBall]').forEach(o => { o.checked = save.followBall; }); toast(save.followBall ? 'Ball camera' : 'Chase camera', '', 'small', 1); }

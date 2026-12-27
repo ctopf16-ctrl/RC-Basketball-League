@@ -1,5 +1,5 @@
 // Computer drivers. They use the same controls a player has.
-import { COURT, HOOP, THROW, CAR } from './config.js';
+import { COURT, THROW, CAR } from './config.js';
 import { HOOPS, flat, clamp, steerToward } from './sim.js';
 
 //                    rookie  pro   all-star

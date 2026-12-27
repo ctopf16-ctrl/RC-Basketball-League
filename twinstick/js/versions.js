@@ -10,8 +10,8 @@ const DAWN = {
 };
 // a hot red evening
 const CANYON = {
-  sky: [[0, '#3a1530'], [0.26, '#8a2b3c'], [0.4, '#d9503a'], [0.48, '#ff9a4d'], [0.52, '#ffd489'], [0.56, '#7a3340'], [1, '#2a0f20']], stars: 40, cloud: 'rgba(255,205,160,.3)',
-  orb: [300, 240, '#fff4d0', '#ffc26a', '255,190,110', 26], fog: 0xd9805e, hemi: [0xffe0c4, 0x6b3a44, 1.5], sun: [0xffd6a0, 2.6, -26, 52, 25], env: 0.7, exposure: 1.06,
+  sky: [[0, '#2a0f24'], [0.26, '#5e1b30'], [0.41, '#96293a'], [0.475, '#d9593f'], [0.52, '#ffc67c'], [0.56, '#7a3340'], [1, '#2a0f20']], stars: 40, cloud: 'rgba(255,205,160,.3)',
+  orb: [300, 240, '#fff4d0', '#ffc26a', '255,190,110', 26], fog: 0xb8604e, hemi: [0xffe0c4, 0x6b3a44, 1.5], sun: [0xffd6a0, 2.6, -26, 52, 25], env: 0.7, exposure: 1.06,
   floor: ['#f0d6b0', '#f3deba', '#5d7fa3'], line: '#fff8ea', mark: '#ffd35c', centre: '#3b1626', ramp: 0x5a2436, steel: 0x7a3c48, rail: 0xffe6c4, roof: 0x5f3340, seat: 0x7c4550, towers: 0x56293a,
   windows: ['#ffdf94', '#6b3444', 0.4], city: [0.98, 0.1, 0.3, 0.3], ball: '#f07f24', seam: '#2a1410', dot: 0xffffff,
 };
@@ -31,9 +31,9 @@ export const VERSIONS = {
     hint: say('With the ball, let go of both when the ring turns gold'),
     how: [['Shoot', 'With the ball, let go of both sticks together. The flip throws it off the roof, and the faster you go the further it lands. Go when the ring turns gold.'], ['Dodge', 'Let go of one stick and you roll to that side with the ball still on board. Pull both back as you drive and let go, and you turn round with it.'], ['Bend it', 'Let go while you are turning and the ball bends that way. The dots show it.'], ['Over the shoulder', 'Back up toward the hoop with both sticks down and let go.'], ['Pass', 'Flick toward a team-mate instead of the hoop.']] },
   sling: { shot: 'aim', name: 'Slingshot', line: 'Pull back, let go to shoot', lead: 'A stick for the wheels on each side. Pull both back like a slingshot and let go to shoot.', css: { night: '#3b1626', sun: '#ffd35c', ink: '#3b1626' }, 
-    teams: [['Cobalts', 0x2f8dff], ['Limes', 0xb4e02c]], look: CANYON,
+    teams: [['Cobalts', 0x2f8dff], ['Jades', 0x12b283]], look: CANYON,
     hint: say('With the ball, pull both back to aim and let go to shoot'),
-    how: [['Shoot', 'With the ball, pull both sticks back and the car rears up. Pull further to throw further, then let go. Take your time: nothing charges.'], ['Line up', 'Pull one side back more than the other and the car turns while you aim.'], ['Fake', 'Push back up past the middle and you keep the ball.'], ['Dodge', 'Let go while pushing up and you flip with the ball still on board: one side to roll, both to jump forward.'], ['Pass', 'With team-mates, a quick pull and let go passes.']] },
+    how: [['Shoot', 'With the ball, pull both sticks back and the car rears up. Pull further to throw further, then let go. Take your time: nothing charges. On a keyboard, hold S and the down arrow: the aim swings out and back by itself, so let go when the ring is right.'], ['Line up', 'Pull one side back more than the other and the car turns while you aim.'], ['Fake', 'Push back up past the middle and you keep the ball.'], ['Dodge', 'Let go while pushing up and you flip with the ball still on board: one side to roll, both to jump forward.'], ['Pass', 'With team-mates, a quick pull and let go passes.']] },
 };
 
 const hex = (n) => '#' + n.toString(16).padStart(6, '0');

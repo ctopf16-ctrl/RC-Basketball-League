@@ -397,8 +397,8 @@ export class Match {
   // pushed when it was last let go, how many times each has been let go (0 to 3, round and round)].
   // This turns them into the ordinary controls, plus `flick`: [left, right], how far each was pushed if it was let go just now.
   sticks(c, inp, dt) {
-    const s = c.sticks, w = inp.twin, flick = [0, 0]; s.t += dt;
-    if (this.shot === 'aim' && this.ball.holder !== c && c.arms[0].state === 'up') for (const i of [0, 1]) if (w[i] < 0) s.skip[i] = true; // robbed as you aimed: those thumbs were not asking for reverse s.buf = max(0, s.buf - dt);
+    const s = c.sticks, w = inp.twin, flick = [0, 0]; s.t += dt; s.buf = max(0, s.buf - dt);
+    if (this.shot === 'aim' && this.ball.holder !== c && c.arms[0].state === 'up') for (const i of [0, 1]) if (w[i] < 0) s.skip[i] = true; // robbed as you aimed: those thumbs were not asking for reverse
     for (const i of [0, 1]) {
       const v = w[i]; let f = 0;
       if (s.n[i] !== w[4 + i]) { if (s.n[i] >= 0) f = w[2 + i]; s.n[i] = w[4 + i]; }
@@ -466,7 +466,7 @@ export class Match {
   }
 
   stepCar(c, inp, dt) {
-    if (this.waits(c)) { // standing still with the ball. A button held through this can raise the ball in Rooftop, but never throws it away
+    if (this.waits(c)) { // standing still with the ball. Letting go here never throws it away
       this.unflick(c, inp); c.arms.forEach((a, i) => { a.was = this.shot !== 'aim' && !!(i ? inp.right : inp.left); }); return;
     }
     if (c.sticks && inp.twin) inp = this.sticks(c, inp, dt);

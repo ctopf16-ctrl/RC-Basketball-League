@@ -32,7 +32,7 @@ Pair it with the phone over Bluetooth (hold the pair button on top of the contro
 - **Menu button (Start):** pause and carry on.
 - **Rumble** where the phone and browser support it. If the controller switches off mid-game, the game pauses.
 - **Sound:** browsers can keep a page silent until the screen itself is touched. If so, the menu says to tap the screen once.
-- **Quick Flick and Slingshot:** LB and RB (or the triggers) flip the left and right side without letting go of the sticks. Pull back and press both to shoot in Slingshot.
+- **Quick Flick and Slingshot:** the sticks only turn the wheels, left stick for the left side and right stick for the right. LB or LT flips the left side and RB or RT the right, the way that stick points (forward from the middle). One of each together is a full flip. In Slingshot, pull both sticks back to aim and press both to shoot; let the sticks go to keep the ball.
 
 **Changing the buttons.** `/controls/` (Settings, or Controller on a game's page) shows what everything does, game by game. A button can also be two pressed together.
 
@@ -135,8 +135,8 @@ In Twin Stick (Quick Flick and Slingshot), which has its own page, numbers and s
 | Left wheels | W S | left thumb | left stick |
 | Right wheels | up and down arrows, or I K | right thumb | right stick |
 | Turn both at once | A D, or left and right arrows | | |
-| Flick | let go of the key | lift your thumb | let the stick spring back, or LB for the left and RB for the right |
-| Let go without a flip | hold Space or Shift | slide to the middle first | ease the stick back |
+| Flick | let go of the key | lift your thumb | LB or LT for the left, RB or RT for the right |
+| Let go without a flip | hold Space or Shift | slide to the middle first | just let go: only the buttons flip |
 
 In Block Party:
 

@@ -24,7 +24,7 @@ export const DRIVE = [['Drive', 'Left stick, left wheels. Right stick, right whe
   ['Full flip', 'Let go of both together for speed, and to take the ball off a rival. Again as you land and each one is faster. Pull both back and let go to come out facing the other way.'],
   ['Don\'t flip', 'Slide your thumb back to the middle before you lift it.'],
   ['On a keyboard', 'W and S for the left wheels, up and down arrows (or I and K) for the right, A and D to turn. Letting go of a key flips. Hold Space while you let go and it doesn\'t.'],
-  ['On a gamepad', 'Left stick and right stick. Let one spring back to flip, ease it back to stop.']];
+  ['On a gamepad', 'Left stick and right stick. Let one spring back to flip, ease it back to stop. Or keep both thumbs down and use the bumpers: LB flips the left side, RB the right, both together is a full flip. In Slingshot, pull back and press both to shoot. Y changes the camera, Menu pauses.']];
 // `shot` is how the ball leaves: 'flip' throws it with a flip, 'aim' slings it off the raised tyres
 export const VERSIONS = {
   quick: { shot: 'flip', name: 'Quick Flick', line: 'Let go of both to shoot', lead: 'A stick for the wheels on each side. Let go of both and the flip throws the ball.', css: { night: '#0d3340', sun: '#ffcf4a', ink: '#0d3340' }, 

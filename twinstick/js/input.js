@@ -1,4 +1,5 @@
 // Which controls you are using, the buttons, and the keys. The two sticks themselves are in twin.js.
+import { gamepad } from '../../pad/pad.js';
 import { listenTwin, clearTwin, readTwin } from './twin.js';
 const $ = (id) => document.getElementById(id);
 export const pad = { keys: new Set(), gp: null, kind: 'keys' };
@@ -18,13 +19,10 @@ export function listen({ onKind, onTap }) {
   // stop iOS from zooming, scrolling or selecting mid-game
   for (const t of ['gesturestart', 'dblclick', 'contextmenu', 'selectstart']) document.addEventListener(t, (e) => { if (playing()) e.preventDefault(); });
   document.addEventListener('touchmove', (e) => { if (e.cancelable && playing()) e.preventDefault(); }, { passive: false });
-  let was = {};
+  let was = false;
   return function poll() {
-    let g = null; try { g = [...(navigator.getGamepads?.() || [])].find(q => q && q.connected && q.buttons.length > 9) || null; } catch {}
-    pad.gp = g; if (!g) return;
-    if (g.buttons.some(b => b.pressed) || Math.max(Math.abs(g.axes[1]), Math.abs(g.axes[3] || 0)) > 0.4) kind('pad');
-    const now = { cam: g.buttons[3].pressed, pause: g.buttons[9].pressed };
-    for (const k in now) if (now[k] && !was[k]) onTap(k); was = now;
+    const g = pad.gp = gamepad(); if (!g) return; if (g.active) kind('pad'); // Start is handled with the menus, in pad.js
+    const cam = g.buttons[3].pressed; if (cam && !was) onTap('cam'); was = cam;
   };
 }
 export const read = (dt = 0) => readTwin(dt, pad.keys, pad.gp);

@@ -4,6 +4,7 @@ import { Match, STEP } from './sim.js';
 import { HOT } from './config.js';
 import { Sync } from '../../net/sync.js';
 import { SHOEBOX } from '../../net/state.js';
+import { gamepad, buzz as knock } from '../../pad/pad.js';
 
 export function run({ rules, store, Stage, audio, teams: TEAMS, words }) {
   const net = new URLSearchParams(location.search).has('net') && parent !== window ? parent.rcnet : null; // inside the online lobby
@@ -29,8 +30,8 @@ export function run({ rules, store, Stage, audio, teams: TEAMS, words }) {
 
   // ── controls: a direction and one button ──
   const keys = new Set(), KEYS = { KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r', Space: 'btn', ShiftLeft: 'btn', ShiftRight: 'btn', KeyJ: 'btn', KeyE: 'btn', Enter: 'btn' };
-  const stick = { id: null, x: 0, y: 0, dx: 0, dy: 0 }, mouse = { x: 0, y: 0 }, RAD = 54, base = $('stick'), B = $('act'); let press = null, mouseDown = false, edge = false, kind = coarse ? 'touch' : 'keys', gpWas = false; // edge remembers a tap that starts and ends between two frames
-  const setKind = (k) => { if (k !== kind) { kind = k; body.dataset.input = k; spot = null; } }; body.dataset.input = kind;
+  const stick = { id: null, x: 0, y: 0, dx: 0, dy: 0 }, mouse = { x: 0, y: 0 }, RAD = 54, base = $('stick'), B = $('act'); let press = null, mouseDown = false, edge = false, kind = coarse ? 'touch' : 'keys'; // edge remembers a tap that starts and ends between two frames
+  const setKind = (k) => { if (k !== kind) { kind = k; body.dataset.input = k; spot = null; } }; body.dataset.input = kind; addEventListener('padused', () => setKind('pad'));
   function clear() { keys.clear(); stick.id = press = null; stick.dx = stick.dy = 0; mouseDown = edge = false; if (m && !net) m.cars[0].loading = false; base.classList.remove('on'); base.style.cssText = ''; $('nub').style.transform = ''; B.classList.remove('on'); }
   addEventListener('keydown', (e) => { if (view === 'play' && (e.code === 'KeyP' || e.code === 'Escape')) return pause(); if (view === 'pause' && (e.code === 'KeyP' || e.code === 'Escape') && !e.repeat) return acts.resume(); const k = KEYS[e.code]; if (!k || view !== 'play' || e.metaKey || e.ctrlKey || e.altKey) return; e.preventDefault(); if (e.repeat) return; setKind('keys'); keys.add(e.code); if (k === 'btn') edge = true; });
   addEventListener('keyup', (e) => keys.delete(e.code));
@@ -52,8 +53,7 @@ export function run({ rules, store, Stage, audio, teams: TEAMS, words }) {
   function read() {
     const has = (n) => { for (const c of keys) if (KEYS[c] === n) return true; return false; }; let x = (has('r') ? 1 : 0) - (has('l') ? 1 : 0), y = (has('u') ? 1 : 0) - (has('d') ? 1 : 0), push = 1, btn = has('btn') || press !== null || mouseDown || edge;
     if (stick.id !== null) { const l = Math.hypot(stick.dx, stick.dy); if (l > 7) { x = stick.dx; y = -stick.dy; push = Math.min(1, 0.35 + l / RAD * 0.8); } }
-    let g = null; try { g = [...(navigator.getGamepads?.() || [])].find(q => q && q.buttons.length > 9); } catch {}
-    if (g) { const l = Math.hypot(g.axes[0], g.axes[1]); if (l > 0.25) { setKind('pad'); x = g.axes[0]; y = -g.axes[1]; push = Math.min(1, l * 1.1); } if ([0, 1, 2, 7].some(i => g.buttons[i]?.pressed)) { setKind('pad'); btn = true; } const p = g.buttons[9].pressed; if (p && !gpWas) pause(); gpWas = p; }
+    const g = gamepad(); if (g) { if (g.active) setKind('pad'); if (g.move.l) { x = g.move.x; y = g.move.y; push = Math.min(1, 0.2 + g.move.l * 0.85); } if ([0, 1, 2, 5, 7].some(i => g.buttons[i].pressed)) btn = true; } // Start is handled with the menus, in pad.js
     const l = Math.hypot(x, y); inp.aim = l ? stage.toWorld(x / l * push, y / l * push) : null; inp.btn = btn;
     if (kind === 'mouse' && !l) { const f = stage.floorAt(mouse.x, mouse.y), c = m.cars[mine].p, dx = f.x - c.x, dz = f.z - c.z, d = Math.hypot(dx, dz), k = Math.min(1, d / 7); inp.aim = d > 2.2 ? { x: dx / d * k, z: dz / d * k } : null; }
     return inp;
@@ -73,7 +73,7 @@ export function run({ rules, store, Stage, audio, teams: TEAMS, words }) {
     for (const i of [0, 1]) { const n = m.lastTeam === i ? Math.min(HOT.need, m.streak) : 0, e = $('f' + i); if (e.dataset.n !== String(n)) e.dataset.n = n; } // baskets in a row
     if (kind === 'touch') { const r = spot || (spot = B.getBoundingClientRect()), under = (p) => { const q = stage.onScreen(p); return q.x > r.left - 18 && q.y > r.top - 18; }; B.classList.toggle('thin', under(me.p) || under(m.ball.p)); } // see through the button when play is behind it
   }
-  const buzz = (n) => { try { if (kind === 'touch') navigator.vibrate?.(n); } catch {} };
+  const buzz = (n) => { if (kind === 'touch' || kind === 'pad') knock(n); };
   function tell(e) { const me = m.cars[mine], own = e.car === me; switch (e.type) {
     case 'basket': { const w = e.by ? who(e.by) : TEAMS[e.team].name, us = e.team === me.team; note(e.lit ? (us ? 'On fire!' : 'They’re on fire') : e.dunk ? 'Slam!' : e.swish ? 'Swish!' : e.three ? 'From way out' : e.by ? 'In it goes' : 'Lucky bounce', `${w} +${e.pts}`, 't' + e.team + (e.lit ? ' fire' : ''), e.lit ? 1.9 : 1.3); buzz(e.dunk ? 60 : 30); const sc = $('s' + e.team); sc.classList.remove('pop'); void sc.offsetWidth; sc.classList.add('pop'); break; }
     case 'shoot': if (own && !e.grade) note(e.err < 0 ? 'Too soon' : 'Too late', '', 'small', 0.8); break;

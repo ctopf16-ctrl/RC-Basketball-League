@@ -2,6 +2,7 @@ import { Match, STEP, preview } from './sim.js';
 import { Poster } from './draw.js';
 import { TEAMS } from './config.js';
 import { sound, wake, setSound, hum } from './sound.js';
+import { gamepad, buzz } from '../../pad/pad.js';
 const $ = (id) => document.getElementById(id), body = document.body, coarse = matchMedia('(pointer: coarse)').matches;
 body.dataset.input = coarse ? 'touch' : 'keys';
 const save = { mode: '1', skill: '0', minutes: '2', sound: true, calm: matchMedia('(prefers-reduced-motion: reduce)').matches };
@@ -11,7 +12,7 @@ const art = new Poster($('view'), coarse); let m = null, view = 'menu', acc = 0,
 const show = (v) => { view = v; body.dataset.view = v; document.querySelectorAll('[data-screen]').forEach(s => { s.hidden = !s.dataset.screen.split(' ').includes(v); }); if (v === 'menu') { m = null; art.menuT = 0; } };
 
 // ── controls ──
-const keys = new Set(), stick = { x: 0, y: 0 }, touch = {}; let gp = null, gpWas = false;
+const keys = new Set(), stick = { x: 0, y: 0 }, touch = {};
 const MAP = { KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r', KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', Space: 'jump', ShiftLeft: 'jets', ShiftRight: 'jets', KeyJ: 'jets' };
 const kind = (k) => { if (body.dataset.input !== k) { body.dataset.input = k; } };
 addEventListener('keydown', (e) => { if (e.metaKey || e.ctrlKey || e.altKey) return; if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) return pause(view === 'play'); const k = MAP[e.code]; if (!k || view !== 'play') return; e.preventDefault(); kind('keys'); if (!keys.has(k)) lift(k); keys.add(k); });
@@ -27,10 +28,11 @@ const clear = () => { keys.clear(); for (const k in touch) touch[k] = false; sti
   document.querySelectorAll('[data-hold]').forEach((b) => { const k = b.dataset.hold, off = () => { touch[k] = false; b.classList.remove('on'); }; b.addEventListener('pointerdown', (e) => { e.preventDefault(); if (e.pointerType !== 'mouse') kind('touch'); try { b.setPointerCapture(e.pointerId); } catch {} touch[k] = true; b.classList.add('on'); }); for (const q of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(q, off); });
   for (const t of ['gesturestart', 'dblclick', 'contextmenu', 'selectstart']) document.addEventListener(t, (e) => { if (view === 'play') e.preventDefault(); }); document.addEventListener('touchmove', (e) => { if (view === 'play' && e.cancelable) e.preventDefault(); }, { passive: false }); }
 function read() {
-  try { gp = [...(navigator.getGamepads?.() || [])].find(g => g && g.connected && g.buttons.length > 9) || null; } catch {}
-  const h = (k) => keys.has(k), b = (i) => !!gp && gp.buttons[i]?.pressed, ax = (i) => gp && Math.abs(gp.axes[i]) > 0.2 ? gp.axes[i] : 0; if (gp) { if (gp.buttons.some(b => b.pressed) || ax(0)) kind('pad'); if (b(9) && !gpWas) pause(view === 'play'); gpWas = b(9); }
-  return { x: (h('r') ? 1 : 0) - (h('l') ? 1 : 0) + stick.x + ax(0), y: (h('u') ? 1 : 0) - (h('d') ? 1 : 0) + stick.y - ax(1), jump: h('jump') || h('u') && upJump || !!touch.jump || b(0), jets: h('jets') || !!touch.jets || b(1) || b(7) };
+  const h = (k) => keys.has(k), gp = gamepad(), b = (i) => !!gp && gp.buttons[i].pressed, mv = gp ? gp.move : { x: 0, y: 0 }; if (gp?.active) kind('pad'); // Start is handled with the menus, in pad.js
+  return { x: (h('r') ? 1 : 0) - (h('l') ? 1 : 0) + stick.x + mv.x, y: (h('u') ? 1 : 0) - (h('d') ? 1 : 0) + stick.y + mv.y, jump: h('jump') || h('u') && upJump || !!touch.jump || b(0), jets: h('jets') || !!touch.jets || b(1) || b(2) || b(5) || b(7) };
 }
+
+for (const t of ['pointerdown', 'touchend']) document.addEventListener(t, () => wake()); // started with a controller: the first touch lets the sound in
 
 // ── screens ──
 function play() { wake(); keep(); clear(); m = new Match({ size: +save.mode || 1, skill: +save.skill, minutes: +save.minutes, practice: save.mode === '0' }); art.reset(m); acc = stop = 0; $('plate').className = ''; $('count').textContent = ''; body.dataset.free = m.practice; show('play'); if (coarse && !document.fullscreenElement) document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })?.catch(() => {}); }
@@ -56,7 +58,7 @@ function frame(t) {
   if (view === 'pause' || !m) return hum(false, 0, false);
   let frozen = false;
   if (stop > 0) { stop -= dt; frozen = true; } else { acc += dt * (save.calm ? 1 : 1 - 0.6 * m.hang); while (acc >= STEP) { m.step(view === 'play' ? inp : { x: 0, y: 0 }); acc -= STEP; } }
-  for (const e of m.events.splice(0)) { art.event(e); sound(e); if (view === 'play') { announce(e); } if (e.type === 'hit' && e.hard && !save.calm) stop = Math.min(0.075, 0.02 + e.power * 0.0011); if (e.type === 'hit' && e.car.human) try { navigator.vibrate?.(Math.min(40, e.power)); } catch {} }
+  for (const e of m.events.splice(0)) { art.event(e); sound(e); if (view === 'play') { announce(e); } if (e.type === 'hit' && e.hard && !save.calm) stop = Math.min(0.075, 0.02 + e.power * 0.0011); if (e.type === 'hit' && e.car.human) buzz(Math.min(40, e.power)); }
   const me = m.cars[0], s = m.practice || m.overtime ? m.clock : Math.ceil(m.clock); put('clock', (m.overtime ? '+' : '') + Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0')); put('s0', m.score[0]); put('s1', m.score[1]); $('clock').classList.toggle('low', !m.practice && !m.overtime && m.clock < 10); $('fuel').style.setProperty('--b', me.jets / 100); body.classList.toggle('hang', m.hang > 0.5 && !save.calm);
   if (plateT > 0 && (plateT -= dt) <= 0) $('plate').className = ''; hum(me.jetting, art.cheer, view === 'play');
   const next = m.phase === 'play' ? preview(m, me, inp) : null;

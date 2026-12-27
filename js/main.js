@@ -7,6 +7,7 @@ import { OTHER } from './other.js';
 import { Sync } from '../net/sync.js';
 import { ROOFTOP } from '../net/state.js';
 import * as audio from './audio.js';
+import { buzz } from '../pad/pad.js';
 
 const $ = (id) => document.getElementById(id), body = document.body;
 const coarse = matchMedia('(pointer: coarse)').matches, calmOS = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -111,7 +112,6 @@ function announce(e) {
     case 'over': setTimeout(results, 1300, m); break;
   }
 }
-const buzz = (n) => { try { navigator.vibrate?.(n); } catch {} };
 function results(done) {
   if (done !== m || (view !== 'play' && !(net && view === 'pause'))) return; const won = m.winner === m.cars[mine].team; net?.over(); $('verdict').textContent = won ? 'You win' : 'You lose'; $('final').textContent = `${m.score[0]} – ${m.score[1]}`;
   $('verdict').style.color = TEAMS[m.winner].css;

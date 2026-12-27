@@ -5,7 +5,7 @@ const R = 54, DEAD = 0.08;       // thumb travel in pixels from the middle to fu
 const LONG = 1.4;                // Slingshot: how much further you can pull back while you aim, so small moves count for less
 const EASE = 0.06;               // a gamepad stick that gets from pushed to nearly home quicker than this was let go
 
-export const twin = { pulling: false, sling: false, side: [0, 1].map(() => ({ v: 0, id: null, y0: 0, far: 0, n: 0, f: 0, key: 0, was: 0, sweep: 1, pad: 0, padT: 0, home: false, log: [], back: R })) };
+export const twin = { pulling: false, sling: false, side: [0, 1].map(() => ({ v: 0, id: null, y0: 0, far: 0, n: 0, f: 0, key: 0, was: 0, sweep: 1, pad: 0, padT: 0, home: false, log: [], bump: false, rest: false, back: R })) };
 const least = () => twin.sling && twin.side.every((s) => (s.id !== null ? s.v : s.key || s.pad) < -TWIN.pullFrom) ? TWIN.pullFrom : TWIN.flick; // with the ball reared up, letting go always shoots
 const letGo = (s, v, from = TWIN.flick) => { if (abs(v) >= from) { s.f = max(-1, min(1, v)); s.n = (s.n + 1) % 4; } s.v = 0; };
 
@@ -29,7 +29,7 @@ export function listenTwin(box, onTouch) {
     el.addEventListener('pointermove', move); for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(k, end);
   });
 }
-export function clearTwin() { for (const s of twin.side) Object.assign(s, { v: 0, id: null, key: 0, was: 0, pad: 0, padT: 0, home: false, log: [] }); document.querySelectorAll('#twin i.rail').forEach((r) => { r.style.left = r.style.top = ''; }); }
+export function clearTwin() { for (const s of twin.side) Object.assign(s, { v: 0, id: null, key: 0, was: 0, pad: 0, padT: 0, home: false, log: [], bump: true, rest: false }); document.querySelectorAll('#twin i.rail').forEach((r) => { r.style.left = r.style.top = ''; }); }
 
 // keys: W S for the left wheels, up and down arrows (or I K) for the right. A D or the side arrows ease one side off to turn.
 const KEYS = [[['KeyW'], ['KeyS']], [['ArrowUp', 'KeyI'], ['ArrowDown', 'KeyK']]];
@@ -53,7 +53,10 @@ export function readTwin(dt, keys, g) {
 // A gamepad stick can't be let go of, only seen to spring back. While it races for the middle, keep what it had until we know.
 function stickPad(s, g, i, dt) {
   if (!g) { s.pad = 0; s.log = []; return; }
-  const raw = -(g.axes[i ? 3 : 1] || 0), v = abs(raw) < 0.14 ? 0 : sign(raw) * min(1, (abs(raw) - 0.14) / 0.8), same = v * s.pad >= 0;
+  const raw = -(g.axes[i ? 3 : 1] || 0), v = abs(raw) < 0.14 ? 0 : sign(raw) * min(1, (abs(raw) - 0.14) / 0.8), same = v * s.pad >= 0, held = [4, 6].some((k) => g.buttons[k + i]?.pressed);
+  // LB and LT flip the left side, RB and RT the right, with the stick still where it is. Pulled back, that stick then rests until it has been home
+  if (held && !s.bump) { const from = least(); letGo(s, abs(s.pad) >= from ? s.pad : 1, from); s.rest = s.pad < 0; s.pad = s.rest ? 0 : v; s.padT = 0; s.home = false; s.log = []; } s.bump = held;
+  if (s.rest) { s.pad = 0; if (v < 0) return; s.rest = false; }
   for (const q of s.log) q.t += dt; s.log = s.log.filter((q) => q.t < 0.25); s.log.push({ v, t: 0 });
   if (abs(v) >= abs(s.pad) - 0.04 && same) { s.pad = v; s.padT = 0; s.home = false; return; }
   s.padT += dt;

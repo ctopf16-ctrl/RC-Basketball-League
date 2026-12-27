@@ -12,17 +12,29 @@ Locally: `npm start`, then open the address it prints.
 
 | | Keyboard | Phone | Gamepad |
 |---|---|---|---|
-| Drive | WASD / arrows | left thumb | stick + triggers |
+| Drive | WASD / arrows | left thumb | left stick, RT to go, LT to back up (or just push the stick) |
 | Flip (no ball) | Space or Shift | Flip | A or B |
 | Shoot (with the ball: hold, aim, let go) | Space or Shift, or hold the mouse button | Shoot | A or B |
-| Aim up, down | arrow keys (W S if you drive with the arrows), or move the mouse | slide up or down on Shoot | stick |
+| Aim up, down | arrow keys (W S if you drive with the arrows), or move the mouse | slide up or down on Shoot | either stick |
 | Bend the shot | Q or E for a hook, or move the mouse sideways | slide sideways on Shoot | LB or RB for a hook |
 | Pump fake (keep the ball) | F or X while aiming | slide off the bottom of Shoot | X while aiming |
 | Left tyre: roll left, hook left | Q | L | LB |
 | Right tyre: roll right, hook right | E | R | RB |
 | Drift | F / X | Drift | X |
 | Camera | C | Cam | Y |
-| Pause | P / Esc | Pause | Start |
+| Pause | P / Esc | Pause | Menu (Start) |
+
+### Xbox controller
+
+Pair it with the phone over Bluetooth (hold the pair button on top of the controller until the Xbox button flashes, then pick it in the phone's Bluetooth settings), open the game and press any button. Every game and every menu works with it, and the on-screen buttons go away. Any controller the browser knows as a standard one works the same.
+
+- **Menus:** D-pad or left stick to move, A to pick, B to go back, right stick to scroll. The code for an online game can be typed with the D-pad too.
+- **Menu button (Start):** pause and carry on.
+- **Rumble** where the phone and browser support it. If the controller switches off mid-game, the game pauses.
+- **Sound:** browsers can keep a page silent until the screen itself is touched. If so, the menu says to tap the screen once.
+- **Quick Flick and Slingshot:** LB and RB (or the triggers) flip the left and right side without letting go of the sticks. Pull back and press both to shoot in Slingshot.
+
+It all lives in `pad/pad.js`.
 
 ## The eight games
 
@@ -89,7 +101,7 @@ In Night Court (it used to be called Shoebox, and the address still is):
 | | Keyboard | Phone | Mouse | Gamepad |
 |---|---|---|---|---|
 | Drive | WASD / arrows | left thumb | point | stick |
-| Zip, shoot | Space | the big button | click | A |
+| Zip, shoot | Space | the big button | click | A or RT |
 
 In Twin Stick (Quick Flick and Slingshot), which has its own page, numbers and settings:
 
@@ -107,7 +119,7 @@ In Twin Stick (Quick Flick and Slingshot), which has its own page, numbers and s
 | Left wheels | W S | left thumb | left stick |
 | Right wheels | up and down arrows, or I K | right thumb | right stick |
 | Turn both at once | A D, or left and right arrows | | |
-| Flick | let go of the key | lift your thumb | let the stick spring back |
+| Flick | let go of the key | lift your thumb | let the stick spring back, or LB for the left and RB for the right |
 | Let go without a flip | hold Space or Shift | slide to the middle first | ease the stick back |
 
 In Block Party:
@@ -146,6 +158,7 @@ Every game has its own `js/config.js` tuning sheet (Junkyard shares Night Court'
 - `js/other.js`: the games in the Other category
 - `twinstick/`: Twin Stick, with its own copy of all of the above, so changing one never changes the other. `twinstick/js/twin.js` is the two sticks, and the numbers are under `TWIN` in `twinstick/js/config.js`
 - `tools/person.mjs`: a pretend player with slow eyes and clumsy thumbs, for trying out Twin Stick numbers: `node tools/person.mjs aim 6`
+- `pad/pad.js`: the controller, for every game: sticks, menus, rumble
 - `net/`: online play. `link.js` finds the friend and connects, `sync.js` keeps the two copies of a match together, `state.js` turns a match into data
 - `shoebox/`: Night Court and Block Party, and the engine Junkyard runs on. `strip.js`, `beach.js` and `junkyard/js/yard.js` are the places, `twin.js` is the car they share, the dual-axle stunt car from Rooftop
 - `online/`: the lobby. It holds the connection and runs the games in a frame inside it

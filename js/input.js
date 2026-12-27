@@ -1,6 +1,7 @@
 // Keyboard, touch and gamepad, folded into one set of controls.
+import { gamepad, drive } from '../pad/pad.js';
 const $ = (id) => document.getElementById(id);
-export const pad = { keys: new Set(), stick: { x: 0, y: 0, on: false }, touch: {}, gp: null, kind: 'keys', tapped: {}, aim: 0.45, mouse: { on: false, bend: 0 }, slide: false, arrows: false, cancel: false, drifted: false }; // slide: you have the ball and Shoot aims it
+export const pad = { keys: new Set(), stick: { x: 0, y: 0, on: false }, touch: {}, gp: null, kind: 'keys', tapped: {}, aim: 0.45, mouse: { on: false, bend: 0 }, slide: false, arrows: false, cancel: false, drifted: false, wheel: {} }; // slide: you have the ball and Shoot aims it
 const AIM = { rate: 0.95, mouse: 230 }; // aim per second on keys and sticks; mouse pixels from lowest to highest
 const KEYS = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'both', KeyQ: 'left2', KeyE: 'right2', Comma: 'left2', Period: 'right2', ShiftLeft: 'both', ShiftRight: 'both', KeyF: 'drift', KeyX: 'drift', KeyC: 'cam', KeyP: 'pause', Escape: 'pause' };
 
@@ -62,24 +63,22 @@ export function listen({ onKind, onTap }) {
   // stop iOS from zooming, scrolling or selecting mid-game
   for (const t of ['gesturestart', 'dblclick', 'contextmenu', 'selectstart']) document.addEventListener(t, (e) => { if (document.body.dataset.view === 'play') e.preventDefault(); });
   document.addEventListener('touchmove', (e) => { if (e.cancelable && document.body.dataset.view === 'play') e.preventDefault(); }, { passive: false });
-  let was = {};
+  let was = false;
   return function poll() {
-    let g = null; try { g = [...(navigator.getGamepads?.() || [])].find(q => q && q.connected && q.buttons.length > 9) || null; } catch {}
-    pad.gp = g; if (!g) return;
-    if (g.buttons.some(b => b.pressed) || Math.abs(g.axes[0]) > 0.4) kind('pad');
-    const now = { cam: g.buttons[3].pressed, pause: g.buttons[9].pressed };
-    for (const k in now) if (now[k] && !was[k]) onTap(k); was = now;
+    const g = pad.gp = gamepad(); if (!g) return; if (g.active) kind('pad'); // Start is handled with the menus, in pad.js
+    const cam = g.buttons[3].pressed; if (cam && !was) onTap('cam'); was = cam;
   };
 }
 
 // Steering is always from the car's point of view: hold left and it keeps turning left, whatever the camera is doing.
 const held = (n) => { for (const c of pad.keys) if (KEYS[c] === n) return true; return false; };
 export function read(dt = 0) {
-  const t = pad.touch, g = pad.gp, has = held, b = (i) => !!g && g.buttons[i]?.pressed, ax = g && Math.abs(g.axes[0]) > 0.15 ? g.axes[0] : 0, both = has('both') || !!t.both || pad.mouse.on || b(0) || b(1);
+  const t = pad.touch, g = pad.gp, has = held, b = (i) => !!g && g.buttons[i].pressed, both = has('both') || !!t.both || pad.mouse.on || b(0) || b(1);
   // While you hold Shoot with the ball, the up and down keys you don't drive with aim it.
   const key = (n) => pad.keys.has(n), aiming = pad.slide && (both || has('left2') || has('right2') || b(4) || b(5)), wasd = (key('KeyW') ? 1 : 0) - (key('KeyS') ? 1 : 0), arr = (key('ArrowUp') ? 1 : 0) - (key('ArrowDown') ? 1 : 0);
-  if (aiming && !t.both) { const y1 = g ? g.axes[1] : 0, sl = Math.abs(y1) > 0.45 && Math.abs(y1) > Math.abs(g.axes[0]) ? -y1 : 0, sr = g && Math.abs(g.axes[3] || 0) > 0.2 ? -g.axes[3] : 0; pad.aim = Math.max(0, Math.min(1, pad.aim + ((pad.arrows ? wasd : arr) + sl + sr) * AIM.rate * dt)); }
-  const c = { steer: (has('right') ? 1 : 0) - (has('left') ? 1 : 0) + ax, throttle: (aiming ? (pad.arrows ? arr : wasd) : (has('up') ? 1 : 0) - (has('down') ? 1 : 0)) + (g ? g.buttons[7].value - g.buttons[6].value : 0), drift: has('drift') || !!t.drift || b(2), left: has('left2') || !!t.left || both || b(4), right: has('right2') || !!t.right || both || b(5), direct: false, aim: pad.slide ? pad.aim : undefined };
+  const w = g ? drive(g, pad.wheel, dt, aiming) : { steer: 0, throttle: 0, aim: 0 };
+  if (aiming && !t.both) pad.aim = Math.max(0, Math.min(1, pad.aim + ((pad.arrows ? wasd : arr) + w.aim + (g ? g.look.y : 0)) * AIM.rate * dt));
+  const c = { steer: (has('right') ? 1 : 0) - (has('left') ? 1 : 0) + w.steer, throttle: (aiming ? (pad.arrows ? arr : wasd) : (has('up') ? 1 : 0) - (has('down') ? 1 : 0)) + w.throttle, drift: has('drift') || !!t.drift || b(2), left: has('left2') || !!t.left || both || b(4), right: has('right2') || !!t.right || both || b(5), direct: false, aim: pad.slide ? pad.aim : undefined };
   // Drift while you aim puts the ball back down. Let go of everything before you can aim again.
   if (!c.left && !c.right) pad.cancel = false; else if (aiming && c.drift && !pad.drifted) pad.cancel = true; pad.drifted = c.drift;
   if (pad.cancel) { c.left = c.right = c.drift = false; c.fake = true; return stick(c); }

@@ -20,7 +20,7 @@
       <div class="vs" data-pick="minutes" role="group" aria-label="Match length"><button value="2">2 min</button><button value="3">3 min</button></div>
     </div>
     <button class="go" data-do="play">Play</button>
-    <nav><button data-do="how">Controls</button><a href="../index.html">Main games</a><a href="../index.html?s=other">Other games</a></nav>
+    <nav><button data-do="how">Controls</button><a href="../index.html" data-back>Main games</a><a href="../index.html?s=other">Other games</a></nav>
   </div>
 </main>
 <main data-screen="how" class="sheet" hidden>
@@ -29,8 +29,8 @@
     <tr><th></th><th>Keyboard</th><th>Phone</th><th>Gamepad</th></tr>
     <tr><th>Drive, steer in the air</th><td>WASD, arrows</td><td>Left thumb</td><td>Stick</td></tr>
     <tr><th>Jump, again to flip</th><td>W or Space</td><td>Jump</td><td>A</td></tr>
-    <tr><th>Jets</th><td>Shift or J</td><td>Jets</td><td>B, RT</td></tr>
-    <tr><th>Pause</th><td>P, Esc</td><td>Pause</td><td>Start</td></tr>
+    <tr><th>Jets</th><td>Shift or J</td><td>Jets</td><td>B, X, RB or RT</td></tr>
+    <tr><th>Pause</th><td>P, Esc</td><td>Pause</td><td>Menu</td></tr>
   </table>
   <ul>
     <li><b>Score on the right.</b> Get behind the ball and hit it that way. From low down it goes higher.</li>
@@ -52,6 +52,6 @@
 </section>
 <main data-screen="pause" class="sheet mid dark" hidden><h2>Paused</h2><button class="go" data-do="resume">Resume</button><div class="sets"><label><input type="checkbox" data-set="sound"> Sound</label><label><input type="checkbox" data-set="calm"> Less motion</label></div><nav><button data-do="play">Restart</button><button data-do="menu">Quit to menu</button></nav></main>
 <main data-screen="over" id="end" class="sheet mid" hidden><div id="over"><h2 id="verdict"></h2><p id="final"></p></div><table><thead><tr><th></th><th>Points</th><th>Hits</th><th>Threes</th><th>Alleys</th><th>Blocks</th></tr></thead><tbody id="box"></tbody></table><button class="go" data-do="play">Rematch</button><nav><button data-do="menu">Menu</button></nav></main>
-<script src="../fresh.js" data-files="main bots config draw sim sound"></script>
+<script src="../fresh.js" data-files="main bots config draw sim sound ../../pad/pad"></script>
 </body>
 </html>

@@ -13,7 +13,7 @@ export const VERSIONS = {
       ['Steer it and fake', 'On a phone, slide sideways along Shoot and the ball bends that way. Slide off the bottom to keep the ball.'],
       ['Hook', 'On keys or a gamepad, raise one tyre and the ball bends round to that side.'],
       ['Pass', 'With team-mates, a quick tap on Shoot passes. Hold it to shoot.']],
-    keys: [['Aim up, down', 'Arrows, or W S if you drive with arrows. Mouse: hold and move', 'Slide on Shoot', 'Stick'], ['Keep the ball', 'F or X while aiming', 'Slide off the bottom', 'X while aiming']],
+    keys: [['Aim up, down', 'Arrows, or W S if you drive with arrows. Mouse: hold and move', 'Slide on Shoot', 'Stick up, down'], ['Keep the ball', 'F or X while aiming', 'Slide off the bottom', 'X while aiming']],
     teams: [['Volts', 0x16d9c5], ['Blaze', 0xff3f7d]], css: { night: '#1d1b4b', sun: '#ffd166', ink: '#1d1b4b' },
     look: {
       sky: [[0, '#2b2a6b'], [0.25, '#6a3f98'], [0.39, '#e2617e'], [0.47, '#ffa765'], [0.52, '#ffd98a'], [0.56, '#7a4a86'], [1, '#231f4d']], stars: 130, cloud: 'rgba(255,225,205,.28)',

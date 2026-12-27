@@ -1,6 +1,7 @@
 // The online lobby: get or type a code, pick any of the games together, play.
 // This page holds the connection, and the games run in a frame inside it, so you can swap games without losing your friend.
-import { Link, newCode, cleanCode } from '../../net/link.js';
+import { Link, newCode, cleanCode, LETTERS } from '../../net/link.js';
+import { padKeys, pick as ringOn } from '../../pad/pad.js';
 
 const $ = (id) => document.getElementById(id), body = document.body, coarse = matchMedia('(pointer: coarse)').matches;
 const VERSION = 2; // change this when the messages between the two pages change
@@ -137,6 +138,15 @@ const acts = {
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-do]'); if (b) { acts[b.dataset.do](); b.blur(); } });
 $('code').addEventListener('input', () => { $('code').value = cleanCode($('code').value); });
 $('join').addEventListener('submit', (e) => { e.preventDefault(); const c = cleanCode($('code').value); if (c.length < 3) { notice = 'The code is three letters long.'; show('start'); $('code').focus(); return; } $('code').blur(); said = ''; open('guest', c); });
+// typing the code with a controller: A on the box, then up and down change the letter, A goes on to the next, B takes one away
+let spelling = false; padKeys((k, el) => {
+  const box = $('code'), v = box.value; if (el !== box) { spelling = false; return false; } if (k === 'tip') return spelling ? '<b>▲</b><b>▼</b> Letter <b>A</b> Next <b>B</b> Undo' : '';
+  if (!spelling) { if (k !== 'a') return false; spelling = true; if (!v) box.value = LETTERS[0]; return true; }
+  if (k === 'up' || k === 'down') { const n = LETTERS.length, i = LETTERS.indexOf(v.slice(-1)); box.value = v.slice(0, -1) + LETTERS[i < 0 ? 0 : (i + (k === 'down' ? 1 : n - 1)) % n]; }
+  else if (k === 'b' || k === 'left') { box.value = v.slice(0, -1); if (!box.value) spelling = false; }
+  else if (v.length < 3) box.value += LETTERS[0]; else { spelling = false; ringOn($('join').querySelector('.go')); }
+  return true;
+});
 let hidden = 0; document.addEventListener('visibilitychange', () => { away.me = document.hidden; send({ t: 'away', v: document.hidden }); if (document.hidden) hidden = Date.now(); else link?.wake(Date.now() - hidden > 5000); });
 addEventListener('online', () => link?.wake()); addEventListener('pagehide', (e) => { if (!e.persisted) send({ t: 'bye' }); });
 let lock; const awake = async () => { try { if (view !== 'start' && !document.hidden && (!lock || lock.released)) lock = await navigator.wakeLock?.request('screen'); } catch { /* not allowed here */ } }; setInterval(awake, 5000); // the screen stays on while you wait

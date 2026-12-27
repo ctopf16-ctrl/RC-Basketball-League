@@ -66,7 +66,7 @@ export class Match {
   emit(type, d = {}) { this.events.push({ type, ...d }); }
   faceOff() { // only at the start and before extra time: baskets don't stop play
     for (const c of this.cars) {
-      const s = c.team ? 1 : -1; Object.assign(c.p, { x: s * (19 + c.slot * 5), y: 0, z: c.slot ? 11 : 0 }); Object.assign(c.v, { x: 0, y: 0, z: 0 });
+      const s = c.team ? 1 : -1; Object.assign(c.p, { x: s * (19 + c.slot * 5), y: 0, z: c.slot ? 18 : 0 }); Object.assign(c.v, { x: 0, y: 0, z: 0 });
       Object.assign(c, { a: s > 0 ? PI : 0, arm: s > 0 ? PI : 0, run: 0, buf: 0, zip: 0, rest: 0, loading: false, slam: null, flop: 0, noCatch: 0, safe: 0, grounded: true, pitch: 0, vault: false, swing: 0, swung: false, hook: null, reel: 0 }); Object.assign(c.prev, c.p, { a: c.a }); if (c.bot) c.bot = {};
     }
     const b = this.ball; Object.assign(b.p, this.practice ? { x: -6, y: 6, z: 0 } : { x: 0, y: 13, z: 0 }); Object.assign(b.v, { x: 0, y: 0, z: 0 }); Object.assign(b.prev, b.p); Object.assign(b, { holder: null, last: null, shot: null, pass: null, stuck: 0, give: -1, giveT: 0 });

@@ -7,7 +7,7 @@
 <meta name="description" content="Basketball in a scrapyard, played by tow trucks. The hook on the back shoots the ball, and knocks a rival's shot out of the air. One button.">
 <meta name="theme-color" content="#93704c">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="css/base.css"><link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="../shoebox/css/style.css"><link rel="stylesheet" href="css/style.css">
 </head>
 <body data-view="menu" data-rules="tow">
 <canvas id="view" aria-label="Game view"></canvas>
@@ -58,6 +58,6 @@
 
 <main data-screen="pause" class="sheet" hidden><div><h2 id="pauseName">Paused</h2><button class="go" data-do="resume">Resume</button><label><input type="checkbox" data-set="sound"> Sound</label><label><input type="checkbox" data-set="calm"> Less movement</label><p class="row"><button data-do="restart" class="alone">Restart</button><button data-do="menu">Menu</button></p></div></main>
 <main data-screen="over" class="sheet" hidden><div><h2 id="verdict">You win</h2><p id="final"></p><table><thead><tr><th></th><th>Points</th><th>Shots</th><th>Steals</th><th>Blocks</th><th>Slams</th></tr></thead><tbody id="box"></tbody></table><p class="row"><button class="go" data-do="again">Rematch</button><button data-do="menu">Menu</button></p></div></main>
-<script src="../fresh.js" data-files="main audio basics render ../../shoebox/js/app ../../shoebox/js/bots ../../shoebox/js/config ../../shoebox/js/sim ../../shoebox/js/stage ../../net/state ../../net/sync"></script>
+<script src="../fresh.js" data-files="main audio truck yard ../../shoebox/js/app ../../shoebox/js/audio ../../shoebox/js/board ../../shoebox/js/bots ../../shoebox/js/carkit ../../shoebox/js/config ../../shoebox/js/glow ../../shoebox/js/kit ../../shoebox/js/render ../../shoebox/js/sim ../../shoebox/js/stage ../../net/state ../../net/sync"></script>
 </body>
 </html>

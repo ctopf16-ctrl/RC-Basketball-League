@@ -5,6 +5,7 @@ import * as T from '../../vendor/three.min.js';
 import { cv, tex, rnd, jit } from './stage.js';
 import { World, place, hot, lace, painted } from './kit.js';
 import { puddles } from './render.js';
+import { wedge } from './wedge.js';
 const { sin, cos, PI, max, min, abs, floor, round, hypot, sqrt } = Math;
 const PINK = 0xff3d9e, AQUA = 0x1fe9dc, LILAC = 0x9f74ff, WARM = 0xffb552, CORAL = 0xff5b3e, BULB = 0xffd08a, ORANGE = 0xff7a1e, CREAM = 0xfff0d6;
 const FRONT = -43, SHORE = 70, MOON = [0.66, 0.15, -0.74]; // where the hotel fronts stand, where the sea starts, where the moon hangs
@@ -201,6 +202,7 @@ function badge(g, S) { // a basketball going down into the sea
 }
 
 export const beach = {
+  car: wedge,
   name: 'Block Party',
   teams: [
     { name: 'Sharks', one: 'Shark', color: 0x2f9bff, css: '#2f9bff', dark: '#134a8f', light: '#9ed2ff' },
@@ -214,17 +216,17 @@ export const beach = {
   crowd: { shirts: [0xff6f61, 0xffd257, 0x35c9c0, 0xfff4ea, 0xa98bf0, 0xff8a4a, 0x5ad0a0], skin: [0xf0c9a0, 0xc68c5c, 0x8a5836, 0xe2ae80, 0x5c3a26], hair: [0x1c1418, 0x3a2418, 0x8a5a2a, 0xc9a45a] },
   tour: (t, tall) => { const s = sin(t * 0.07), c = cos(t * 0.05); return tall ? { at: [-20 + s * 8, 17 + c * 1.5, 66], look: [2 + s * 6, 9, -20], fov: 60, dy: 0.2 } : { at: [-28 + s * 10, 15 + c * 2, 72], look: [12 + s * 5, 7, 0], fov: 48, dy: 0 }; },
   build(stage, w) {
-    soften(w); const s = stage.scene, f = new Cards(this.skin), water = sea(s), N = (k) => console.warn('TRI', k, w.p.length / 9 | 0); front(w, f); N('front'); boombox(w); N('box'); pier(w, f);N('pier'); arcade(w, f);N('arcade'); near(w, f);N('near');
+    soften(w); const s = stage.scene, f = new Cards(this.skin), water = sea(s); front(w, f); boombox(w); pier(w, f); arcade(w, f); near(w, f);
     // palms along the front, on the beach and at the arcade
     for (const [x, z, h, t] of [[-62, -37, 13, PINK], [-37.4, -36.4, 15, AQUA], [-11.6, -36.6, 12.5, PINK], [9.4, -36.6, 13, LILAC], [36, -36.4, 15, PINK], [58.5, -37, 13, AQUA], [-52, 29, 9, WARM], [-51.5, -10, 10.5, PINK], [-51.5, 12, 10.5, AQUA], [52, -8, 10, PINK], [52.5, 17, 9.5, WARM], [64, -58, 14, PINK]]) palm(w, x, z, h, { tint: t });
     for (const [a, b, y] of [[-62, -37.4, 10], [-37.4, -11.6, 10], [9.4, 36, 10], [36, 58.5, 10]]) w.bulbs([a, y, -36.6], [b, y, -36.6], { n: 13, sag: 1.8, colors: [BULB, 0xff9ac8, BULB, 0x8ff5ee] });
     for (let i = 0; i < 26; i++) folk(w, -58 + i * 4.5 + jit(3), -34.6 - rnd() * 2.6); for (let i = 0; i < 7; i++) folk(w, -53 - rnd() * 3, -14 + i * 6 + jit(3)); for (let i = 0; i < 6; i++) folk(w, 53 + rnd() * 10, -12 + i * 8 + jit(3)); for (let i = 0; i < 8; i++) folk(w, -48 + i * 13 + jit(5), 36.6 + jit(1));
     for (const [x, z, a, k] of [[-37.4, -33.6, 0, 0], [-10.6, -33.6, 0, 1], [36.4, -33.6, 0, 3], [-49, 2, PI / 2, 1], [51, -14, -PI / 2, 0]]) f.card('menu', 1.8, 3.3, place(x, 1.8, z, a), { part: [k / 4, k / 4 + 0.25], bright: 0.95 });
-    N('folk'); w.mesh(s, stage); f.mesh(s, stage, pictures());
+    w.mesh(s, stage); f.mesh(s, stage, pictures());
     // the ground, once every lamp is in
     const G = (r, o) => w.ground(s, r, { stage, step: 2.5, ...o }), mask = puddles(512, 512, 34, 34); G([-54, -33.5, 54, 36.5], { map: planks(), repeat: [6, 4], mask, dry: 0.1, wet: 0.7, y: -0.08 }); G([-110, -76, 62, -33.5], { map: waves(), repeat: [14, 4], mask, dry: 0.14, wet: 0.75, y: -0.06 }); G([-110, 36.5, 62, 78], { map: road(), repeat: [9, 3], mask, dry: 0.12, wet: 0.8, y: -0.09, step: 3 }); G([-110, -33.5, -54, 36.5], { map: waves(), repeat: [5, 6], mask, y: -0.06, step: 3 }); G([-54, -14, -48, 16], { map: lounge(), y: -0.04, step: 2, mask });
     const b = w.ground(s, [54, -150, 80, 150], { map: sand(), repeat: [1, 6], step: 3 }), p = b.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, -0.12 - max(0, p.getX(i) - 64) * 0.055 + (p.getX(i) < 63 ? jit(0.1) - 0.05 : 0));
-    const F = new World(this.skin); far(F); console.warn('TRI far', F.p.length / 9 | 0); F.mesh(s); const spin = wheel(s), air = blimp(s), ship = boat(s); let still = null;
+    const F = new World(this.skin); far(F); F.mesh(s); const spin = wheel(s), air = blimp(s), ship = boat(s); let still = null;
     return (t, dt, cheer, calm) => { if (calm && still) return; still = calm; const k = calm ? 0 : t; water.uniforms.t.value = k; spin(k * 0.09); air.position.set(sin(k * 0.021 - 0.5) * 95 - 10, 52 + sin(k * 0.3) * 1.2, -150); air.rotation.y = 0.12; ship.position.set(130 + sin(k * 0.017) * 60, -0.4 + sin(k * 0.8) * 0.2, -150); ship.rotation.z = sin(k * 0.7) * 0.03; };
   },
 };

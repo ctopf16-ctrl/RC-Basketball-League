@@ -6,6 +6,7 @@ import * as T from '../../vendor/three.min.js';
 import { cv, tex, rnd, jit } from './stage.js';
 import { World, place, hot, lace, painted } from './kit.js';
 import { puddles } from './render.js';
+import { coupe } from './coupe.js';
 const { sin, cos, PI, max, min, abs, floor, hypot, round } = Math;
 const RED = 0xff3324, AMBER = 0xffa022, TEAL = 0x1fe5cf, GREEN = 0x4dff7a, CREAM = 0xffe6b4, PINK = 0xff4a86, WARM = 0xffbe70;
 const MOON = [-0.36, 0.165, -0.92], pick = (a) => a[floor(rnd() * a.length)];
@@ -178,6 +179,7 @@ function faraway(stage) { // two rings of mesas, the lights of the next town, an
 const SKY = { top: 0x040a20, mid: 0x122a62, low: 0x7c3a5c, moon: MOON, moonSize: 0.062, moonColor: 0xffb26a };
 
 export const strip = {
+  car: coupe,
   name: 'Night Court',
   teams: [
     { name: 'Coyotes', one: 'Coyote', color: 0x14d6c4, css: '#14d6c4', dark: '#0b5f66', light: '#8df5e4' },

@@ -1,7 +1,7 @@
-// Steel, chain and engines. Anything not here is in basics.js.
-import * as box from './basics.js';
+// Steel, chain and engines. Anything not here sounds as it does in Night Court.
+import * as box from '../../shoebox/js/audio.js';
 const { tone, puff } = box; let on = true;
-export const wake = box.wake;
+export const { wake, setMusic, station } = box;
 export function setSound(v) { on = v; box.setSound(v); }
 const clang = (f, vol, t = 0.5, at = 0) => { for (const [k, v] of [[1, 1], [2.76, 0.55], [5.4, 0.3], [8.9, 0.14]]) tone(f * k, f * k * 0.985, t / Math.sqrt(k), vol * v, 'sine', at); puff(2600, 900, 0.05, vol * 1.4, 1, at); };
 const chain = (n, vol, at = 0, gap = 0.035) => { for (let i = 0; i < n; i++) { const f = 2300 + Math.random() * 2400; tone(f, f * 0.97, 0.05, vol * (1 - i / n * 0.7), 'sine', at + i * gap); puff(f, f * 0.8, 0.025, vol * 1.3, 5, at + i * gap); } };

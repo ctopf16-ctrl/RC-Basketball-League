@@ -339,16 +339,16 @@ export class Match {
   lift(c, i) { return ARM.length * sin(c.arms[i].th); }
 
   flipping(c) { return c.flip.t < FLIP.time; }
-  startFlip(c, side, thr, { turn = FLIP.turn, boost = 1, dir = 1 } = {}) {
+  startFlip(c, side, thr, { turn = FLIP.turn, boost = 1, dir = 1, arm = side } = {}) { // arm: which side's wheels whip over
     const F = c.flip, vf = dot(c.v, c.f), late = F.t - FLIP.time;
-    Object.assign(F, { chain: late < FLIP.chain ? min(3, F.chain + 1) : 0, t: 0, side, back: false, hit: false, buf: 0, turn: side * turn, rate: turn / 0.2, dir });
+    Object.assign(F, { chain: late < FLIP.chain ? min(3, F.chain + 1) : 0, t: 0, side, back: false, hit: false, buf: 0, turn: side * turn, rate: turn / 0.2, dir, arm });
     // pulling back: a half flip. The car is the same both ways up, so it lands facing the other way.
     if (thr < -0.3) { F.back = true; for (const v of [c.f, c.prev.f]) { v.x *= -1; v.y *= -1; v.z *= -1; } c.w = 0; F.turn = 0; F.side = 0; }
     const v = F.back ? -vf : vf, top = FLIP.top + FLIP.chainTop * F.chain, go = max(v, min(top, max(FLIP.min, v + FLIP.kick)) * boost);
     add(c.v, c.f, go - v);
     this.whipFor(c); this.emit('flip', { car: c, chain: F.chain, side: F.side, back: F.back });
   }
-  whipFor(c) { c.arms.forEach((a, i) => { if (a.state !== 'whip' && (!c.flip.side || (i ? 1 : -1) === c.flip.side)) Object.assign(a, { state: 'whip', t: 0, om: PI / 0.34, thrown: false, dir: c.flip.dir }); }); }
+  whipFor(c) { c.arms.forEach((a, i) => { if (a.state !== 'whip' && (!c.flip.side || (i ? 1 : -1) === c.flip.arm)) Object.assign(a, { state: 'whip', t: 0, om: PI / 0.34, thrown: false, dir: c.flip.dir }); }); }
 
   stepArms(c, inp, dt) {
     const b = this.ball, held = b.holder === c && this.shot === 'aim', trick = this.shot !== 'aim' && this.owner === c, F = c.flip, live = c.stun <= 0, fake = !!inp.fake && held && c.fire < 0, up = c.arms.some(a => a.state === 'up'); let edge = 0;
@@ -448,7 +448,8 @@ export class Match {
     if (spin || (!two && (a || z) < 0)) s.hang = [0, 0]; // a swing round is as far as it says
     if (spin) this.startFlip(c, side, 0, { turn: TWIN.spin, boost: 0 });
     else if (!two && (a || z) < 0) this.startFlip(c, side, 0, { turn: TWIN.pivot, boost: 0, dir: -1 });
-    else { this.startFlip(c, side, back ? -1 : 0, { boost: mine ? TWIN.carryFlip : 1 }); if (back) this.turned(c); }
+    else if (!two) this.startFlip(c, -side, 0, { boost: mine ? TWIN.carryFlip : 1, arm: side }); // flicked forward, those wheels push you over, away from them
+    else { this.startFlip(c, 0, back ? -1 : 0, { boost: mine ? TWIN.carryFlip : 1 }); if (back) this.turned(c); }
   }
   turned(c) { const s = c.sticks; s.v = s.f.map(v => -v); s.hang = [TWIN.hang, TWIN.hang]; } // it came down facing the other way, still rolling the same way
 

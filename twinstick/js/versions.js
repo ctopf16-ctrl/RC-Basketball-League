@@ -17,7 +17,7 @@ const CANYON = {
 };
 // how to drive, in both
 export const DRIVE = [['Drive', 'Left stick, left wheels. Right stick, right wheels. Both up to go, one further than the other to turn, one up and one down to spin on the spot.'],
-  ['Flip a side', 'Let go of a stick while you are pushing it and that side flips: up rolls you round that way at speed, down swings you round sharply. The wheels roll on for a moment while your thumb comes back.'],
+  ['Flip a side', 'Let go of a stick while you are pushing it and that side flips. Up tumbles you forward and across: the right stick sends you left, the left stick sends you right. Down swings you round sharply toward that stick\'s own side. The wheels roll on for a moment while your thumb comes back.'],
   ['Full flip', 'Let go of both together for speed, and to take the ball off a rival. Again as you land and each one is faster. Pull both back and let go to come out facing the other way.'],
   ['Don\'t flip', 'Slide your thumb back to the middle before you lift it.'],
   ['On a keyboard', 'W and S for the left wheels, up and down arrows (or I and K) for the right, A and D to turn. Letting go of a key flips. Hold Space while you let go and it doesn\'t.'],
@@ -29,11 +29,11 @@ export const VERSIONS = {
   quick: { shot: 'flip', name: 'Quick Flick', line: 'Let go of both to shoot', lead: 'A stick for the wheels on each side. Let go of both and the flip throws the ball.', css: { night: '#0d3340', sun: '#ffcf4a', ink: '#0d3340' }, 
     teams: [['Tangerines', 0xff8a1f], ['Plums', 0x9b4dff]], look: DAWN,
     hint: say('With the ball, let go of both when the ring turns gold'),
-    how: [['Shoot', 'With the ball, let go of both sticks together. The flip throws it off the roof, and the faster you go the further it lands. Go when the ring turns gold.'], ['Dodge', 'Let go of one stick and you roll to that side with the ball still on board. Pull both back as you drive and let go, and you turn round with it.'], ['Bend it', 'Let go while you are turning and the ball bends that way. The dots show it.'], ['Over the shoulder', 'Back up toward the hoop with both sticks down and let go.'], ['Pass', 'Flick toward a team-mate instead of the hoop.']] },
+    how: [['Shoot', 'With the ball, let go of both sticks together. The flip throws it off the roof, and the faster you go the further it lands. Go when the ring turns gold.'], ['Dodge', 'Let go of one stick and you roll away from that side with the ball still on board: right stick to go left, left stick to go right. Pull both back as you drive and let go, and you turn round with it.'], ['Bend it', 'Let go while you are turning and the ball bends that way. The dots show it.'], ['Over the shoulder', 'Back up toward the hoop with both sticks down and let go.'], ['Pass', 'Flick toward a team-mate instead of the hoop.']] },
   sling: { shot: 'aim', name: 'Slingshot', line: 'Pull back, let go to shoot', lead: 'A stick for the wheels on each side. Pull both back like a slingshot and let go to shoot.', css: { night: '#3b1626', sun: '#ffd35c', ink: '#3b1626' }, 
     teams: [['Cobalts', 0x2f8dff], ['Jades', 0x12b283]], look: CANYON,
     hint: say('With the ball, pull both back to aim and let go to shoot'),
-    how: [['Shoot', 'With the ball, pull both sticks back and the car rears up. Pull further to throw further, then let go. Take your time: nothing charges. On a keyboard, hold S and the down arrow: the aim swings out and back by itself, so let go when the ring is right.'], ['Line up', 'Pull one side back more than the other and the car turns while you aim.'], ['Fake', 'Push back up past the middle and you keep the ball.'], ['Dodge', 'Let go while pushing up and you flip with the ball still on board: one side to roll, both to jump forward.'], ['Pass', 'With team-mates, a quick pull and let go passes.']] },
+    how: [['Shoot', 'With the ball, pull both sticks back and the car rears up. Pull further to throw further, then let go. Take your time: nothing charges. On a keyboard, hold S and the down arrow: the aim swings out and back by itself, so let go when the ring is right.'], ['Line up', 'Pull one side back more than the other and the car turns while you aim.'], ['Fake', 'Push back up past the middle and you keep the ball.'], ['Dodge', 'Let go while pushing up and you flip with the ball still on board: one side to roll the other way, both to jump forward.'], ['Pass', 'With team-mates, a quick pull and let go passes.']] },
 };
 
 const hex = (n) => '#' + n.toString(16).padStart(6, '0');

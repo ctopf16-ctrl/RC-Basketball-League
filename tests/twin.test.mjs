@@ -30,8 +30,14 @@ test('each stick drives its own side: both go straight, one turns, opposite ways
 });
 test('letting go flips that side, sliding back to the middle does not', () => {
   const l = play('flip', [go, [0.8, 0, null], [1.05, 0, 1]], { secs: 1.6 }), r = play('flip', [go, [0.8, 1, null], [1.05, 1, 1]], { secs: 1.6 });
-  assert.equal(l.n('flip'), 1); assert.equal(l.seen.find((e) => e.type === 'flip').side, -1); assert.ok(deg(l.c) < -35 && deg(l.c) > -75 && Math.abs(deg(l.c) + deg(r.c)) < 0.5, `${deg(l.c)}`);
+  assert.equal(l.n('flip'), 1); assert.equal(l.seen.find((e) => e.type === 'flip').side, 1); assert.ok(deg(l.c) > 35 && deg(l.c) < 75 && Math.abs(deg(l.c) + deg(r.c)) < 0.5, `${deg(l.c)}`);
   assert.equal(play('flip', [go, [0.8, 'both', 0.5], [0.85, 'both', 0]]).n('flip'), 0); assert.equal(play('flip', [go, [0.8, 'both', 0.2], [0.85, 'both', null]]).n('flip'), 1, 'the match trusts the count: the thumbs decide what is a flick');
+});
+test('one stick flicked forward tumbles you away from it, flicked back swings you toward it', () => {
+  for (const shot of ['flip', 'aim']) for (const ball of [false, true]) for (const [k, own] of [[0, -1], [1, 1]]) {
+    const f = play(shot, [go, [0.8, k, null], [1.05, k, 1]], { ball, secs: 1.4 }), b = play(shot, [go, [0.72, k, -1], [0.8, k, null], [1.05, k, 1]], { ball, secs: 1.4 }), side = (r) => r.seen.filter((e) => e.type === 'flip').map((e) => e.side);
+    assert.deepEqual(side(f), [-own]); assert.ok(deg(f.c) * -own > 35, `${shot} ${k} forward ${deg(f.c)}`); assert.deepEqual(side(b), [own]); assert.ok(deg(b.c) * own > 60, `${shot} ${k} back ${deg(b.c)}`);
+  }
 });
 test('letting go of both is one full flip, even when one thumb is a little late', () => {
   const even = play('flip', [go, [0.8, 'both', null]], { secs: 1.3 });
@@ -93,7 +99,7 @@ test('about-turns come out straight however unevenly the thumbs lift', () => {
 });
 test('nothing jumps as a thumb crosses the middle, and rolling out of a turn does not swerve back', () => {
   const at = (r) => play('flip', [[0, 0, 1], [0, 1, r]], { secs: 1.2 }).c.speed; assert.ok(Math.abs(at(0.02) - at(-0.02)) < 3, `${at(0.02)} ${at(-0.02)}`); assert.ok(at(-0.4) < at(-0.1));
-  let turnedBack = 0, w = 0; play('flip', [[0, 0, 1], [0.6, 0, null]], { secs: 1.1, each: (m, c, t) => { const now = deg(c); if (t > 0.72 && t < 1 && now > w + 0.5) turnedBack++; w = now; } }); assert.equal(turnedBack, 0);
+  let turnedBack = 0, w = 0; play('flip', [[0, 0, 1], [0.6, 0, null]], { secs: 1.1, each: (m, c, t) => { const now = deg(c); if (t > 0.72 && t < 1 && now < w - 0.5) turnedBack++; w = now; } }); assert.equal(turnedBack, 0);
 });
 test('a second flick a moment too late to pair up still happens', () => {
   for (const gap of [0.13, 0.15, 0.17, 0.2]) assert.equal(play('flip', [go, [0.8, 0, null], [0.8 + gap, 1, null]], { secs: 1.6 }).n('flip'), 2, `${gap}`);

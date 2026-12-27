@@ -89,6 +89,7 @@ for (const [name, Match, o, game] of GAMES) test(`${name}: a real match online s
   const go = [0, 1].map((k) => game === TWINSTICK ? thumbs(k) : (m) => { const c = m.cars[k]; c.bot = brain[k]; const out = { ...think(m, c, STEP) }; c.bot = null; return { ...out, aim: game === SHOEBOX ? out.aim && { ...out.aim } : null }; });
   try {
     let snaps = 0; for (let i = 0; i < 60 * 150; i++) { const at = w.guest.m.cars[1].p, x = at.x, z = at.z, ph = w.guest.m.phase; w.frame(1 / 60, go); if (ph === 'play' && w.guest.m.phase === 'play' && Math.hypot(w.guest.m.cars[1].p.x - x, w.guest.m.cars[1].p.z - z) > 4) snaps++; }
+    const quiet = () => (game === SHOEBOX ? { aim: null, btn: false } : { steer: 0, throttle: 0, aim: 0.5, bend: null }); for (let i = 0; i < 30; i++) w.frame(1 / 60, [quiet, quiet]); // the last messages are still on their way
     console.log(`${name}: ${w.host.m.score.join('-')}, ${w.host.m.phase}, guest pulled back ${snaps} times`); assert.ok(w.host.m.score[0] + w.host.m.score[1] > 0); assert.deepEqual(w.guest.m.score, w.host.m.score);
     for (const type of ['basket', 'steal', 'swat', 'over']) assert.equal(w.events[1].filter((e) => e.type === type).length, w.events[0].filter((e) => e.type === type).length, type);
     const shots = (k) => w.events[k].filter((e) => e.type === 'shoot').length; console.log(`shots seen: ${shots(0)} and ${shots(1)}`);

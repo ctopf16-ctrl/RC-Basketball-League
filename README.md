@@ -82,7 +82,7 @@ In Shoebox:
 In Twin Stick (Quick Flick and Slingshot), which has its own page, numbers and settings:
 
 - **Left stick, left wheels. Right stick, right wheels.** Both up goes straight, uneven turns, one up and one down spins on the spot.
-- **Let go while pushing and that side flips.** One side rolls you over sideways. Both together is a full flip: faster, and it takes the ball off a rival. Both let go while pulling back flips you round to face the other way (in Slingshot, with the ball, it shoots).
+- **Let go while pushing and that side flips.** One side flicked forward tumbles you away from it: the right stick sends you left, the left stick sends you right. Flicked back, it swings you round toward its own side. Both together is a full flip: faster, and it takes the ball off a rival. Both let go while pulling back flips you round to face the other way (in Slingshot, with the ball, it shoots).
 - **Slide back to the middle before you lift** and nothing flips.
 
 | | How the flicks shoot |

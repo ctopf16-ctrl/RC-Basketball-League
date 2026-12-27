@@ -2,16 +2,16 @@
 import { TWIN } from './config.js';
 const { abs, max, min, sign } = Math;
 const R = 54, DEAD = 0.08;       // thumb travel in pixels from the middle to full
-const LONG = 1.75;               // Slingshot: how much further you can pull back while you aim, so small moves count for less
+const LONG = 1.4;                // Slingshot: how much further you can pull back while you aim, so small moves count for less
 const EASE = 0.06;               // a gamepad stick that gets from pushed to nearly home quicker than this was let go
 
-export const twin = { on: false, sling: false, side: [0, 1].map(() => ({ v: 0, id: null, y0: 0, far: 0, n: 0, f: 0, key: 0, was: 0, sweep: 1, pad: 0, padT: 0, home: false, log: [], back: R })) };
-const least = () => twin.sling && twin.side.every((s) => (s.id !== null ? s.v : s.key || s.pad) < -0.15) ? 0.15 : TWIN.flick; // with the ball reared up, letting go always shoots
+export const twin = { on: false, pulling: false, sling: false, side: [0, 1].map(() => ({ v: 0, id: null, y0: 0, far: 0, n: 0, f: 0, key: 0, was: 0, sweep: 1, pad: 0, padT: 0, home: false, log: [], back: R })) };
+const least = () => twin.sling && twin.side.every((s) => (s.id !== null ? s.v : s.key || s.pad) < -TWIN.pullFrom) ? TWIN.pullFrom : TWIN.flick; // with the ball reared up, letting go always shoots
 const letGo = (s, v, from = TWIN.flick) => { if (abs(v) >= from) { s.f = max(-1, min(1, v)); s.n = (s.n + 1) % 4; } s.v = 0; };
 
 export function listenTwin(box, onTouch) {
   const rails = [...box.children].map((el) => ({ el, rail: el.firstElementChild }));
-  twin.draw = () => twin.side.forEach((s, i) => { const r = rails[i].rail, v = s.id !== null ? s.v : s.key || s.pad || 0; r.style.setProperty('--v', v); r.dataset.on = abs(v) >= TWIN.flick ? v < 0 && twin.sling ? 'pull' : 'go' : s.id !== null ? 'held' : ''; });
+  twin.draw = () => twin.side.forEach((s, i) => { const r = rails[i].rail, v = s.id !== null ? s.v : s.key || s.pad || 0; r.style.setProperty('--v', v < 0 && s.id !== null ? v * s.back / R : v); r.dataset.on = abs(v) >= TWIN.flick ? v < 0 && twin.sling ? 'pull' : 'go' : s.id !== null ? 'held' : ''; });
   rails.forEach(({ el, rail }, i) => {
     const s = twin.side[i];
     const move = (e) => {
@@ -36,9 +36,10 @@ const KEYS = [[['KeyW'], ['KeyS']], [['ArrowUp', 'KeyI'], ['ArrowDown', 'KeyK']]
 export function readTwin(dt, keys, g) {
   const any = (l) => l.some((k) => keys.has(k)), turn = (any(['KeyD', 'ArrowRight']) ? 1 : 0) - (any(['KeyA', 'ArrowLeft']) ? 1 : 0), soft = any(['Space', 'ShiftLeft', 'ShiftRight']), side = twin.side;
   const want = KEYS.map(([u, d]) => (any(u) ? 1 : 0) - (any(d) ? 1 : 0)), pull = twin.sling && want[0] < 0 && want[1] < 0;
-  const out = side.map((s, i) => {
-    if (want[i] === 0 && s.was) { if (soft || any(KEYS[i].flat())) s.v = 0; else letGo(s, s.key); s.key = 0; s.sweep = 1; } // Space held, or going straight from W to S: let go gently
-    if (pull) { if (s.key > -0.4) s.key = -0.4; s.key = max(-1, min(-0.36, s.key - s.sweep * dt * 0.55)); if (s.key <= -1) s.sweep = -1; else if (s.key >= -0.36) s.sweep = 1; } // held back, the pull sweeps out and in again
+  if (pull && !twin.pulling) for (const s of side) { s.key = -0.24; s.sweep = 1; } twin.pulling = pull; // both sides sweep together, whichever key was first
+  const from = least(), out = side.map((s, i) => {
+    if (want[i] === 0 && s.was) { if (soft || any(KEYS[i].flat())) s.v = 0; else letGo(s, s.key, from); s.key = 0; s.sweep = 1; } // Space held, or going straight from W to S: let go gently
+    if (pull) { s.key = max(-1, min(-0.2, s.key - s.sweep * dt * 0.55)); if (s.key <= -1) s.sweep = -1; else if (s.key >= -0.2) s.sweep = 1; } // held back, the pull sweeps out and in again
     else if (want[i]) s.key += max(-dt / 0.06, min(dt / 0.06, want[i] - s.key));
     s.was = want[i]; stickPad(s, g, i, dt);
     let v = s.id !== null ? s.v : s.key || s.pad;

@@ -43,11 +43,11 @@ export function person(m, me, { late = 0.18, slew = 14, uneven = 0.022, regrip =
     if (about && !lift && m.time - last > 0.8 && m.phase === 'play') uturn = 0.16; uturn -= STEP;
     let L, R; // two thumbs. Turning is easing one side off, further for a sharp turn
     const e = abs(turn), ease = e < 0.62 ? 1 - e / 0.62 : -(e - 0.62) / 0.38; if (go < 0.3 && e < 0.4) { L = R = go; const d = turn * 0.8; L += d; R -= d; } else { L = turn < 0 ? ease : 1; R = turn > 0 ? ease : 1; L *= max(go, 0.3); R *= max(go, 0.3); if (go >= 1) { L = clamp(L, -1, 1); } }
-    if (wantPull != null) { const p = TWIN.flick + wantPull * (1 - TWIN.flick), d = clamp(ang * 1.1, -0.35, 0.35); L = -clamp(p - d, 0.2, 1); R = -clamp(p + d, 0.2, 1); }
+    if (wantPull != null) { const p = TWIN.pullFrom + 0.03 + wantPull * (0.97 - TWIN.pullFrom), d = clamp(ang * 1.1, -0.35, 0.35); L = -clamp(p - d, 0.2, 1); R = -clamp(p + d, 0.2, 1); }
     if (uturn > 0) { L = R = -1; if (th[0].v < -0.7 && th[1].v < -0.7 && !lift) { both(); uturn = 0; } } else if (abs(ang) > 1.7 && wantPull == null) { L = sign(ang); R = -L; }
     const want = [L, R];
     th.forEach((q, i) => {
-      if (lift && m.time >= lift[i] && q.up <= 0) { if (abs(q.v) >= TWIN.flick) { q.f = q.v; q.n = (q.n + 1) % 4; } q.v = 0; q.up = regrip * (0.8 + rnd() * 0.5); lift[i] = 99; if (lift.every(t => t >= 99)) lift = null; }
+      if (lift && m.time >= lift[i] && q.up <= 0) { if (abs(q.v) >= (c.arms[0].state === 'up' ? TWIN.pullFrom : TWIN.flick)) { q.f = q.v; q.n = (q.n + 1) % 4; } q.v = 0; q.up = regrip * (0.8 + rnd() * 0.5); lift[i] = 99; if (lift.every(t => t >= 99)) lift = null; }
       if (q.up > 0) { q.up -= STEP; return; }
       const w = want[i] >= 0.97 ? 1 : clamp(want[i] + drift[i] * (wantPull != null ? 0.57 : 1), -1, 1); q.v += clamp(w - q.v, -slew * STEP, slew * STEP); if (abs(q.v) < 0.03) q.v = 0;
     });

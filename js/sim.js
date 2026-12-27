@@ -415,7 +415,8 @@ export class Match {
   // pushed when it was last let go, how many times each has been let go (0 to 3, round and round)].
   // This turns them into the ordinary controls, plus `flick`: [left, right], how far each was pushed if it was let go just now.
   sticks(c, inp, dt) {
-    const s = c.sticks, w = inp.twin, flick = [0, 0]; s.t += dt; s.buf = max(0, s.buf - dt);
+    const s = c.sticks, w = inp.twin, flick = [0, 0]; s.t += dt;
+    if (this.shot === 'aim' && this.ball.holder !== c && c.arms[0].state === 'up') for (const i of [0, 1]) if (w[i] < 0) s.skip[i] = true; // robbed as you aimed: those thumbs were not asking for reverse s.buf = max(0, s.buf - dt);
     for (const i of [0, 1]) {
       const v = w[i]; let f = 0;
       if (s.n[i] !== w[4 + i]) { if (s.n[i] >= 0) f = w[2 + i]; s.n[i] = w[4 + i]; }
@@ -427,16 +428,18 @@ export class Match {
     }
     const [l, r] = s.v, d = l - r, gap = max(0, abs(d) - TWIN.same) / (2 - TWIN.same), k = gap ? TWIN.turn * 2 ** TWIN.turnCurve : 0, across = l * r < 0;
     // one stick up and one in the middle is a gap of a half: that turns by TWIN.turn, and it grows to a full turn from there
-    const turn = sign(d) * (gap <= 0.5 ? k * gap ** TWIN.turnCurve : lerp(TWIN.turn, 1, (gap - 0.5) * 2)), out = { steer: turn, throttle: across ? (l + r) / 2 : abs(l) > abs(r) ? l : r, brake: across ? TWIN.spinBrake * min(abs(l), abs(r)) : 0, direct: true, drift: false, left: false, right: false, flick: flick[0] || flick[1] ? flick : null };
+    const against = c.flip.t < FLIP.time && c.flip.side * d < 0; // rolling one way while the wheels turn the other: the roll wins
+    const turn = against ? 0 : sign(d) * (gap <= 0.5 ? k * gap ** TWIN.turnCurve : lerp(TWIN.turn, 1, (gap - 0.5) * 2)), out = { steer: turn, throttle: across ? l + r : abs(l) > abs(r) ? l : r, brake: across ? TWIN.spinBrake * min(abs(l), abs(r)) : !l && !r && c.flip.t > FLIP.time + FLIP.rest ? TWIN.coast : 0, direct: true, drift: false, left: false, right: false, flick: flick[0] || flick[1] ? flick : null };
     if (!out.flick) s.bend = sign(d) * clamp((abs(d) - TWIN.bendFrom) / (1.2 - TWIN.bendFrom), 0, 1);
     if (this.shot === 'aim' && this.ball.holder === c) this.sling(c, out, w);
     return out;
   }
   // Slingshot: both sticks back rears the car up, further back throws further, and letting go of either lets fly.
   sling(c, out, w) {
-    const s = c.sticks, up = c.arms[0].state === 'up', [l, r] = w, f = out.flick, pull = (v) => clamp((-v - TWIN.flick) / (1 - TWIN.flick), 0, 1);
+    const s = c.sticks, up = c.arms[0].state === 'up', [l, r] = w, f = out.flick, pull = (v) => clamp((-v - TWIN.pullFrom - 0.03) / (0.97 - TWIN.pullFrom), 0, 1);
+    if (this.ball.holdT < 0.02) for (const i of [0, 1]) if (w[i] < -TWIN.pullFrom) s.skip[i] = true; // you were backing up as you got the ball: come through the middle before you aim
     if (up && f && min(f[0], f[1]) < 0) { out.flick = null; out.aim = c.aim; out.throttle = out.steer = 0; s.hang[0] = s.hang[1] = 0; for (const i of [0, 1]) s.skip[i] = !f[i]; return; }
-    if (l < -0.15 && r < -0.15 && !s.skip[0] && !s.skip[1]) Object.assign(out, { left: true, right: true, aim: (pull(l) + pull(r)) / 2, throttle: 0, brake: TWIN.pullBrake, steer: out.steer * TWIN.pullTurn });
+    if (l < -TWIN.pullFrom && r < -TWIN.pullFrom && !s.skip[0] && !s.skip[1]) Object.assign(out, { left: true, right: true, aim: (pull(l) + pull(r)) / 2, throttle: 0, brake: TWIN.pullBrake, steer: out.steer * TWIN.pullTurn });
     else if (up) { out.fake = true; out.throttle = max(0, out.throttle); } // pushed back past the middle: keep the ball
   }
   unflick(c, inp) { if (c.sticks && inp?.twin) { c.sticks.n[0] = inp.twin[4]; c.sticks.n[1] = inp.twin[5]; } } // let go while nothing can happen
@@ -449,18 +452,17 @@ export class Match {
     else { s.f = [a || s.f[0], z || s.f[1]]; if (s.was && c.stun <= 0) this.flickMove(c, inp); }
   }
   flickMove(c, inp) {
-    const s = c.sticks, F = c.flip, b = this.ball, [a, z] = s.f, two = !!(a && z), spin = two && a * z < 0, back = two && !spin && a < 0, side = spin ? sign(a) : two ? 0 : a ? -1 : 1, mine = this.owner === c, late = !!s.was;
+    const s = c.sticks, F = c.flip, b = this.ball, [a, z] = s.f, two = !!(a && z), spin = two && a * z < 0, back = two && !spin && a < 0, side = spin ? sign(a) : two ? 0 : a ? -1 : 1, mine = this.owner === c;
     if (s.done) return; // that flick already did something with the ball
     if (s.was) { Object.assign(F, s.was.F); set(c.v, s.was.v); } else s.was = { F: { t: F.t, chain: F.chain }, v: { ...c.v } }; // the second thumb: take back the roll to one side that had begun
     s.buf = 0;
     const slam = mine && c.p.y > HOOP.y && flat(c.p, HOOPS[c.p.x > 0 ? 0 : 1]) < CAR.dunkFrom + 4; // above the rim you go down with the ball
     if (slam) s.hang = [0, 0];
     else if (b.pop === c) { if (b.freeT > TWIN.again) { s.done = true; this.popShot(c, 0, inp); F.side = side; } return; }
-    else if (mine && this.shot === 'pop' && !spin && !(late && b.holdT < POPSHOT.wait)) { // got the ball between your two thumbs: that is still a flip
-      if (b.holdT < POPSHOT.wait) return;
+    else if (mine && this.shot === 'pop' && !spin && b.holdT >= POPSHOT.wait) { // just got the ball: a flick is still a flip
       s.done = true; if (inp.pass) this.pass(c); else this.popUp(c);
       c.arms.forEach((m, i) => { if (s.f[i]) Object.assign(m, { state: 'whip', t: 0, om: PI / 0.34, thrown: false, dir: 1 }); }); return;
-    } else if (mine && this.shot === 'flip' && two && !spin && b.holdT >= FLIPSHOT.wait) {
+    } else if (mine && this.shot === 'flip' && two && !spin && (!back || s.back) && b.holdT >= FLIPSHOT.wait) {
       const v = s.vel || this.bent(c), mate = this.mateAhead(c, v, inp); s.done = true;
       this.startFlip(c, 0, back ? -1 : 0); F.hit = true; if (back) this.turned(c);
       if (mate) this.pass(c, mate); else this.launch(c, v, { hook: abs(s.bend) > 0.5, flip: true, back: s.back }); return;

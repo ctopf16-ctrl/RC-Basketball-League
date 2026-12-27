@@ -98,3 +98,4 @@ body:not([data-input=touch]) .rail{visibility:hidden}[data-twin=true] :is(#stick
 .corner{z-index:2}.family b{color:var(--sun)}
 [data-twin=true][data-input=touch] #hint{top:auto;bottom:calc(10px + var(--B));max-width:min(360px,calc(100% - 270px - var(--L) - var(--R)));text-wrap:balance}
 @media(max-aspect-ratio:1/1){[data-twin=true][data-input=touch] #hint{bottom:calc(206px + var(--B));max-width:92%}.rail{left:calc(70px + var(--L))}#twin>div+div .rail{left:calc(100% - 70px - var(--R))}.family{display:none}}
+@media(max-aspect-ratio:1/1){[data-twin=true] #dial{top:calc(96px + var(--T,0px));width:92px;height:92px}[data-twin=true] #needle{width:86px}}

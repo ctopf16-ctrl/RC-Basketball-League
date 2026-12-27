@@ -45,7 +45,7 @@ test('the wheels roll on while a thumb comes back, so a flip does not swerve', (
 });
 test('flicking back turns you about, one side flicked back swings you round, one each way spins you', () => {
   const u = play('flip', [go, [1, 'both', -1], [1.1, 'both', null]], { secs: 1.8 }).c; assert.ok(u.f.x < -0.99 && u.speed > 30);
-  const p = play('flip', [go, [0.8, 0, -1], [0.88, 0, null]], { secs: 1.3 }), s = play('flip', [[0, 0, 1], [0, 1, -1], [0.05, 'both', null]], { secs: 1 }); assert.ok(deg(p.c) < -60, `${deg(p.c)}`); assert.ok(deg(s.c) > 100 && Math.abs(s.c.speed) < 12, `${deg(s.c)} ${s.c.speed}`);
+  const p = play('flip', [go, [0.8, 0, -1], [0.88, 0, null]], { secs: 1.3 }), s = play('flip', [[0, 0, 1], [0, 1, -1], [0.05, 'both', null]], { secs: 1 }); assert.ok(deg(p.c) < -60, `${deg(p.c)}`); assert.ok(deg(s.c) > 80 && deg(s.c) < 110 && Math.abs(s.c.speed) < 12, `${deg(s.c)} ${s.c.speed}`);
 });
 test('a flick takes the ball off a rival', () => {
   const m = new Match({ size: 1, skill: 0, shot: 'flip', twin: true, seed: 4 }), o = m.cars[1]; o.bot = null; Object.assign(o.p, { x: -8, y: CAR.rideHeight, z: 0 }); m.phase = 'play'; m.grab(o); o.safe = 0; m.events.length = 0;
@@ -96,6 +96,22 @@ const clearTwinQuiet = () => { globalThis.document ??= { querySelectorAll: () =>
 test('about-turns come out straight however unevenly the thumbs lift', () => {
   for (const gap of [0.017, 0.05, 0.1]) { const u = play('flip', [go, [1, 'both', -1], [1.1, 0, null], [1.1 + gap, 1, null], [1.32 + gap, 'both', 1]], { secs: 2 }).c; assert.ok(u.f.x < -0.997 && u.speed > 30, `${gap}: ${deg(u)}`); }
 });
+test('nothing jumps as a thumb crosses the middle, and rolling out of a turn does not swerve back', () => {
+  const at = (r) => play('flip', [[0, 0, 1], [0, 1, r]], { secs: 1.2 }).c.speed; assert.ok(Math.abs(at(0.02) - at(-0.02)) < 3, `${at(0.02)} ${at(-0.02)}`); assert.ok(at(-0.4) < at(-0.1));
+  let turnedBack = 0, w = 0; play('flip', [[0, 0, 1], [0.6, 0, null]], { secs: 1.1, each: (m, c, t) => { const now = deg(c); if (t > 0.72 && t < 1 && now > w + 0.5) turnedBack++; w = now; } }); assert.equal(turnedBack, 0);
+});
+test('a second flick a moment too late to pair up still happens', () => {
+  for (const gap of [0.13, 0.15, 0.17, 0.2]) assert.equal(play('flip', [go, [0.8, 0, null], [0.8 + gap, 1, null]], { secs: 1.6 }).n('flip'), 2, `${gap}`);
+});
+test('Quick Flick: turning round at speed keeps the ball, backing up to the hoop throws it over the shoulder', () => {
+  const u = play('flip', [go, [0.8, 'both', -1], [0.95, 'both', null]], { ball: true, x: -30, secs: 1.8 }); assert.equal(u.n('throw') + u.n('shoot'), 0); assert.ok(u.m.ball.holder === u.c && u.c.f.x < -0.99);
+  const o = play('flip', [[0, 'both', -1], [1, 'both', null]], { ball: true, x: 0, secs: 1.3 }); assert.equal(o.n('throw') + o.n('shoot'), 1);
+});
+test('Slingshot: a small or uneven pull still shoots, and getting or losing the ball while backing up does nothing by itself', () => {
+  for (const [a, b] of [[-0.2, -0.2], [-0.3, -0.7], [-0.7, -0.3]]) for (const first of [0, 1]) { const r = play('aim', [[0, 0, a], [0, 1, b], [0.5, first, null], [0.55, 1 - first, null]], { ball: true, x: 20, secs: 1.2 }); assert.equal(r.n('throw') + r.n('shoot'), 1, `${a} ${b} ${first}`); assert.equal(r.n('flip'), 0); }
+  const m = new Match({ practice: true, shot: 'aim', twin: true, seed: 3 }); const r = play('aim', [[0, 'both', -1], [1.2, 'both', null], [1.4, 'both', -0.6]], { m, x: 0, secs: 2, each: (m, c, t) => { if (Math.abs(t - 0.5) < STEP / 2) { m.grab(c); m.ball.holdT = 0; } if (t > 0.55 && t < 1.35) assert.equal(c.arms[0].state, 'down'); } }); assert.ok(m.ball.holder === r.c && r.c.arms[0].state === 'up', 'the next pull aims');
+  const l = play('aim', [[0, 'both', -0.8], [1, 'both', null]], { ball: true, x: 0, secs: 1.6, each: (m, c, t) => { if (Math.abs(t - 0.5) < STEP / 2) { m.ball.holder = null; m.ball.p.x = 40; c.noCatch = 2; } } }); assert.equal(l.n('flip'), 0); assert.ok(l.c.speed > -3, `${l.c.speed}`);
+});
 test('Slingshot: pulling back too soon after a flip still aims, both sides together', () => {
   for (const wait of [0.05, 0.1, 0.15, 0.2, 0.4]) for (const who of ['both', 0, 1]) {
     const r = play('aim', [go, [0.5, who, null], [0.5 + wait, 'both', -0.8], [1.3, 'both', null]], { ball: true, x: -20, secs: 2, each: (m, c) => assert.ok((c.arms[0].state === 'up') === (c.arms[1].state === 'up')) });
@@ -119,7 +135,8 @@ test('keys: letting go flicks, holding Space lets go gently, A and D turn, and a
   const [c, d] = keysFor([[['KeyW', 'ArrowUp'], 12], [['Space'], 1]]); assert.equal(c[4], d[4]); assert.equal(d[0], 0);
   const [e] = keysFor([[['KeyW', 'ArrowUp', 'KeyD'], 12]]); assert.ok(e[0] === 1 && e[1] < 0.1);
   const [w, ws, only] = keysFor([[['KeyW', 'ArrowUp'], 12], [['KeyW', 'KeyS', 'ArrowUp', 'ArrowDown'], 2], [['KeyS', 'ArrowDown'], 12]]); assert.equal(w[4], ws[4]); assert.equal(w[4], only[4]); assert.equal(only[0], -1, 'rolling from W to S is braking, not a flick');
-  const [f, g, h] = keysFor([[['KeyS', 'ArrowDown'], 6], [['KeyS', 'ArrowDown'], 30], [[], 1]], true); assert.ok(g[0] < f[0] && f[0] <= -TWIN.flick); assert.ok(h[2] <= -TWIN.flick);
+  const [f, g, h] = keysFor([[['KeyS', 'ArrowDown'], 6], [['KeyS', 'ArrowDown'], 30], [[], 1]], true); assert.ok(g[0] < f[0] && f[0] <= -TWIN.pullFrom); assert.ok(h[2] <= -TWIN.pullFrom && h[3] === h[2] && h[4] !== g[4] && h[5] !== g[5]);
+  const [, i0, i1, i2] = keysFor([[['KeyS'], 6], [['KeyS', 'ArrowDown'], 80], [['KeyS', 'ArrowDown'], 85], [['KeyS', 'ArrowDown'], 85]], true); assert.ok(i0[0] < -0.9 && i1[0] > -0.4 && i2[0] < -0.9 && i0[0] === i0[1], `the sweep keeps going, both sides together: ${i0[0]} ${i1[0]} ${i2[0]}`);
 });
 test('gamepad: a stick that springs back is a flick, one eased back is not', () => {
   const run = (ys) => { clearTwinQuiet(); let r; const from = twin.side[0].n; for (const y of ys) r = readTwin(1 / 60, new Set(), { axes: [0, -y, 0, 0], buttons: [] }).twin; return { n: (twin.side[0].n - from + 4) % 4, f: twin.side[0].f, v: r[0] }; };

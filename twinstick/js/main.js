@@ -1,6 +1,6 @@
 import { Match, STEP } from './sim.js';
 import { Stage } from './render.js';
-import { PAINTS, TEAMS } from './config.js';
+import { PAINTS, TEAMS, CAR, FLIP } from './config.js';
 import { listen, read, pad } from './input.js';
 import { VERSIONS, DRIVE, dress } from './versions.js';
 import { twin } from './twin.js';
@@ -8,14 +8,14 @@ import { Sync } from '../../net/sync.js';
 import { People } from '../../net/people.js';
 import { TWINSTICK } from '../../net/state.js';
 import { pages, everywhere } from '../../js/pages.js';
-import * as audio from './audio.js';
+import * as audio from '../../sound/index.js';
 import { buzz, game } from '../../pad/pad.js';
 
 const $ = (id) => document.getElementById(id), body = document.body;
 const coarse = matchMedia('(pointer: coarse)').matches, calmOS = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const save = { version: 'quick', mode: '1', skill: '0', minutes: '3', paint: 0, wheels: 0, sound: true, followBall: false, line: false, calm: calmOS };
+const save = { version: 'quick', mode: '1', skill: '0', minutes: '3', paint: 0, wheels: 0, sound: true, music: true, followBall: false, line: false, calm: calmOS };
 try { // the car is the one you chose under Settings on the main page
-  const { paint = 0, wheels = 0, sound = true } = JSON.parse(localStorage.getItem('rcbl') || '{}'); Object.assign(save, { paint, wheels, sound }, JSON.parse(localStorage.getItem('rcbl-twin') || '{}'));
+  const { paint = 0, wheels = 0, sound = true, music = true } = JSON.parse(localStorage.getItem('rcbl') || '{}'); Object.assign(save, { paint, wheels, sound, music }, JSON.parse(localStorage.getItem('rcbl-twin') || '{}'));
 } catch {}
 const query = new URLSearchParams(location.search), asked = query.get('v'), net = query.has('net') && parent !== window ? parent.rcnet : null; // net: this page is inside the online lobby
 if (asked && Object.hasOwn(VERSIONS, asked)) save.version = asked; // ?v=sling opens that one
@@ -23,7 +23,7 @@ if (!Object.hasOwn(VERSIONS, save.version)) save.version = 'quick';
 if (!PAINTS[save.paint]) save.paint = 0; if (!PAINTS[save.wheels]) save.wheels = 0;
 const keep = () => { try { localStorage.setItem('rcbl-twin', JSON.stringify(save)); } catch {} };
 
-audio.setSound(save.sound);
+audio.setSound(save.sound); audio.setMusic(save.music);
 // day or night: one choice for all five games, kept on its own
 const dark = { look: 'day' }; try { dark.look = localStorage.getItem('rcbl-look') || 'day'; } catch {} if (query.has('look')) dark.look = query.get('look'); if (dark.look !== 'night') dark.look = 'day';
 const look = () => dark.look === 'night' ? ver.night : ver.look;
@@ -43,7 +43,7 @@ function version(id) {
   save.version = id; if (!net) keep(); ver = dress(id, dark.look === 'night'); stage.build(look()); stage.resize(); stage.setCars(m, save, mine, looks); stage.fresh = true; words();
 }
 function words() { // everything on screen that depends on the version
-  document.title = ver.name + ' · RC Basketball League'; $('title').textContent = ver.name; twin.sling = false;
+  document.title = ver.name + ' · RC Basketball League'; $('title').textContent = ver.name; twin.sling = false; audio.station(save.version); audio.scene({ look: dark.look, ear: audio.ear(stage.camera) });
   $('howDrive').innerHTML = DRIVE.map(([a, b]) => `<li><b>${a}.</b> ${b}</li>`).join('');
   $('lead').textContent = ver.lead;
   $('howShoot').innerHTML = ver.how.map(([a, b]) => `<li><b>${a}.</b> ${b}</li>`).join('');
@@ -64,7 +64,7 @@ const lookBox = document.querySelector('[data-look]'), drawLook = () => lookBox.
 lookBox.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || b.value === dark.look) return; dark.look = b.value; try { localStorage.setItem('rcbl-look', b.value); } catch {} drawLook(); version(save.version); }); drawLook();
 const picks = (box) => { const k = box.dataset.pick; const draw = () => box.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(save[k]) === b.value)); box.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; save[k] = b.value; keep(); draw(); $('rules').dataset.free = save.mode === '0'; }); draw(); };
 document.querySelectorAll('[data-pick]').forEach(picks); $('rules').dataset.free = save.mode === '0';
-document.querySelectorAll('[data-set]').forEach((i) => { const k = i.dataset.set; i.checked = !!save[k]; i.addEventListener('change', () => { save[k] = i.checked; keep(); everywhere({ [k]: save[k] }); document.querySelectorAll(`[data-set=${k}]`).forEach(o => { o.checked = i.checked; }); if (k === 'sound') audio.setSound(i.checked); }); });
+document.querySelectorAll('[data-set]').forEach((i) => { const k = i.dataset.set; i.checked = !!save[k]; i.addEventListener('change', () => { save[k] = i.checked; keep(); everywhere({ [k]: save[k] }); document.querySelectorAll(`[data-set=${k}]`).forEach(o => { o.checked = i.checked; }); if (k === 'sound') audio.setSound(i.checked); if (k === 'music') audio.setMusic(i.checked); }); });
 const nav = net ? { play() {} } : pages({ first: { v: 'menu' }, draw: (s) => menu(s.v === 'how' ? 'how' : 'menu'), playing: () => view === 'play', hold: () => pause(true) }), back = () => nav.back({ v: 'menu' });
 const acts = { play, again: play, restart: play, how: () => nav.open({ v: 'how' }), back, menu: back, pause: () => pause(true), resume: () => pause(false), cam: () => tap('cam') };
 if (net) Object.assign(acts, { again: () => net.again(), menu: () => net.lobby() });
@@ -132,10 +132,10 @@ function frame(t) {
     sync?.begin(dt); acc += dt; while (acc >= STEP) { if (!sync) m.step(inp); else if (!wait) sync.step(inp); acc -= STEP; }
     if (sync) { sync.flush(); net.waiting(wait); }
     for (const e of m.events.splice(0)) { stage.event(e); audio.sound(e, me); announce(e); }
-    hud(); audio.hum(me, stage.cheer, view === 'play');
+    hud(); if (view === 'play') audio.drive({ speed: Math.abs(me.speed) / CAR.maxSpeed, air: !me.grounded, drift: me.drifting, flip: me.flip.t < FLIP.time, holding: m.owner === me }); audio.scene({ rush: !m.practice && m.phase !== 'over' && (m.overtime || m.clock <= 20) });
     if (toastT > 0 && (toastT -= dt) <= 0) $('toast').className = '';
     if (raw < 0.2) stage.pace(raw * 1000);
-  } else audio.hum(m.cars[0], 0, false);
+  }
   const draw = () => stage.draw(m, live ? acc / STEP : 1, dt, { me: mine, menu: !live, followBall: save.followBall, aim: !crew?.watch, line: save.line, ring: m.practice || m.skill === 0, calm: save.calm });
   if (sync) sync.draw(() => { draw(); crew.draw(m, stage, 3, view !== 'pause'); }); else if (!paused) draw();
 }
@@ -154,7 +154,7 @@ if (net) {
     },
     receive: (d, car) => sync?.receive(d, car), leave: (car) => sync?.leave(car), join: (car) => sync?.join(car), fresh: () => sync?.fresh(),
     again: (t) => { document.querySelector('[data-do=again]').textContent = t; },
-    stop() { sync = null; crew.stop(); show('idle'); audio.hum(m.cars[0], 0, false); },
+    stop() { sync = null; crew.stop(); show('idle'); },
   });
 }
 if (!net) menu(history.state.v === 'how' ? 'how' : 'menu');

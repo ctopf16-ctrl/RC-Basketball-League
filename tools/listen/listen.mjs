@@ -9,6 +9,7 @@
 import http from 'node:http';
 import { createRequire } from 'node:module';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { writeFileSync, readFileSync, rmSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
@@ -18,6 +19,10 @@ import { check, EVENTS } from './check.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url)), here = join(root, 'tools/listen'), [cmd, id, ...rest] = process.argv.slice(2), OUT = join(process.env.OUT || join(tmpdir(), 'listen'), id || ''); await mkdir(OUT, { recursive: true });
 if (cmd === 'check') process.exit((await check(id)) ? 1 : 0);
+// only three recordings at a time on one computer: the rest wait their turn
+const slots = join(tmpdir(), 'listen-slots'); await mkdir(slots, { recursive: true }); let slot = null; const alive = (p) => { try { process.kill(p, 0); return true; } catch { return false; } };
+while (!slot) { for (let i = 0; i < 3 && !slot; i++) { const f = join(slots, String(i)); try { writeFileSync(f, String(process.pid), { flag: 'wx' }); slot = f; } catch { try { const p = +readFileSync(f, 'utf8'); if (p && !alive(p)) rmSync(f, { force: true }); } catch {} } } if (!slot) await new Promise((r) => setTimeout(r, 400)); }
+process.on('exit', () => rmSync(slot, { force: true })); for (const k of ['SIGINT', 'SIGTERM']) process.on(k, () => process.exit(1));
 const { chromium } = createRequire(import.meta.url)('playwright');
 const server = http.createServer(async (q, r) => { const f = decodeURIComponent(q.url.split('?')[0]); if (f === '/') return r.writeHead(200, { 'content-type': 'text/html' }).end('<!doctype html><title>listen</title>'); try { r.writeHead(200, { 'content-type': { '.js': 'text/javascript', '.mjs': 'text/javascript' }[extname(f)] || 'application/octet-stream' }).end(await readFile(join(root, f))); } catch { r.writeHead(404).end(); } }).listen(0);
 const browser = await chromium.launch(), page = await browser.newPage(); page.on('pageerror', (e) => console.error('page:', e.message)); page.on('console', (m) => m.type() !== 'log' && console.error('page:', m.text()));

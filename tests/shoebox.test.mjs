@@ -90,7 +90,7 @@ test('shoebox: bot matches finish, stay in the box, and run far quicker than the
 });
 
 test('the echo fits whatever rate the phone plays sound at', async () => {
-  const { Desk } = await import('../shoebox/js/audio.js'), make = (n, len, rate) => { const c = Array.from({ length: n }, () => new Float32Array(len)); return { numberOfChannels: n, length: len, sampleRate: rate, getChannelData: (i) => c[i] }; };
+  const { Desk } = await import('../sound/desk.js'), make = (n, len, rate) => { const c = Array.from({ length: n }, () => new Float32Array(len)); return { numberOfChannels: n, length: len, sampleRate: rate, getChannelData: (i) => c[i] }; };
   const b = make(2, 441, 44100); b.getChannelData(1).fill(0.5); const f = (rate) => Desk.prototype.fit.call({ ctx: { sampleRate: rate, createBuffer: make } }, b);
   assert.equal(f(44100), b); const o = f(48000); assert.equal(o.sampleRate, 48000); assert.equal(o.length, 480); assert.ok(o.getChannelData(1).slice(0, 478).every((v) => Math.abs(v - 0.5) < 1e-6) && !o.getChannelData(0).some(Boolean));
 });

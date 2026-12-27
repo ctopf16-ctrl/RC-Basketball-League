@@ -1,20 +1,21 @@
 // The page around a match: menus, controls, labels and online play. Night Court, Block Party and Junkyard all run on it.
-// game: { rules, store: where settings are kept, Stage, audio, teams, words: { zip } }
+// game: { rules, store: where settings are kept, Stage, sounds: which of the files in sound/sets, teams, words: { zip } }
 import { Match, STEP } from './sim.js';
-import { HOT } from './config.js';
+import { CAR, HOT } from './config.js';
 import { Sync } from '../../net/sync.js';
 import { People } from '../../net/people.js';
 import { SHOEBOX } from '../../net/state.js';
 import { controller, game, buzz as knock } from '../../pad/pad.js';
 import { pages, everywhere } from '../../js/pages.js';
+import * as audio from '../../sound/index.js';
 
-export function run({ rules, store, Stage, audio, teams: TEAMS, words }) {
+export function run({ rules, store, Stage, sounds, teams: TEAMS, words }) {
   const net = new URLSearchParams(location.search).has('net') && parent !== window ? parent.rcnet : null; // inside the online lobby
   const $ = (id) => document.getElementById(id), body = document.body, coarse = matchMedia('(pointer: coarse)').matches;
   const save = { mode: '1', skill: '0', minutes: '2', sound: true, music: true, calm: matchMedia('(prefers-reduced-motion: reduce)').matches }; try { Object.assign(save, JSON.parse(localStorage.getItem(store) || '{}')); } catch {}
   const keep = () => { try { localStorage.setItem(store, JSON.stringify(save)); } catch {} };
   let stage, m, crew = null, sync = null, mine = 0, acc = 0, last = 0, view = 'menu', noteT = 0, pace = 1, hold = 0, ripe = false, struck = false, spot = null;
-  try { stage = new Stage($('view'), coarse); } catch (e) { $('nogl').hidden = false; throw e; }
+  try { stage = new Stage($('view'), coarse); } catch (e) { $('nogl').hidden = false; throw e; } audio.station(sounds); audio.scene({ look: 'night', ear: audio.ear(stage.camera) });
   document.querySelectorAll('.cut').forEach(h => { h.setAttribute('aria-label', h.textContent); let i = 0; h.innerHTML = h.textContent.split(' ').map(w => `<span class="word" aria-hidden="true">${[...w].map(c => `<i class="c${i % 4}" style="--r:${[-4, 3, -2, 5, -3, 2, 4][i++ % 7]}deg">${c}</i>`).join('')}</span>`).join(' '); });
   const show = (v) => { view = v; body.dataset.view = v; document.querySelectorAll('[data-screen]').forEach(s => { s.hidden = s.dataset.screen !== v; }); };
   const start = (o) => { m = new Match({ ...o, rules }); stage.setCars(m, mine); acc = 0; };
@@ -27,7 +28,7 @@ export function run({ rules, store, Stage, audio, teams: TEAMS, words }) {
   if (net) Object.assign(acts, { again: () => net.again(), menu: () => net.lobby() });
   document.addEventListener('click', (e) => { const b = e.target.closest('[data-do]'); if (b) { audio.wake(); acts[b.dataset.do](); b.blur(); } });
   document.querySelectorAll('[data-pick]').forEach(box => { const k = box.dataset.pick, d = () => { box.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(save[k]) === b.value)); $('rules').dataset.free = save.mode === '0'; }; box.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { save[k] = b.value; keep(); d(); } }); d(); });
-  document.querySelectorAll('[data-set]').forEach(i => { const k = i.dataset.set; i.checked = !!save[k]; i.addEventListener('change', () => { save[k] = i.checked; keep(); everywhere({ [k]: save[k] }); document.querySelectorAll(`[data-set=${k}]`).forEach(o => { o.checked = i.checked; }); if (k === 'sound') audio.setSound(i.checked); if (k === 'music') audio.setMusic?.(i.checked); if (k === 'calm') body.dataset.calm = save.calm; }); }); body.dataset.calm = !!save.calm; audio.setSound(save.sound); audio.setMusic?.(save.music);
+  document.querySelectorAll('[data-set]').forEach(i => { const k = i.dataset.set; i.checked = !!save[k]; i.addEventListener('change', () => { save[k] = i.checked; keep(); everywhere({ [k]: save[k] }); document.querySelectorAll(`[data-set=${k}]`).forEach(o => { o.checked = i.checked; }); if (k === 'sound') audio.setSound(i.checked); if (k === 'music') audio.setMusic(i.checked); if (k === 'calm') body.dataset.calm = save.calm; }); }); body.dataset.calm = !!save.calm; audio.setSound(save.sound); audio.setMusic(save.music);
 
   for (const t of ['pointerdown', 'touchend', 'keydown']) document.addEventListener(t, () => audio.wake()); // iPhones only count the end of a touch
 
@@ -91,7 +92,8 @@ export function run({ rules, store, Stage, audio, teams: TEAMS, words }) {
     sync?.begin(dt); hold -= dt; if (hold <= 0) acc += dt * pace; // hold: a tiny freeze when the ball is taken
     while (acc >= STEP) { if (!sync) m.step(i); else if (!wait) sync.step(i); acc -= STEP; edge = false; }
     if (sync) { sync.flush(); net.waiting(wait); }
-    for (const e of m.events.splice(0)) { stage.event(e); if (live) { tell(e); try { audio.sound(e, m.cars[mine]); } catch (err) { console.warn(err); } } } // sound comes last, and can never stop the game
+    for (const e of m.events.splice(0)) { stage.event(e); if (live) { tell(e); audio.sound(e, m.cars[mine]); } }
+    if (play) { const c = m.cars[mine]; audio.drive({ speed: Math.hypot(c.v.x, c.v.z) / CAR.speed, air: !c.grounded, holding: m.ball.holder === c }); } audio.scene({ rush: live && m.phase !== 'over' && (m.double || m.overtime) });
     if ($('count').textContent === 'Ready' && m.phase !== 'ready') count(''); if (live) hud(); if (noteT > 0 && (noteT -= dt) <= 0) $('note').className = '';
     if (m.phase === 'over' && m.allBots && !live) { start({ size: 2, skill: 1, minutes: 5, allBots: true }); }
     const draw = () => stage.draw(m, Math.min(1, acc / STEP), dt * pace, { me: mine, menu: m.allBots, calm: save.calm }); if (sync) sync.draw(() => { draw(); crew.draw(m, stage, 5, view !== 'pause'); }); else draw();

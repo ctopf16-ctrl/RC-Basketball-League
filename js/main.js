@@ -1,6 +1,6 @@
 import { Match, STEP } from './sim.js';
 import { Stage } from './render.js';
-import { PAINTS, TEAMS } from './config.js';
+import { PAINTS, TEAMS, CAR, FLIP } from './config.js';
 import { listen, read, pad } from './input.js';
 import { VERSIONS, dress } from './versions.js';
 import { OTHER } from './other.js';
@@ -8,7 +8,7 @@ import { pages, stored, everywhere } from './pages.js';
 import { Sync } from '../net/sync.js';
 import { People } from '../net/people.js';
 import { ROOFTOP } from '../net/state.js';
-import * as audio from './audio.js';
+import * as audio from '../sound/index.js';
 import { buzz, game } from '../pad/pad.js';
 
 const $ = (id) => document.getElementById(id), body = document.body;
@@ -34,12 +34,12 @@ const newMatch = (o) => { m = new Match(o); stage.setCars(m, save, mine, looks);
 const FLAT = ['menu', 'settings', 'howto', 'other']; // plain pages with no court behind them
 function menu(v = 'setup', id = save.version) {
   if (!m || !m.showroom) { newMatch({ practice: true }); m.showroom = true; const c = m.cars[0]; Object.assign(c.p, { x: 14, z: 0 }); Object.assign(c.prev.p, c.p); m.phase = 'play'; m.grab(c); for (let i = 0; i < 40; i++) m.step({ steer: 0, throttle: 0 }); }
-  if (FLAT.includes(v)) { delete body.dataset.night; document.title = 'RC Basketball League'; audio.hum(m.cars[0], 0, false); } else version(id);
+  if (FLAT.includes(v)) { delete body.dataset.night; document.title = 'RC Basketball League'; } else version(id); audio.scene({ rest: FLAT.includes(v) });
   paused = false; show(v);
 }
 // swap to another way of shooting: new rules, new time of day
 function version(id) {
-  save.version = id; if (!net) keep(); ver = dress(id, dark.look === 'night'); words(); if (built === id + dark.look) return;
+  save.version = id; if (!net) keep(); ver = dress(id, dark.look === 'night'); words(); audio.station(id); audio.scene({ look: dark.look }); if (built === id + dark.look) return;
   built = id + dark.look; stage.build(look()); stage.resize(); stage.setCars(m, save, mine, looks); stage.fresh = true;
 }
 function words() { // everything on screen that depends on the version
@@ -70,7 +70,7 @@ for (const k of ['paint', 'wheels']) {
   const draw = () => { $(k).querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', i === save[k])); $(k + 'Name').textContent = PAINTS[save[k]][0]; };
   $(k).addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; save[k] = +b.value; keep(); everywhere({ [k]: save[k] }); draw(); stage.setCars(m, save); }); draw();
 }
-document.querySelectorAll('[data-set]').forEach((i) => { const k = i.dataset.set; i.checked = !!save[k]; i.addEventListener('change', () => { save[k] = i.checked; keep(); everywhere({ [k]: save[k] }); document.querySelectorAll(`[data-set=${k}]`).forEach(o => { o.checked = i.checked; }); if (k === 'sound') audio.setSound(i.checked); }); }); audio.setSound(save.sound);
+document.querySelectorAll('[data-set]').forEach((i) => { const k = i.dataset.set; i.checked = !!save[k]; i.addEventListener('change', () => { save[k] = i.checked; keep(); everywhere({ [k]: save[k] }); document.querySelectorAll(`[data-set=${k}]`).forEach(o => { o.checked = i.checked; }); if (k === 'sound') audio.setSound(i.checked); if (k === 'music') audio.setMusic(i.checked); }); }); audio.setSound(save.sound); audio.setMusic(save.music); audio.scene({ ear: audio.ear(stage.camera) });
 // moving about: home, then a game's own page, then its match
 const PARENT = { setup: 'menu', how: 'setup', garage: 'settings' }, first = { v: asked === save.version ? 'setup' : ['other', 'settings'].includes(query.get('s')) ? query.get('s') : 'menu', id: save.version };
 const nav = net ? { play() {} } : pages({ first, draw: (s) => menu(s.v === 'play' ? 'setup' : s.v, s.id), playing: () => view === 'play', hold: () => pause(true) });
@@ -138,10 +138,10 @@ function frame(t) {
     sync?.begin(dt); acc += dt; while (acc >= STEP) { if (!sync) m.step(inp); else if (!wait) sync.step(inp); acc -= STEP; }
     if (sync) { sync.flush(); net.waiting(wait); }
     for (const e of m.events.splice(0)) { stage.event(e); audio.sound(e, me); announce(e); }
-    hud(); audio.hum(me, stage.cheer, view === 'play');
+    hud(); if (view === 'play') audio.drive({ speed: Math.abs(me.speed) / CAR.maxSpeed, air: !me.grounded, drift: me.drifting, flip: me.flip.t < FLIP.time, holding: m.owner === me }); audio.scene({ rush: !m.practice && m.phase !== 'over' && (m.overtime || m.clock <= 20) });
     if (toastT > 0 && (toastT -= dt) <= 0) $('toast').className = '';
     if (raw < 0.2) stage.pace(raw * 1000);
-  } else audio.hum(m.cars[0], 0, false);
+  }
   const draw = () => stage.draw(m, live ? acc / STEP : 1, dt, { me: mine, menu: !live, garage: view === 'garage', followBall: save.followBall, aim: !crew?.watch, line: save.line, ring: m.practice || m.skill === 0, calm: save.calm });
   if (sync) sync.draw(() => { draw(); crew.draw(m, stage, 3, view !== 'pause'); }); else if (!paused) draw();
 }
@@ -155,12 +155,12 @@ if (net) {
   net.attach({ // last, as the match may start right here when the others are ready first
     look: () => ({ paint: save.paint, wheels: save.wheels }),
     start(o) {
-      audio.wake(); mine = o.me ?? -1; looks = o.looks; if (save.version !== o.options.shot) version(o.options.shot); newMatch(o.options); sync = new Sync(m, { ...o.sync, game: ROOFTOP, send: net.send }); mine = crew.start(m, o, TEAMS.map((t) => t.css));
+      audio.wake(); mine = o.me ?? -1; looks = o.looks; version(o.options.shot); newMatch(o.options); sync = new Sync(m, { ...o.sync, game: ROOFTOP, send: net.send }); mine = crew.start(m, o, TEAMS.map((t) => t.css));
       const t = m.cars[mine].team; if (crew.watch) delete body.dataset.team; else body.dataset.team = t; enter(false); if (!crew.watch) toast('You are ' + TEAMS[t].name, crew.mates(), `t${t} small`, 2.2);
     },
     receive: (d, car) => sync?.receive(d, car), leave: (car) => sync?.leave(car), join: (car) => sync?.join(car), fresh: () => sync?.fresh(),
     again: (t) => { document.querySelector('[data-do=again]').textContent = t; },
-    stop() { sync = null; crew.stop(); show('idle'); audio.hum(m.cars[0], 0, false); },
+    stop() { sync = null; crew.stop(); show('idle'); },
   });
 }
 $('others').innerHTML = OTHER.map((g) => `<a href="${g.page}" style="--bg:${g.colours}"><b>${g.name}</b><span>${g.line}</span></a>`).join('');

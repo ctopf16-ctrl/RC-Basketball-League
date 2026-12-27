@@ -124,7 +124,9 @@ export class Night extends Stage {
   }
   paint() { this.mirror.render(this.camera); this.glow.render(this.scene, this.camera); }
   view(m, dt, opt) { // the menu drifts round the court at street level, then the camera swings up over it when you play
-    super.view(m, dt, opt); const C = this.camera, want = opt.menu ? 1 : 0; if (this.seen === undefined) { this.seen = 1; this.swoop = want; } this.swoop = opt.calm ? want : want > this.swoop ? min(want, this.swoop + dt / 1.4) : max(want, this.swoop - dt / 1.3); if (this.swoop <= 0) return;
+    super.view(m, dt, opt); const C = this.camera, want = opt.menu ? 1 : 0; if (this.seen === undefined) { this.seen = 1; this.swoop = want; } this.swoop = opt.calm ? want : want > this.swoop ? min(want, this.swoop + dt / 1.4) : max(want, this.swoop - dt / 1.3);
+    if (innerHeight > innerWidth) this.swoop = want ? 1 : min(this.swoop, 0.3); // upright it would have to turn a quarter over empty ground, so it cuts, and only the end of the swing shows
+    if (this.swoop <= 0) return;
     const k = smooth(this.swoop), v = this.setting.tour(opt.calm ? 0 : this.t, innerWidth < innerHeight), a = this.shine.set(...v.at), from = C.position.clone(), q = C.quaternion.clone(); C.position.copy(a); C.lookAt(...v.look); this.aim.copy(C.quaternion); C.position.lerpVectors(from, a, k); C.quaternion.slerpQuaternions(q, this.aim, k); C.fov = mix(C.fov, v.fov, k); C.setViewOffset(innerWidth, innerHeight, innerWidth * (v.dx || 0) * k, mix(this.off * innerHeight / 2, innerHeight * (v.dy || 0), k), innerWidth, innerHeight); C.updateProjectionMatrix();
   }
 }

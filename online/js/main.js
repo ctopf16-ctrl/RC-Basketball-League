@@ -11,7 +11,7 @@ const GAMES = {
   quick: { name: 'Quick Flick', line: 'Two sticks, let go', page: '../twinstick/index.html?net', bg: 'linear-gradient(160deg,#10394f,#1f7a7d 60%,#ff8a1f)' },
   sling: { name: 'Slingshot', line: 'Two sticks, pull back', page: '../twinstick/index.html?net', bg: 'linear-gradient(160deg,#3a1530,#a83440 60%,#ff9a4d)' },
   shoebox: { name: 'Night Court', line: 'Neon strip, one button', page: '../shoebox/index.html?net', bg: 'linear-gradient(160deg,#0b1440,#8a2433 60%,#ffa53a)' },
-  blocks: { name: 'Block Party', line: 'Beach night, big blocks', page: '../shoebox/index.html?v=blocks&net', bg: 'linear-gradient(160deg,#1a0f38,#a02c74 60%,#3fdcf5)' },
+  blocks: { name: 'Block Party', line: 'Beach, big blocks', page: '../shoebox/index.html?v=blocks&net', bg: 'linear-gradient(160deg,#1a0f38,#a02c74 60%,#3fdcf5)' },
   junkyard: { name: 'Junkyard', line: 'Stretch up, block it', page: '../junkyard/index.html?net', bg: 'linear-gradient(160deg,#16110e,#8f3a12 60%,#ffc21f)' },
 };
 const MODES = { duel: { size: 1, humans: [0, 1], about: 'Just the two of you, one on each side.' }, bots: { size: 2, humans: [0, 2], about: 'One on each side, with a computer driver each.' }, team: { size: 2, humans: [0, 1], about: 'You two together against two computer drivers.' } };

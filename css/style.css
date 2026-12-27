@@ -98,3 +98,5 @@ header b{min-width:66px;padding:8px 10px;color:#141236;transform:skewX(-9deg)}he
 .line{display:flex;align-items:center;gap:14px}.line>span{min-width:6.5em}.page .pick button{min-width:76px}
 @media(max-height:480px) and (min-aspect-ratio:1/1){[data-screen=settings]{gap:6px}[data-screen=settings] .sets{grid-template-columns:auto auto;gap:0 28px}}
 [data-screen=howto] [data-type] li{padding-left:10px;border-left:5px solid var(--type)}[data-screen=howto] [data-type] b{color:var(--type);margin-right:6px}
+/* a link that looks like a button */
+.btn{display:grid;place-content:center;min-height:44px;padding:8px 16px;border-radius:6px;background:#ffffff24;color:inherit;text-decoration:none}.btn:hover{background:#ffffff3a}

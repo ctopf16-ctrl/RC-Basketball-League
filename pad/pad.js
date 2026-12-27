@@ -1,6 +1,7 @@
 // A game controller (Xbox and alike), the same way in every game: which one is in use, menus you can work with it,
 // Start to pause, rumble, and keeping the phone's screen on, since nobody is touching it.
-// Games call gamepad() once a frame. The menu part runs by itself on every page that loads this file.
+// Games say which one they are with game(), then call controller() once a frame. The menu part runs by itself on every page that loads this file.
+import { GAMES, BUTTONS, OWN, all, presses, words } from './controls.js';
 const { abs, hypot, min, max, sign } = Math, here = typeof document !== 'undefined', now = () => performance.now();
 const A = 0, B = 1, START = 9, UP = 12, DOWN = 13, LEFT = 14, RIGHT = 15, FIRST = 0.36, NEXT = 0.13; // FIRST, NEXT: seconds before a held direction repeats, and between repeats
 let raw = null, slot = -1, seen = null;
@@ -21,14 +22,53 @@ export function gamepad() {
   return { axes, buttons, move: dx || dy ? steady(dx, dy) : steady(axes[0], -axes[1]), look: steady(axes[2], -axes[3]), active: busy(raw) || buttons[6].pressed || buttons[7].pressed || axes.some((a) => abs(a) > 0.45) }; // move and look: left and right stick, up is plus. The D-pad moves as well
 }
 
-// Left stick and triggers for the games you steer. Triggers: the stick only steers. Never touched a trigger: pushing the stick drives, like the thumb stick on a phone.
+// ── what the buttons do ── see controls.js. Everybody's choice comes from controls.json; one being tried out on this device goes first
+let id = '', live = all({}), mine = null, keys = {}; const LIVE = new URL('controls.json', import.meta.url), store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* private window */ } return null; }, parse = (t) => { try { return JSON.parse(t); } catch { return null; } };
+export const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+export const developer = () => OWN || store('rcbl-dev') === '1';
+export const controls = () => ({ live, now: mine || live }); // live: what everybody has. now: what this device plays with
+export function change(c) { mine = c && !same(c, live) ? all(c) : null; store('rcbl-controls', mine ? JSON.stringify(mine) : null); label(); }
+export async function newest() { // look at the site for what everybody has
+  try { const r = await fetch(LIVE, { cache: 'no-cache' }); if (r.ok) { live = all(await r.json()); store('rcbl-controls-live', JSON.stringify(live)); if (mine && same(mine, live)) change(null); label(); } } catch { /* offline: the last ones we saw */ } return live;
+}
+if (here && typeof localStorage !== 'undefined') { live = all(parse(store('rcbl-controls-live'))); if (developer()) { const m = parse(store('rcbl-controls')); if (m) mine = all(m); } newest(); }
+export function game(k) { id = k; keys = {}; label(); } // which game this page is playing
+export function label() { if (!here || !id || !document.querySelectorAll) return; const w = words(id, controls().now[id]); document.querySelectorAll('[data-pad]').forEach((e) => { e.textContent = w[e.dataset.pad] ?? ''; }); } // the controller's column on the how-to pages
+
+// the value of one named button or stick direction, 0 to 1
+export function value(g, i) { const n = BUTTONS.indexOf(i); if (n >= 0) return g.buttons[n].value; const s = i[0] === 'L' ? steady(g.axes[0], -g.axes[1]) : steady(g.axes[2], -g.axes[3]), v = { U: s.y, D: -s.y, L: -s.x, R: s.x }[i[1]]; return v > 0.5 ? v : 0; }
+// gamepad(), with the buttons and sticks this game uses: do.name is 0 to 1, move is the driving stick and shoot the shooting one
+export function controller() {
+  const g = gamepad(); if (!g) { keys = {}; return null; } const c = controls().now[id]; g.do = presses(id, c, (i) => value(g, i), keys, now()); if (!c.move) return g;
+  const bound = new Set(Object.keys(GAMES[id].acts).flatMap((a) => c[a].flatMap((b) => b.split('+')))), d = (n) => !bound.has(BUTTONS[n]) && g.buttons[n].pressed ? 1 : 0, dx = d(RIGHT) - d(LEFT), dy = d(UP) - d(DOWN), l = [g.axes[0], -g.axes[1]], r = [g.axes[2], -g.axes[3]];
+  g.move = dx || dy ? steady(dx, dy) : steady(...(c.move === 'L' ? l : r)); g.look = steady(...(c.move === 'L' ? r : l)); g.shoot = !!c.shoot; return g;
+}
+
+// The driving stick, like the thumb stick on a phone: push it to go, to a side to turn as you go, straight back to back up.
+// If somebody has put Go or Back up on a button, using that leaves the stick to steer, until it is pushed forward alone for a moment.
 export function drive(g, s, dt, aiming) { // s: what it remembers between frames
-  const go = g.buttons[7].value - g.buttons[6].value, m = g.move, pulled = max(g.buttons[7].value, g.buttons[6].value) > 0.08;
-  if (pulled) { s.trig = true; s.up = 0; } else if (s.trig && !aiming && m.y > 0.8) { if ((s.up += dt) > 0.3) s.trig = false; } else s.up = 0;
-  if (!aiming) s.ready = false; else if (s.trig || abs(m.y) < 0.3) s.ready = true; // still pushing up to drive as you start to aim: that isn't aiming yet
-  const steer = sign(m.x) * min(1, abs(m.x) ** 1.5), aim = aiming && s.ready && abs(m.y) > 0.4 && abs(m.y) > abs(m.x) ? m.y : 0;
+  const m = g.move, go = (g.do.go || 0) - (g.do.back || 0), aims = aiming && !g.shoot; // aims: no stick for shooting, so this one aims while you hold the button
+  if (max(g.do.go || 0, g.do.back || 0) > 0.08) { s.trig = true; s.up = 0; } else if (s.trig && !aims && m.y > 0.8) { if ((s.up += dt) > 0.3) s.trig = false; } else s.up = 0;
+  if (!aims) s.ready = false; else if (s.trig || abs(m.y) < 0.3) s.ready = true; // still pushing up to drive as you start to aim: that isn't aiming yet
+  const steer = sign(m.x) * min(1, abs(m.x) ** 1.5), aim = aims && s.ready && abs(m.y) > 0.4 && abs(m.y) > abs(m.x) ? m.y : 0;
   if (s.trig) return { steer, throttle: go, aim };
   return { steer, throttle: s.ready ? 0 : m.y < -0.35 && abs(m.x) < -m.y * 1.2 ? -1 : min(1, m.l * 1.15), aim };
+}
+
+// The shooting stick. Push it any way to raise the ball: how far you push is how far it goes, and leaning to a side bends it that way. Let go to shoot.
+// Swing it straight through the middle to the other side and you keep the ball. can: you have the ball, and no button is raising it
+const LET = { from: 0.3, home: 0.2, keep: 0.09, look: 0.034, least: 0.18 }; // LET.keep: the aim is from this long ago, before the stick sprang back. look: a moment to see if it stops in the middle. least: any quicker would be a pass
+export function shooting(m, s, dt, can) {
+  const no = (fake) => ({ on: false, aim: 0, bend: 0, fake }); s.log ??= []; if (m.l < LET.home) { s.home = true; s.fake = false; }
+  if (!can) { s.on = s.home = false; s.log = []; return no(false); }
+  if (!s.on) { if (!s.home || m.l < LET.from) return no(!!s.fake); s.on = true; s.home = false; s.t = s.rest = 0; s.log = []; }
+  s.t += dt; for (const q of s.log) q.t += dt; s.log = s.log.filter((q) => q.t < LET.keep || q === s.log.at(-1));
+  if (m.l >= LET.from) {
+    if (s.log.some((q) => (q.x * m.x + q.y * m.y) / (q.l * m.l) < -0.5)) { s.on = s.home = false; s.fake = true; s.log = []; return no(true); }
+    const a = Math.atan2(abs(m.x), abs(m.y)), b = min(1, max(0, a - 0.24) / 1.1); s.log.push({ ...m, t: 0, bend: sign(m.x) * b ** 1.25 }); s.rest = 0;
+  } else if ((s.rest += dt) >= LET.look && s.t >= LET.least) { s.on = false; s.log = []; return no(false); }
+  const top = s.rest ? s.log.reduce((p, q) => q.l > p.l ? q : p) : s.log.filter((q) => q.t < LET.keep).reduce((p, q) => q.l > p.l ? q : p); s.top = s.rest ? s.top || top : top;
+  return { on: true, aim: min(1, max(0, (s.top.l - LET.from) / (0.97 - LET.from))), bend: s.top.bend, fake: false };
 }
 
 // a knock you can feel: in the controller if you are holding one, otherwise in the phone
@@ -58,6 +98,8 @@ export function nearest(from, list, d) {
   });
   return best;
 }
+// everything down right now does nothing until it comes up
+export const quiet = () => { raw?.buttons.forEach((b, i) => { if (b.pressed) hush.add(i); }); };
 function step(d) {
   if (extra?.(d, spot)) return; if (!spot) return; const l = things(scr).filter((e) => e !== spot), box = (e) => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; }, e = l[nearest(box(spot), l.map(box), d)];
   if (d === 'left' || d === 'right') { if (e) pick(e); return; }
@@ -69,7 +111,7 @@ export const pick = (e) => { spot = e; spots[scr.dataset.screen] = e; };
 const back = () => scr.querySelector('[data-do=resume]') || scr.querySelector('[data-do=back]') || scr.querySelector('[data-back],a[href="../index.html"]') || (scr.dataset.screen !== 'menu' && scr.querySelector('[data-do=menu]'));
 function press(i) {
   const early = now() - openT < (scr?.dataset.screen === 'over' ? 900 : 120); // still mashing as the buzzer goes: that isn't a rematch
-  if (i === START) { if (scr && early) return; if (scr) (scr.querySelector('[data-do=resume]') || scr.querySelector('.go'))?.click(); else pauseButton()?.click(); return; }
+  if (i === START) { if ((scr && early) || extra?.('start', spot)) return; if (scr) (scr.querySelector('[data-do=resume]') || scr.querySelector('.go'))?.click(); else pauseButton()?.click(); return; }
   if (!scr && i === A) document.querySelector('#watching:not([hidden])')?.click(); // online, with no car: watch the next one
   if (!scr || early) return;
   if (i === A) { if (!extra?.('a', spot) && spot) { if (spot.matches('input')) spot.focus(); else spot.click(); } } else if (!extra?.('b', spot)) { const e = back(); if (e) e.click(); }

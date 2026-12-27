@@ -5,7 +5,7 @@ import { HOT } from './config.js';
 import { Sync } from '../../net/sync.js';
 import { People } from '../../net/people.js';
 import { SHOEBOX } from '../../net/state.js';
-import { gamepad, buzz as knock } from '../../pad/pad.js';
+import { controller, game, buzz as knock } from '../../pad/pad.js';
 import { pages, everywhere } from '../../js/pages.js';
 
 export function run({ rules, store, Stage, audio, teams: TEAMS, words }) {
@@ -31,6 +31,7 @@ export function run({ rules, store, Stage, audio, teams: TEAMS, words }) {
 
   for (const t of ['pointerdown', 'touchend', 'keydown']) document.addEventListener(t, () => audio.wake()); // iPhones only count the end of a touch
 
+  game({ blocks: 'blocks', tow: 'junkyard' }[rules] || 'shoebox'); // which buttons its controller has
   // ── controls: a direction and one button ──
   const keys = new Set(), KEYS = { KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r', Space: 'btn', ShiftLeft: 'btn', ShiftRight: 'btn', KeyJ: 'btn', KeyE: 'btn', Enter: 'btn' };
   const stick = { id: null, x: 0, y: 0, dx: 0, dy: 0 }, mouse = { x: 0, y: 0 }, RAD = 54, base = $('stick'), B = $('act'); let press = null, mouseDown = false, edge = false, kind = coarse ? 'touch' : 'keys'; // edge remembers a tap that starts and ends between two frames
@@ -56,7 +57,7 @@ export function run({ rules, store, Stage, audio, teams: TEAMS, words }) {
   function read() {
     const has = (n) => { for (const c of keys) if (KEYS[c] === n) return true; return false; }; let x = (has('r') ? 1 : 0) - (has('l') ? 1 : 0), y = (has('u') ? 1 : 0) - (has('d') ? 1 : 0), push = 1, btn = has('btn') || press !== null || mouseDown || edge;
     if (stick.id !== null) { const l = Math.hypot(stick.dx, stick.dy); if (l > 7) { x = stick.dx; y = -stick.dy; push = Math.min(1, 0.35 + l / RAD * 0.8); } }
-    const g = gamepad(); if (g) { if (g.active) setKind('pad'); if (g.move.l) { x = g.move.x; y = g.move.y; push = Math.min(1, 0.2 + g.move.l * 0.85); } if ([0, 1, 2, 5, 7].some(i => g.buttons[i].pressed)) btn = true; } // Start is handled with the menus, in pad.js
+    const g = controller(); if (g) { if (g.active) setKind('pad'); if (g.move.l) { x = g.move.x; y = g.move.y; push = Math.min(1, 0.2 + g.move.l * 0.85); } if (g.do.act > 0.4) btn = true; } // Start is handled with the menus, in pad.js
     const l = Math.hypot(x, y); inp.aim = l ? stage.toWorld(x / l * push, y / l * push) : null; inp.btn = btn;
     if (kind === 'mouse' && !l) { const f = stage.floorAt(mouse.x, mouse.y), c = m.cars[mine].p, dx = f.x - c.x, dz = f.z - c.z, d = Math.hypot(dx, dz), k = Math.min(1, d / 7); inp.aim = d > 2.2 ? { x: dx / d * k, z: dz / d * k } : null; }
     return inp;

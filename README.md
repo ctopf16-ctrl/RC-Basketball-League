@@ -12,12 +12,12 @@ Locally: `npm start`, then open the address it prints.
 
 | | Keyboard | Phone | Gamepad |
 |---|---|---|---|
-| Drive | WASD / arrows | left thumb | left stick, RT to go, LT to back up (or just push the stick) |
-| Flip (no ball) | Space or Shift | Flip | A or B |
-| Shoot (with the ball: hold, aim, let go) | Space or Shift, or hold the mouse button | Shoot | A or B |
-| Aim up, down | arrow keys (W S if you drive with the arrows), or move the mouse | slide up or down on Shoot | either stick |
-| Bend the shot | Q or E for a hook, or move the mouse sideways | slide sideways on Shoot | LB or RB for a hook |
-| Pump fake (keep the ball) | F or X while aiming | slide off the bottom of Shoot | X while aiming |
+| Drive | WASD / arrows | left thumb | left stick: push to go, pull back to reverse |
+| Flip (no ball) | Space or Shift | Flip | LB and RB together, A or B |
+| Shoot (with the ball: hold, aim, let go) | Space or Shift, or hold the mouse button | Shoot | push the right stick and let go (or LB and RB together, A or B) |
+| Aim up, down | arrow keys (W S if you drive with the arrows), or move the mouse | slide up or down on Shoot | how far you push the right stick |
+| Bend the shot | Q or E for a hook, or move the mouse sideways | slide sideways on Shoot | push the right stick to a side, or LB or RB for a hook |
+| Pump fake (keep the ball) | F or X while aiming | slide off the bottom of Shoot | swing the right stick through the middle to the other side, or X while aiming |
 | Left tyre: roll left, hook left | Q | L | LB |
 | Right tyre: roll right, hook right | E | R | RB |
 | Drift | F / X | Drift | X |
@@ -34,7 +34,13 @@ Pair it with the phone over Bluetooth (hold the pair button on top of the contro
 - **Sound:** browsers can keep a page silent until the screen itself is touched. If so, the menu says to tap the screen once.
 - **Quick Flick and Slingshot:** LB and RB (or the triggers) flip the left and right side without letting go of the sticks. Pull back and press both to shoot in Slingshot.
 
-It all lives in `pad/pad.js`.
+**Changing the buttons.** `/controls/` (Settings, or Controller on a game's page) shows what everything does, game by game. A button can also be two pressed together.
+
+- For now one set is the same for everybody, and only the developer changes it: open `/controls/?dev` once on a device and that page lets you edit from then on (`?dev=off` stops it). Changes work on that device at once.
+- **Save for everyone** opens a GitHub issue that is already filled in. Press Create, and `.github/workflows/controls.yml` checks it, puts it in `pad/controls.json` and closes the issue. It only listens to the owner of the repository.
+- To let every player set their own instead, change `OWN` to `true` at the top of `pad/controls.js`. What is in `controls.json` is then what they start from.
+
+The defaults and the pairs are in `pad/controls.js`, the rest in `pad/pad.js`.
 
 ## The eight games
 
@@ -169,7 +175,7 @@ Every game has its own `js/config.js` tuning sheet (Junkyard shares Night Court'
 - `js/other.js`: the games in the Other category
 - `twinstick/`: Twin Stick, with its own copy of all of the above, so changing one never changes the other. `twinstick/js/twin.js` is the two sticks, and the numbers are under `TWIN` in `twinstick/js/config.js`
 - `tools/person.mjs`: a pretend player with slow eyes and clumsy thumbs, for trying out Twin Stick numbers: `node tools/person.mjs aim 6`
-- `pad/pad.js`: the controller, for every game: sticks, menus, rumble
+- `pad/pad.js`: the controller, for every game: sticks, menus, rumble. `pad/controls.js` is what each button does, `pad/controls.json` what has been changed for everybody, and `controls/` the page that changes it
 - `net/`: online play. `link.js` finds the friends and connects, `sync.js` keeps everybody's copy of a match together, `state.js` turns a match into data, `people.js` puts names over the cars and lets people watch
 - `shoebox/`: Night Court and Block Party, and the engine Junkyard runs on. `strip.js`, `beach.js` and `junkyard/js/yard.js` are the places, `twin.js` is the car they share, the dual-axle stunt car from Rooftop
 - `online/`: the lobby. It holds the connection and runs the games in a frame inside it

@@ -1,0 +1,9 @@
+/* The controller page. Colours, buttons and type come from the main sheet. */
+.games{display:flex;flex-wrap:wrap;gap:6px}.games button{border-bottom:4px solid var(--type,#cfc8ff)}.games [aria-pressed=true]{background:var(--type,#cfc8ff);color:var(--ink)}
+.map{display:grid;width:100%}.map>div{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:9px 0;border-top:2px solid #ffffff1f}
+.map .what{flex:1 1 200px}.map .keys{display:flex;flex-wrap:wrap;gap:6px;flex:2 1 320px}
+.map .keys>*{min-width:52px;min-height:44px;padding:8px 14px;border-radius:22px;display:grid;place-content:center}.map .keys>.key{background:var(--chalk);color:var(--ink)}.map .keys>.key:hover{background:#fff}.map .keys>.on{background:var(--volt);color:#0c2430}.map .keys>span:not(.key):not(.on){padding-left:0;opacity:.75}
+.small{font-size:16px;color:#cfc8ff}.send{display:grid;gap:10px;width:100%;padding-top:12px;border-top:2px solid #ffffff1f}.send nav{align-items:center}.send .go{text-decoration:none;display:grid;place-content:center;font-size:24px;min-height:52px;padding:8px 28px}
+#listen{position:fixed;z-index:70;inset:0;display:grid;place-items:center;padding:16px;background:#0b0a24d9}#listen>div{display:grid;gap:12px;justify-items:center;max-width:460px;padding:22px 26px;border-radius:12px;background:#2b2968;text-align:center}
+#listen h2{font-size:32px}#heard{min-height:1.2em;font:800 italic 34px/1.2 Barlow,sans-serif;color:var(--sun)}#listen nav{justify-content:center}
+@media(max-height:430px){#listen>div{gap:7px;padding:12px 22px;max-width:640px}#heard{font-size:28px}}

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Xbox controller · RC Basketball League</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="description" content="What each button and stick of an Xbox controller does, in every game.">
+<meta name="theme-color" content="#1d1b4b">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<link rel="icon" href="../icon.svg"><link rel="apple-touch-icon" href="../icon-180.png">
+<link rel="stylesheet" href="../css/style.css"><link rel="stylesheet" href="css/style.css">
+</head>
+<body data-view="controls">
+<main data-screen="controls" class="flat page">
+  <nav class="edge"><a class="btn" id="back" href="../index.html?s=settings" data-back>Back</a></nav>
+  <h2>Xbox controller</h2>
+  <p id="intro"></p>
+  <div class="games" role="group" aria-label="Game" id="games"></div>
+  <div class="map" id="map"></div>
+  <p class="small">The Menu button always pauses. In menus, A picks and B goes back.</p>
+  <div class="send" id="send" hidden>
+    <p id="state" role="status"></p>
+    <nav><a class="go" id="publish" target="_blank" rel="noopener">Save for everyone</a><button id="undo">Undo my changes</button><button id="reset">Reset this game</button></nav>
+  </div>
+</main>
+<section id="listen" role="dialog" aria-labelledby="listenName" hidden><div>
+  <h2 id="listenName"></h2>
+  <p id="heard" aria-live="polite"></p>
+  <p>Press the button you want, or hold two and let go. A stick that isn’t used for driving or shooting works too.</p>
+  <nav><button id="drop">Remove this one</button><button id="cancel">Cancel</button></nav>
+  <p class="small" id="timer"></p>
+</div></section>
+<script src="../fresh.js" data-files="main ../../pad/pad ../../pad/controls"></script>
+</body>
+</html>

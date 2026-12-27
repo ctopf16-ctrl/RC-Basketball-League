@@ -9,7 +9,7 @@ import { Sync } from '../net/sync.js';
 import { People } from '../net/people.js';
 import { ROOFTOP } from '../net/state.js';
 import * as audio from './audio.js';
-import { buzz } from '../pad/pad.js';
+import { buzz, game } from '../pad/pad.js';
 
 const $ = (id) => document.getElementById(id), body = document.body;
 const coarse = matchMedia('(pointer: coarse)').matches, calmOS = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -48,7 +48,7 @@ function words() { // everything on screen that depends on the version
   $('howShoot').innerHTML = ver.how.map(([a, b]) => `<li><b>${a}.</b> ${b}</li>`).join('');
   $('howKeys').innerHTML = ver.keys.map((r) => `<tr>${r.map((c, i) => i ? `<td>${c}</td>` : `<th>${c}</th>`).join('')}</tr>`).join('');
   $('howPad').textContent = 'Flip, ' + (save.version === 'pop' ? 'Pop, Hit it' : ver.pads[1]);
-  $('howName').textContent = 'How to play: ' + ver.name;
+  $('howName').textContent = 'How to play: ' + ver.name; $('padlink').href = 'controls/index.html?g=' + save.version; game(save.version);
 }
 function play() {
   audio.wake(); keep(); const practice = save.mode === '0';
@@ -72,7 +72,7 @@ for (const k of ['paint', 'wheels']) {
 }
 document.querySelectorAll('[data-set]').forEach((i) => { const k = i.dataset.set; i.checked = !!save[k]; i.addEventListener('change', () => { save[k] = i.checked; keep(); everywhere({ [k]: save[k] }); document.querySelectorAll(`[data-set=${k}]`).forEach(o => { o.checked = i.checked; }); if (k === 'sound') audio.setSound(i.checked); }); }); audio.setSound(save.sound);
 // moving about: home, then a game's own page, then its match
-const PARENT = { setup: 'menu', how: 'setup', garage: 'settings' }, first = { v: asked === save.version ? 'setup' : query.get('s') === 'other' ? 'other' : 'menu', id: save.version };
+const PARENT = { setup: 'menu', how: 'setup', garage: 'settings' }, first = { v: asked === save.version ? 'setup' : ['other', 'settings'].includes(query.get('s')) ? query.get('s') : 'menu', id: save.version };
 const nav = net ? { play() {} } : pages({ first, draw: (s) => menu(s.v === 'play' ? 'setup' : s.v, s.id), playing: () => view === 'play', hold: () => pause(true) });
 const go = (v, id = save.version, url) => nav.open({ v, id }, url), back = () => nav.back({ v: PARENT[view] || (view === 'pause' || view === 'over' ? 'setup' : 'menu'), id: save.version });
 const acts = { play, again: play, restart: play, back, menu: back, settings: () => go('settings'), howto: () => go('howto'), other: () => go('other'), how: () => go('how'), garage: () => go('garage'), pause: () => pause(true), resume: () => pause(false), cam: () => tap('cam') };

@@ -39,7 +39,17 @@ The eight big buttons at the top of the menu. The first three share a court, car
 | **Block Party** (`/shoebox/?v=blocks`) | Beach court at night, palms and a moon. Sharks against Flamingos | Night Court with an easier defence: zips take the ball from further away, and a ramp throws you up to block shots and slams |
 | **Junkyard** (`/junkyard/`) | Scrapyard at night under sodium lights. Bolts against Rust | Night Court rules with a taller block. When a rival's shot goes over you, the button stands the car's arms upright and stretches them, and the front wheels knock the ball down |
 
-In Flip Shot and Pop Shot a ring on the floor and a see-through ball show where the shot comes down. They turn gold on the hoop, and so does the button on a phone. A flip toward a team-mate is a pass. In Flip Shot, the left or right tyre curves the ball a little to that side: two faint lines beside the main one show where, and turn gold when that one drops in. Back up and flip to throw it over your shoulder. In Pop Shot, a roll (one tyre) sends the ball round that side and back to the same spot. Leave the ball alone and it drops back onto the car.
+**Day or Night.** The first five each have a night version: pick **Night** in the menu (or put `look=night` on the address). It is one switch for all five, the rules don't change, and online each of you sees your own choice.
+
+| | At night |
+|---|---|
+| **Rooftop** | City block: brick, a few lit windows, one neon sign |
+| **Flip Shot** | Pixel arcade: chunky lines on a blue blacktop |
+| **Pop Shot** | The beach: a far-off Ferris wheel, and a soft blue-green glow on the tyres |
+| **Quick Flick** | Blackout: dark turf, painted ends, headlights, almost nothing behind |
+| **Slingshot** | Desert neon, the closest to Night Court, with ember tyres |
+
+In Flip Shot and Pop Shot a ring on the floor and a see-through ball show where the shot comes down. They turn gold on the hoop, and so does the button on a phone. A flip toward a team-mate is a pass. In Flip Shot, the left or right tyre curves the ball a little to that side: two faint lines beside the main one show where, and turn gold when that one drops in. Back up and flip to throw it over your shoulder. In Pop Shot, a roll (one tyre) sends the ball round that side and back to the same spot. Leave the ball alone and it drops back onto the car. The flip that hits it is the shot and nothing else: it gives you no speed.
 
 ## Play a friend online
 
@@ -125,6 +135,7 @@ Every game has its own `js/config.js` tuning sheet (Junkyard shares Night Court'
 
 - `js/config.js`: every tuning number (speed, turning, flips, ball pick-up, aiming, Flip Shot, Pop Shot, hoop size, court size), with comments
 - `js/versions.js`: the three rooftop versions: words, team names, colours, sky, floor and lights
+- `night/`: the night versions. `stage.js` is what they share, with every option listed at the top, and `roof.js`, `flip.js`, `pop.js`, `quick.js` and `sling.js` are one game each
 - `js/carmodel.js`: the car's shape, built from code
 - `js/sim.js`: physics and rules
 - `js/bots.js`: computer drivers
@@ -139,4 +150,4 @@ Every game has its own `js/config.js` tuning sheet (Junkyard shares Night Court'
 
 `npm test` checks the turning, the flips and steals, the pick-up, all three ways to shoot, the Twin Stick flicks, dunks, the arena limits, full bot matches, and online matches over a poor connection.
 
-Uses [three.js](https://threejs.org) (MIT) and Barlow Condensed (OFL); licences sit beside the files. Everything else, from the cars to the music, is made in code for this game.
+Uses [three.js](https://threejs.org) (MIT) and the fonts Barlow Condensed and Silkscreen (OFL); licences sit beside the files. Everything else, from the cars to the music, is made in code for this game.

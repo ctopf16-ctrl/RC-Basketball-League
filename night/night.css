@@ -1,7 +1,8 @@
 /* Night, in all five games: flat dark panels with round corners, and bright type. Each game sets --night, --sun, --ink, --panel and --round in its own file in this folder. */
 #look button{min-width:76px}
 @media(min-aspect-ratio:1/1){#look{position:absolute;top:calc(18px + var(--T));right:calc(24px + var(--R))}}
-[data-night]{--panel:#0c1122e0;--round:12px}
+@media(max-aspect-ratio:1/1) and (max-height:720px){main[data-screen=menu]{gap:8px}main[data-screen=menu] .lead{display:none}main[data-screen=menu] .rows{gap:6px;margin-top:auto}main[data-screen=menu] .acts{gap:8px}}
+:root{--panel:#0c1122e0;--round:12px}
 [data-night] :is(header b,#clock,.go,.friend){transform:none;font-style:normal}[data-night] .go:active{transform:translateY(2px)}
 [data-night] #hud header{gap:0;border-radius:var(--round);overflow:hidden;background:var(--panel)}
 [data-night] #hud header b{color:#0a0e1c;padding:9px 10px}[data-night] #clock{background:none;font-weight:600;padding:10px 16px}
@@ -10,3 +11,21 @@
 [data-night] main[data-screen=menu] :is(.modes,.pick,nav) :is(button,a):not([aria-pressed=true]){background:var(--panel)}
 [data-night] .modes [aria-pressed=true]{background:var(--sun);color:var(--ink);border-color:#0000}[data-night] .pick [aria-pressed=true]{background:var(--sun);color:var(--ink)}
 [data-night] #toast{text-shadow:0 2px 14px var(--night)}
+
+/* Flip Shot: a pixel arcade. Square boxes with a light top left edge, and pixel type (short words only: hints and rules stay in Barlow) */
+@font-face{font-family:Silkscreen;src:url(../fonts/silkscreen-latin-400-normal.woff2);font-weight:400;font-display:swap}
+@font-face{font-family:Silkscreen;src:url(../fonts/silkscreen-latin-700-normal.woff2);font-weight:700;font-display:swap}
+body[data-night=flip]{--bevel:inset 3px 3px 0 #5a6cf0,inset -3px -3px 0 #070a24}
+[data-night=flip] :is(h1,h2,header b,#clock,button,.go,.friend,.modes b,nav a,#toast b,#toast span,#count,#final,#range,#tyres span,#fake){font-family:Silkscreen,monospace;font-weight:400;font-style:normal;letter-spacing:0}
+[data-night=flip] :is(h1,header b,.go,#toast b,#count,#final,.modes b){font-weight:700}
+[data-night=flip] h1{font-size:clamp(34px,5.4vw,60px);text-shadow:4px 4px 0 #2a3fb8}
+[data-night=flip] :is(.modes,.pick,nav) :is(button,a),[data-night=flip] :is(.corner button,.starts>*,#clock,main>button){box-shadow:var(--bevel)}
+[data-night=flip] .modes b{font-size:15px;font-weight:400;white-space:nowrap}[data-night=flip] .modes span{font-family:Barlow,sans-serif;font-weight:600}@media(max-aspect-ratio:1/1){[data-night=flip] :is(#mains,#modes) b{font-size:clamp(9px,2.65vw,13px)}[data-night=flip] .friend{font-size:clamp(13px,3.7vw,17px)}}[data-night=flip] :is(.pick,nav) :is(button,a){font-size:14px}[data-night=flip] .go{font-size:20px}@media(min-aspect-ratio:1/1){[data-night=flip] .friend{font-size:18px}}
+[data-night=flip] #hud header{font-size:26px;border:3px solid #070a24}[data-night=flip] #hud header b{min-width:56px;color:#fff;text-shadow:2px 2px 0 #0008}[data-night=flip] #clock{font-size:20px;color:var(--sun);min-width:104px;padding:12px 12px}
+[data-night=flip] .corner button{font-size:14px}
+[data-night=flip] #toast b{font-size:clamp(28px,5.6vw,58px);text-shadow:4px 4px 0 #1c2f9c}[data-night=flip] #toast.small b{font-size:clamp(20px,2.8vw,30px)}[data-night=flip] #toast span{font-size:15px;text-shadow:2px 2px 0 #10143a}[data-night=flip] #count{font-size:clamp(70px,13vw,140px);text-shadow:6px 6px 0 #1c2f9c}
+[data-night=flip] #tyres{border-radius:0;font-size:17px;border-color:#5a6cf0}[data-night=flip] #tyres.ball:not(.slide) span{font-size:15px}[data-night=flip] #tyres.ball:not(.slide) span:not(#mid){font-size:12px}[data-night=flip] #drift{border-radius:0;font-size:13px!important;border-color:#5a6cf0}[data-night=flip] #fake{font-size:12px}
+[data-night=flip] #stick,[data-night=flip] #nub{border-radius:0}
+@media(max-height:430px) and (min-aspect-ratio:1/1){[data-night=flip] #mains b{font-size:13px;font-weight:400}[data-night=flip] #hud header{font-size:20px}[data-night=flip] #clock{font-size:16px;padding:9px 10px;min-width:84px}}
+@media(max-aspect-ratio:1/1){[data-night=flip] nav{gap:8px}[data-night=flip] main[data-screen=menu] nav button{font-size:clamp(10px,2.8vw,12px);padding:8px 10px}}
+@media(max-height:430px) and (min-aspect-ratio:1/1){[data-night=flip] .friend{font-size:14px;white-space:nowrap;padding:6px 14px}[data-night=flip] .acts nav button{font-size:11px;padding:6px 10px;white-space:nowrap}}

@@ -15,13 +15,13 @@ export const dice = (r = 7) => () => (r = (r * 16807) % 2147483647) / 2147483647
 // Colours can be hot: hot(0xff3355, 2) is brighter than white and glows. Around 1.5 is a soft glow, 3 is a neon tube.
 export const LOOK = {
   night: true,
-  css: { night: '#0b1030', sun: '#ffd58a', ink: '#0b1030' }, // the menu and the score
+  css: { night: '#0b1030', sun: '#ffd58a', ink: '#0b1030', panel: '#0c1122e0', round: '12px' }, // the menu and the score
   sky: { top: 0x050a1c, mid: 0x142350, low: 0x3a3560, moon: [0.5, 0.3, 0.8], moonSize: 0.04, moonColor: 0xfff0d0, stars: 1 },
   fog: [0x2a2c56, 140, 460],                 // colour, where it starts, where it ends
   light: { sky: 0x8fa4e8, ground: 0x3a3558, amount: 1.7, lamp: 0xffe2b8, power: 2.4, from: [-24, 62, 27] }, // the light that is everywhere, and the one that throws shadows
   shine: { sky: 0x1a2450, lamps: [0x9fc0ff, 0xffd9a8], power: 5, amount: 0.5 }, // what the car's paint reflects
   floor: { base: '#262f4d', line: '#fff0d2', width: 0.28, zone: 0.2, key: 0.62, spot: '#e8932a', worn: 1, under: null, over: null }, // zone, key: how strongly the team colours show inside the arc and under the hoop. under(g, court), over(g, court): paint of your own, below and above the lines. g is a canvas in court units with 0, 0 in the middle
-  wet: { puddles: 26, size: 60, dry: 0.12, wet: 0.6, ripple: 1 },   // how much the floor mirrors
+  wet: { puddles: 26, size: 60, dry: 0.12, wet: 0.6, ripple: 1 },   // how much the floor mirrors. dry: 0 and wet: 0 for not at all
   wall: { color: 0x20263c, tint: 0.3, edge: 'team', edgeGlow: 2.2, edgeHeight: 0.3, seam: 0xffa53a, seamGlow: 2, seamWidth: 0.22, glass: 0.012, posts: 0x4a5272, rail: 0x7a86b0, railGlow: 0 }, // the curved wall. edge: the light along its top, seam: the one along its foot. 'team', a colour, or null for none
   hoop: { frame: 'team', frameGlow: 2.6, inner: 0xfff3d8, innerGlow: 1.6, rim: 0xff7a22, rimGlow: 0.9, steel: 0x3a4262, net: 0.85, board: 0.16 },
   car: { // the lights on every car
@@ -33,6 +33,7 @@ export const LOOK = {
   },
   ball: '#ff7d26', seam: '#1a0d0a', ballGlow: 0.22, dot: 0xfff0cc, sparks: 1.5,
   crowd: true, fans: 0.7, seat: 0x23283f, steel: 0x3a4262,       // crowd: false for nobody there. fans: how brightly they show
+  pixel: 0, shades: 14, scan: 0.05,                               // pixel: 300 draws it as pixel art, that many dots across the short side of the screen, in this many shades of red, green and blue, with scanlines this dark
   bloom: 0.55, edge: 0.35,                                         // how far the light bleeds, and how dark the corners of the screen are
   skin: {},                                                        // the light on what you build(), see World
   build: null,                                                     // build(night, w): put up the scenery. Returns (t, dt, cheer, calm) => {} if something moves
@@ -45,10 +46,15 @@ const softTex = () => soft || (soft = (() => { const [c, g] = cv(128, 128), q = 
 const rayTex = () => ray || (ray = (() => { const [c, g] = cv(128, 256), im = g.createImageData(128, 256); for (let y = 0; y < 256; y++) for (let x = 0; x < 128; x++) { const v = 1 - y / 255, w = 0.14 + v * 0.8, u = abs(x - 63.5) / 63.5, a = max(0, 1 - (u / w) ** 2) * (1 - v) ** 1.5 * min(1, v * 14), i = (y * 128 + x) * 4; im.data[i] = im.data[i + 1] = im.data[i + 2] = 255; im.data[i + 3] = a * 255; } g.putImageData(im, 0, 0); return tex(c); })());
 const add = (map, color, k, o = {}) => new T.MeshBasicMaterial({ map, color: hot(color, k), transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: false, ...o });
 
+// the last step of drawing, for pixel art: few shades, with a fine checker where one turns into the next
+const pixels = (plain, shades, scan) => new T.ShaderMaterial({ uniforms: plain.uniforms, vertexShader: plain.vertexShader, depthTest: false, depthWrite: false, toneMapped: false, fragmentShader: plain.fragmentShader.replace('vec4(c + (h(gl_FragCoord.xy) - .5) / 160., 1.)', `vec4(floor(c * ${shades.toFixed(1)} + bayer(gl_FragCoord.xy)) / ${shades.toFixed(1)} * (1. - ${scan.toFixed(3)} * mod(floor(gl_FragCoord.y), 2.)), 1.)`)
+  .replace('float h(vec2 p)', 'float b2(vec2 a) { a = floor(a); return fract(a.x * .5 + a.y * a.y * .75); } float bayer(vec2 a) { return b2(a * .5) * .25 + b2(a) + .03; } float h(vec2 p)') });
+
 export class Night {
   // stage: the game's own Stage, with the scene to fill. parts: the game's sizes and shapes
   constructor(stage, k, parts) {
     Object.assign(this, parts); this.stage = stage; this.k = k; this.scene = stage.scene; this.mirror = new Mirror(stage.r); this.glow = stage.bloom || (stage.bloom = new Glow(stage.r, stage.mobile)); this.glow.on = true; this.bin = [this.mirror.rt];
+    const G = this.glow; G.plain ||= G.out; G.smooth ??= G.scene.samples; G.out = k.pixel ? pixels(G.plain, k.shades, k.scan) : G.plain; const samples = k.pixel ? 0 : G.smooth; if (G.scene.samples !== samples) { G.scene.dispose(); G.scene.samples = samples; } if (k.pixel) this.bin.push(G.out);
     this.glow.out.uniforms.edge.value = k.edge; stage.r.toneMapping = T.NoToneMapping; stage.r.toneMappingExposure = 1;
   }
   dispose() { for (const o of this.bin) o.dispose(); }
@@ -57,11 +63,11 @@ export class Night {
 
   // ── sky and light ──
   sky() {
-    const { scene: s, k, stage } = this, q = k.sky, m = new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, uniforms: { top: { value: new T.Color(q.top) }, mid: { value: new T.Color(q.mid) }, low: { value: new T.Color(q.low) }, moon: { value: new T.Vector3(...(q.moon || [0, -1, 0])).normalize() }, mc: { value: q.moon ? hot(q.moonColor, 1.9) : new T.Color(0) }, ms: { value: q.moon ? q.moonSize : 0 }, stars: { value: q.stars }, t: { value: 0 } },
+    const { scene: s, k, stage } = this, q = k.sky, m = new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, uniforms: { top: { value: new T.Color(q.top) }, mid: { value: new T.Color(q.mid) }, low: { value: new T.Color(q.low) }, moon: { value: new T.Vector3(...(q.moon || [0, -1, 0])).normalize() }, mc: { value: q.moon ? hot(q.moonColor, 1.9) : new T.Color(0) }, ms: { value: q.moon ? q.moonSize : 1e-4 }, stars: { value: q.stars }, t: { value: 0 } },
       vertexShader: 'varying vec3 d; void main() { d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
       fragmentShader: `varying vec3 d; uniform vec3 top, mid, low, moon, mc; uniform float ms, stars, t; float h(vec3 p) { return fract(sin(dot(p, vec3(12.99, 78.23, 37.72))) * 43758.55); }
         void main() { vec3 n = normalize(d); float y = max(n.y, 0.); vec3 c = mix(mix(low, mid, smoothstep(0., .22, y)), top, smoothstep(.15, .75, y)); vec3 g = n * 150., i = floor(g), f = fract(g) - .5; float r = h(i); if (r > .986) c += stars * vec3(.9, .95, 1.1) * smoothstep(.34, .05, length(f)) * (.35 + fract(r * 971.) * 1.3) * (.8 + .2 * sin(t * 2. + r * 900.)) * smoothstep(.02, .25, n.y);
-          float a = distance(n, moon); c += mc * .1 * exp(-a * 7.); vec3 q = n * 60.; c = mix(c, mc * (.86 + .14 * sin(q.x * 1.3) * sin(q.y * 1.7)), smoothstep(ms, ms * .93, a)); gl_FragColor = vec4(c, 1.); }` });
+          float a = distance(n, moon); c += mc * .1 * exp(-a * 7.); vec3 q = n * 60.; c = mix(c, mc * (.86 + .14 * sin(q.x * 1.3) * sin(q.y * 1.7)), 1. - smoothstep(ms * .93, ms, a)); gl_FragColor = vec4(c, 1.); }` });
     const dome = this.dome = new T.Mesh(new T.SphereGeometry(560, 32, 20), m); dome.frustumCulled = false; dome.renderOrder = -10; s.add(dome); s.background = new T.Color(q.low); s.fog = new T.Fog(...k.fog);
     // what the paint reflects: a dark room with a few soft lamps
     const pm = new T.PMREMGenerator(stage.r), es = new T.Scene(), e = k.shine; es.background = new T.Color(e.sky); for (let i = 0; i < 4; i++) { const l = new T.Mesh(new T.BoxGeometry(12, 1, 6), new T.MeshBasicMaterial({ color: hot(e.lamps[i % e.lamps.length], e.power) })); l.position.set(i < 2 ? 14 : -14, 18, i % 2 ? 14 : -14); es.add(l); }
@@ -85,6 +91,7 @@ export class Night {
       for (let i = 0; i < 26000 * k.worn; i++) { g.fillStyle = rnd() < 0.55 ? `rgba(4,5,14,${rnd() * 0.35})` : `rgba(210,220,255,${rnd() * 0.11})`; const s = 0.7 + rnd() * 1.8; g.fillRect(rnd() * w, rnd() * h, s, s); }
     } return tex(c);
   }
+  repaint() { const m = this.painted; m.map.dispose(); m.map = this.floorPaint(); } // for when a font has arrived
   puddles() { // white = standing water
     const { puddles: n, size } = this.k.wet, [c, g] = cv(1024, 652), rnd = dice(23), jit = (n) => (rnd() - 0.5) * n; g.fillStyle = '#1c1c1c'; g.fillRect(0, 0, 1024, 652); g.filter = 'blur(5px)'; for (let i = 0; i < n; i++) { const x = rnd() * 1024, y = rnd() * 652, r = size * (0.35 + rnd()); g.fillStyle = `rgba(255,255,255,${0.35 + rnd() * 0.55})`; for (let j = 0; j < 6; j++) { g.beginPath(); g.ellipse(x + jit(r * 1.7), y + jit(r * 0.9), r * (0.4 + rnd() * 0.6), r * (0.25 + rnd() * 0.35), jit(1), 0, 7); g.fill(); } } g.filter = 'none'; const t = new T.CanvasTexture(c); this.bin.push(t); return t;
   }
@@ -92,7 +99,8 @@ export class Night {
     const { halfL: L, halfW: W, corner: C, fillet: F } = this.COURT, s = new T.Shape(), l = L - F, w = W - F, c = C - F;
     s.moveTo(-l + c, -w); s.lineTo(l - c, -w); s.absarc(l - c, -w + c, c, -PI / 2, 0); s.lineTo(l, w - c); s.absarc(l - c, w - c, c, 0, PI / 2); s.lineTo(-l + c, w); s.absarc(-l + c, w - c, c, PI / 2, PI); s.lineTo(-l, -w + c); s.absarc(-l + c, -w + c, c, PI, PI * 1.5);
     const g = new T.ShapeGeometry(s, 12), p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / (2 * L) + 0.5, p.getY(i) / (2 * W) + 0.5); g.rotateX(-PI / 2);
-    const m = new T.MeshStandardMaterial({ map: this.floorPaint(), roughness: 0.8, envMapIntensity: 0 }); this.mirror.wet(m, this.puddles(), this.k.wet); this.put(g, m).receiveShadow = true;
+    const m = this.painted = new T.MeshStandardMaterial({ map: this.floorPaint(), roughness: 0.8, envMapIntensity: 0 }); const { dry, wet } = this.k.wet; if (max(dry, wet) > 0) this.mirror.wet(m, this.puddles(), this.k.wet); else this.mirror.on = false; // a dry floor costs nothing extra
+     this.put(g, m).receiveShadow = true;
   }
   walls() {
     const { COURT: { halfL: L, halfW: W, corner: C, fillet: F, wall: H }, TEAMS, sweep, perimeter } = this, k = this.k.wall, q = new T.Color(), base = new T.Color(k.color), A = TEAMS.map((t) => new T.Color(t.color)), side = { side: T.DoubleSide, vertexColors: true };

@@ -24,9 +24,9 @@ Locally: `npm start`, then open the address it prints.
 | Camera | C | Cam | Y |
 | Pause | P / Esc | Pause | Start |
 
-## The four games
+## The six games
 
-The four big buttons at the top of the menu. The first three share a court, cars and driving, with a different way to shoot and a different time of day. `?v=flip` or `?v=pop` on the address opens one directly.
+The six big buttons at the top of the menu. The first three share a court, cars and driving, with a different way to shoot and a different time of day. `?v=flip` or `?v=pop` on the address opens one directly.
 
 | | Look | How you play |
 |---|---|---|
@@ -34,6 +34,8 @@ The four big buttons at the top of the menu. The first three share a court, cars
 | **Flip Shot** | Midnight, lime and violet neon | Just flip. The flip throws the ball, and your speed sets the distance |
 | **Pop Shot** | Sunny morning, blue and red | Tap to pop the ball up, tap again to flip up and hit it. Its height sets the distance |
 | **Shoebox** (`/shoebox/`) | Handmade cardboard diorama, seen from above | Point and go, one button. Zip into a rival to take the ball, hold and let go to shoot, drive up a ramp to slam. Play never stops |
+| **Shoebox Blocks** (`/shoebox/?v=blocks`) | Same cardboard box | Shoebox with an easier defence: zips take the ball from further away, and a ramp throws you up to block shots and slams |
+| **Junkyard** (`/junkyard/`) | Tow trucks in a scrapyard, late afternoon | Shoebox rules with a hook. The boom on the back throws the ball, and when a rival's shot goes over you the button throws the hook up to knock it down |
 
 In Flip Shot and Pop Shot a ring on the floor and a see-through ball show where the shot comes down. They turn gold on the hoop, and so does the button on a phone. A flip toward a team-mate is a pass. In Flip Shot, the left or right tyre curves the ball a little to that side: two faint lines beside the main one show where, and turn gold when that one drops in. Back up and flip to throw it over your shoulder. In Pop Shot, a roll (one tyre) sends the ball round that side and back to the same spot. Leave the ball alone and it drops back onto the car.
 
@@ -52,8 +54,6 @@ The **Other games** button. New games to try out go here: add a line to `js/othe
 | | Look | How it plays |
 |---|---|---|
 | **Twin Stick** (`?v=quick`, `?v=sling`, `?v=onetwo`) | Rooftop at sunrise | A stick for the wheels on each side. Letting go of a pushed stick flips that side. Three ways to shoot |
-| **Junkyard** (`/junkyard/`) | Tow trucks in a scrapyard, late afternoon | Shoebox rules with a hook. The boom on the back throws the ball, and when a rival's shot goes over you the button throws the hook up to knock it down |
-| **Shoebox Blocks** (`/shoebox/?v=blocks`) | Same cardboard box | Shoebox with an easier defence: zips take the ball from further away, and a ramp throws you up to block shots and slams |
 | **Big Air** (`/bigair/`) | Flat sports-poster shapes and stripes, side on | Jump, jet and flip through the air. The ball is never carried, only hit. A flip is your shot |
 
 In Rooftop:

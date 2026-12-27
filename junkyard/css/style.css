@@ -22,3 +22,4 @@ header b,header b.t1{transform:none}#clock{background:var(--ink);color:var(--mus
 #stick{border:4px solid #e9e4d6b0;background:#26221f40}#nub{background:var(--mustard);border-color:var(--ink)}
 @media(max-height:480px){.tray{padding:18px 22px 8px}.tray::before{top:6px;height:6px}#act{font-size:23px}#clock{padding:6px 11px}}
 @media(max-aspect-ratio:1/1){.title .cut{font-size:min(17vw,96px);max-width:none}.tray{padding:26px 16px 14px}}
+.modes [aria-current],.modes [aria-current]:hover{background:#23211f;color:#f2b61c}

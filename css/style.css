@@ -99,3 +99,6 @@ body:not([data-input=touch]) .rail{visibility:hidden}[data-twin=true] :is(#stick
 [data-twin=true][data-input=touch] #hint{top:auto;bottom:calc(10px + var(--B));max-width:min(360px,calc(100% - 270px - var(--L) - var(--R)));text-wrap:balance}
 @media(max-aspect-ratio:1/1){[data-twin=true][data-input=touch] #hint{bottom:calc(206px + var(--B));max-width:92%}.rail{left:calc(70px + var(--L))}#twin>div+div .rail{left:calc(100% - 70px - var(--R))}.family{display:none}}
 @media(max-aspect-ratio:1/1){[data-twin=true] #dial{top:calc(96px + var(--T,0px));width:92px;height:92px}[data-twin=true] #needle{width:86px}}
+/* six games in the row: three across on an upright phone */
+@media(max-aspect-ratio:1/1){#mains{grid-template-columns:repeat(3,minmax(0,1fr))}#mains :is(a,button){padding:7px 6px 8px}#mains b{font-size:clamp(14px,4.3vw,18px);white-space:nowrap}#mains span{font-size:12px}}
+@media(max-height:430px) and (min-aspect-ratio:1/1){#mains{flex-wrap:nowrap}#mains span{display:none}#mains :is(a,button){align-content:center;padding:4px clamp(8px,1.5vw,14px);min-height:42px}#mains b{font-size:clamp(17px,2.5vw,21px);white-space:nowrap}}

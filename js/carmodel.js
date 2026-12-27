@@ -81,6 +81,7 @@ export function glow() {
   x.fillStyle = g; x.fillRect(0, 0, 64, 64); return glowTex = new T.CanvasTexture(c);
 }
 
+export const parts = () => { if (!geo) build(); return geo; }; // the bare shapes, z forward and the hub at 0. Shoebox paints them its own way
 export function makeCar(paint, wheels, team) {
   if (!geo) build();
   const std = (color, rough, metal = 0) => new T.MeshStandardMaterial({ color, roughness: rough, metalness: metal });

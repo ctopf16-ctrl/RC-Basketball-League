@@ -1,4 +1,4 @@
-// Shoebox tuning sheet. Change a number, refresh, play. Units: a car is about 4 long.
+// Tuning sheet for Night Court, Block Party and Junkyard. Change a number, refresh, play. Units: a car is about 4 long.
 export const CAR = {
   speed: 35, carry: 32,   // top speed without and with the ball
   straight: 1.2, wind: 0.6, // keep it pointing one way with the stick right over and it winds up to this much faster, in this many seconds
@@ -44,7 +44,7 @@ export const SLAM = { time: 0.75, min: 9, lane: 3, short: 5, y: 6.6, arc: 5 }; /
 // The versions. Each one is the sheet above with these numbers in place of the usual ones.
 export const RULES = {
   classic: { reach: ZIP.reach, reachBot: ZIP.reachBot, near: ZIP.near, cone: ZIP.cone, lead: ZIP.lead, protect: CAR.protect },
-  // Shoebox Blocks: an easier zip, and a ramp throws you up to meet a shot or a slam
+  // Block Party: an easier zip, and a ramp throws you up to meet a shot or a slam
   blocks: {
     reach: 7, reachBot: 4.5, near: 26, cone: 0.95, lead: 0.95, protect: 1,
     vault: {
@@ -55,19 +55,19 @@ export const RULES = {
       off: 4.6,               // you stay this far from the middle of the rim
     },
   },
-  // Junkyard: tow trucks. The winch throws a hook up at a ball that goes over you
+  // Junkyard: the car stands its arms on end and stretches them, and the front tyres go up to meet a ball that goes over you (c.hook in sim.js is where they are)
   tow: {
     reach: 5.6, reachBot: 4.4, near: 23, cone: 0.75, lead: 0.7, protect: 1.3,
     hook: {
-      over: 5.2,              // the ball has to be this nearly overhead, measured along the floor from the truck
-      len: 14,                // how much rope there is. A shot peaks about 9 above the boom, so height is no trouble
-      speed: 70,              // how fast the hook flies
+      over: 5.2,              // the ball has to be this nearly overhead, measured along the floor from the car
+      len: 14,                // how far the arms stretch. A shot peaks about 9 above them, so height is no trouble
+      speed: 70,              // how fast the tyres go up
       time: 0.2,              // how long it stays out looking for the ball
-      back: 0.4,              // seconds to come back down
-      rest: 2.4,              // seconds from one throw to the next. A shot takes about 1.4, so one try each
-      size: 1,              // how close the hook has to pass to the skin of the ball
+      back: 0.4,              // seconds to fold back down
+      rest: 2.4,              // seconds from one stretch to the next. A shot takes about 1.4, so one try each
+      size: 1,              // how close the tyres have to pass to the skin of the ball
       drop: 0.5,              // share of the ball's own speed it bounces back with, so it drops loose instead of in your lap
-      grab: false,            // true = the hook keeps the ball instead of knocking it down
+      grab: false,            // true = the tyres keep the ball instead of knocking it down
     },
   },
 };
@@ -76,8 +76,4 @@ export const BALL = { radius: 1.65, bounce: 0.62, wall: 0.6, rim: 0.42, board: 0
 export const GRAVITY = 34;
 export const BOX = { halfL: 41, halfW: 25 };
 export const HOOP = { y: 9.2, R: 3.1, tube: 0.18, x: 35.6, board: 39.4, boardW: 5.6, boardLo: 8, boardHi: 15, three: 25 };
-export const RAMP = { len: 7.5, wid: 7, h: 3.7, gap: 12.5, angle: 0.72 }; // folded card kickers pointing at each rim
-export const TEAMS = [
-  { name: 'Leaf', color: 0x4f9a3a, css: '#4f9a3a', dark: '#2f6b22', light: '#93c86a' },
-  { name: 'Tomato', color: 0xd9432a, css: '#d9432a', dark: '#96260f', light: '#f58a63' },
-];
+export const RAMP = { len: 7.5, wid: 7, h: 3.7, gap: 12.5, angle: 0.72 }; // kickers pointing at each rim

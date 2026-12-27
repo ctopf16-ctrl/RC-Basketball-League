@@ -66,7 +66,7 @@ export class Match {
   emit(type, d = {}) { this.events.push({ type, ...d }); }
   faceOff() { // only at the start and before extra time: baskets don't stop play
     for (const c of this.cars) {
-      const s = c.team ? 1 : -1; Object.assign(c.p, { x: s * (19 + c.slot * 5), y: 0, z: c.slot ? 11 : 0 }); Object.assign(c.v, { x: 0, y: 0, z: 0 });
+      const s = c.team ? 1 : -1; Object.assign(c.p, { x: s * (19 + c.slot * 5), y: 0, z: c.slot ? 18 : 0 }); Object.assign(c.v, { x: 0, y: 0, z: 0 });
       Object.assign(c, { a: s > 0 ? PI : 0, arm: s > 0 ? PI : 0, run: 0, buf: 0, zip: 0, rest: 0, loading: false, slam: null, flop: 0, noCatch: 0, safe: 0, grounded: true, pitch: 0, vault: false, swing: 0, swung: false, hook: null, reel: 0 }); Object.assign(c.prev, c.p, { a: c.a }); if (c.bot) c.bot = {};
     }
     const b = this.ball; Object.assign(b.p, this.practice ? { x: -6, y: 6, z: 0 } : { x: 0, y: 13, z: 0 }); Object.assign(b.v, { x: 0, y: 0, z: 0 }); Object.assign(b.prev, b.p); Object.assign(b, { holder: null, last: null, shot: null, pass: null, stuck: 0, give: -1, giveT: 0 });
@@ -216,7 +216,7 @@ export class Match {
 
   // ── blocks: what is up there for this car to knock down ──
   threat(c) { const b = this.ball, h = b.holder; return this.phase === 'play' && (h ? h.team !== c.team && !!h.slam : b.shot ? b.shot.by.team !== c.team : !!b.pass && b.pass.team !== c.team); }
-  boom(c) { return { x: c.p.x - cos(c.a) * 1.4, y: c.p.y + 3.4, z: c.p.z - sin(c.a) * 1.4 }; } // where the rope starts
+  boom(c) { return { x: c.p.x - cos(c.a) * 1.4, y: c.p.y + 3.4, z: c.p.z - sin(c.a) * 1.4 }; } // where the arms stretch from
   // 0 to 1: how much of the reach the ball is using up. Over 1 is too far
   stretch(c, ahead = 0) {
     const b = this.ball, R = this.rules, q = R.hook ? this.boom(c) : { x: c.p.x, y: c.p.y + 1.5, z: c.p.z }, v = b.holder ? { x: 0, y: 0, z: 0 } : b.v; // a slam moves slowly enough
@@ -233,7 +233,7 @@ export class Match {
   throwHook(c) { const q = this.boom(c); Object.assign(c, { hook: { t: 0, x: q.x, y: q.y, z: q.z, got: false }, reel: this.rules.hook.rest, buf: 0 }); this.emit('hook', { car: c }); }
   stepHook(c, dt) {
     const H = this.rules.hook, h = c.hook, q = this.boom(c), b = this.ball; h.t += dt;
-    if (h.got || h.t > H.time) { // empty or not, it has to be wound back in
+    if (h.got || h.t > H.time) { // hit or miss, the arms have to fold back
       const k = min(1, dt / max(dt, H.time + H.back - h.t)); h.x += (q.x - h.x) * k; h.y += (q.y - h.y) * k; h.z += (q.z - h.z) * k; if (h.t >= H.time + H.back) c.hook = null; return;
     }
     const live = this.threat(c), near = live && this.stretch(c, 0.05) < 1, to = near ? b.p : { x: q.x, y: q.y + H.len, z: q.z }, m = H.speed * dt; let dx = to.x - h.x, dy = to.y - h.y, dz = to.z - h.z; const d = hypot(dx, dy, dz) || 1, k = min(1, m / d); h.x += dx * k; h.y += dy * k; h.z += dz * k;

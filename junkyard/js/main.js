@@ -1,5 +1,8 @@
-// Junkyard: Shoebox's match with tow trucks. The hook on the back shoots the ball, and knocks it down.
+// Junkyard: Night Court's match with a different block: the car stands up and stretches its arms to knock a shot down.
 import { run } from '../../shoebox/js/app.js';
-import { Yard, TEAMS } from './render.js';
+import { Night } from '../../shoebox/js/render.js';
+import { yard } from './yard.js';
 import * as audio from './audio.js';
-run({ rules: 'tow', store: 'junkyard', Stage: Yard, audio, teams: TEAMS, words: { zip: 'Ram', ring: 'Ring of bolts' } });
+class Yard extends Night { get setting() { return yard; } }
+audio.station?.('yard');
+run({ rules: 'tow', store: 'junkyard', Stage: Yard, audio, teams: yard.teams, words: { zip: 'Ram', ring: 'Ring of lights' } });

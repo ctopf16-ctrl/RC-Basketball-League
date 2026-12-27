@@ -100,7 +100,6 @@ export const THROW = {
 export const FLIPSHOT = {
   out: 9, outSpeed: 0.62, // push forward standing still, plus this much of your speed
   up: 31, upSpeed: 0.1,   // lift, same idea
-  curve: 0.28,            // one tyre: the ball bends to that side this fast (radians/s) and comes down that way
   wait: 0.25,             // seconds after getting the ball before a flip throws it
 };
 

@@ -22,7 +22,7 @@ export const LOOK = {
   shine: { sky: 0x1a2450, lamps: [0x9fc0ff, 0xffd9a8], power: 5, amount: 0.5 }, // what the car's paint reflects
   floor: { base: '#262f4d', line: '#fff0d2', width: 0.28, zone: 0.2, key: 0.62, spot: '#e8932a', worn: 1, under: null, over: null }, // zone, key: how strongly the team colours show inside the arc and under the hoop. under(g, court), over(g, court): paint of your own, below and above the lines. g is a canvas in court units with 0, 0 in the middle
   wet: { puddles: 26, size: 60, dry: 0.12, wet: 0.6, ripple: 1 },   // how much the floor mirrors. dry: 0 and wet: 0 for not at all
-  wall: { color: 0x20263c, tint: 0.3, edge: 'team', edgeGlow: 2.2, edgeHeight: 0.3, seam: 0xffa53a, seamGlow: 2, seamWidth: 0.22, glass: 0.012, posts: 0x4a5272, rail: 0x7a86b0, railGlow: 0 }, // the curved wall. edge: the light along its top, seam: the one along its foot. 'team', a colour, or null for none
+  wall: { color: 0x20263c, tint: 0.3, edge: 'team', edgeGlow: 2.2, edgeHeight: 0.3, seam: 0xffa53a, seamGlow: 2, seamWidth: 0.22, glass: 0.012, panes: null, posts: 0x4a5272, rail: 0x7a86b0, railGlow: 0 }, // the curved wall. panes: a colour for glass you can clearly see above it, as strong as `glass`. edge: the light along its top, seam: the one along its foot. 'team', a colour, or null for none
   hoop: { frame: 'team', frameGlow: 2.6, inner: 0xfff3d8, innerGlow: 1.6, rim: 0xff7a22, rimGlow: 0.9, steel: 0x3a4262, net: 0.85, board: 0.16 },
   car: { // the lights on every car
     ring: null, ringGlow: 1.8, ringAt: 0.8, ringThick: 0.035, // a thin hoop of light on both sides of each tyre. 'team', 'paint', a colour, or null. ringAt: 0.6 is the wheel rim, 0.95 the tread
@@ -49,6 +49,15 @@ const add = (map, color, k, o = {}) => new T.MeshBasicMaterial({ map, color: hot
 // the last step of drawing, for pixel art: few shades, with a fine checker where one turns into the next
 const pixels = (plain, shades, scan) => new T.ShaderMaterial({ uniforms: plain.uniforms, vertexShader: plain.vertexShader, depthTest: false, depthWrite: false, toneMapped: false, fragmentShader: plain.fragmentShader.replace('vec4(c + (h(gl_FragCoord.xy) - .5) / 160., 1.)', `vec4(floor(c * ${shades.toFixed(1)} + bayer(gl_FragCoord.xy)) / ${shades.toFixed(1)} * (1. - ${scan.toFixed(3)} * mod(floor(gl_FragCoord.y), 2.)), 1.)`)
   .replace('float h(vec2 p)', 'float b2(vec2 a) { a = floor(a); return fract(a.x * .5 + a.y * a.y * .75); } float bayer(vec2 a) { return b2(a * .5) * .25 + b2(a) + .03; } float h(vec2 p)') });
+
+// Panes of glass you can see, from low to high all the way round the court: a pale edge on each pane and a slanted shine across it. Used by day too.
+export function panes(sweep, low, high, color, opacity) {
+  const [c, g] = cv(256, 256), band = (x, w, a) => { g.fillStyle = `rgba(255,255,255,${a})`; g.beginPath(); g.moveTo(x, 256); g.lineTo(x + w, 256); g.lineTo(x + w + 90, 0); g.lineTo(x + 90, 0); g.fill(); };
+  g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(0, 0, 256, 256); band(24, 44, 0.3); band(80, 14, 0.3); g.strokeStyle = '#fff'; g.lineWidth = 6; g.strokeRect(0, 0, 256, 256);
+  const geo = sweep([[0, low], [0, high]], () => new T.Color(color)), uv = geo.attributes.uv; let far = 0; for (let i = 0; i < uv.count; i++) far = max(far, uv.getX(i)); const n = Math.round(far * 4 / 14); // whole panes, about 14 wide
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / far * n, i % 2);
+  const map = tex(c); map.wrapS = T.RepeatWrapping; const o = new T.Mesh(geo, new T.MeshBasicMaterial({ map, vertexColors: true, side: T.DoubleSide, transparent: true, opacity, depthWrite: false, fog: false })); o.renderOrder = 1; return o;
+}
 
 export class Night {
   // stage: the game's own Stage, with the scene to fill. parts: the game's sizes and shapes
@@ -108,7 +117,7 @@ export class Night {
     this.put(sweep(ramp, (x, t) => q.copy(base).lerp(A[x > 0 ? 1 : 0], k.tint * t * t)), new T.MeshStandardMaterial({ ...side, roughness: 0.6, envMapIntensity: 0.25 })).receiveShadow = true;
     const strip = (profile, c, glow, mirrored) => this.put(sweep(profile, (x) => q.set(this.colour(c, x > 0 ? 1 : 0)).multiplyScalar(glow)), new T.MeshBasicMaterial({ ...side, fog: false }), mirrored);
     if (k.edge !== null) strip([[0, F], [0, F + k.edgeHeight]], k.edge, k.edgeGlow, true); if (k.seam !== null) strip([[F + k.seamWidth / 2, 0.05], [F - k.seamWidth / 2, 0.06]], k.seam, k.seamGlow);
-    if (k.rail !== null) strip([[0, H - 0.08], [0, H + 0.08]], k.rail, k.railGlow || 1); if (k.glass) this.put(sweep([[0, F + 0.45], [0, H]], () => q.set(0xffffff)), new T.MeshBasicMaterial({ ...side, transparent: true, opacity: k.glass, depthWrite: false }));
+    if (k.rail !== null) strip([[0, H - 0.08], [0, H + 0.08]], k.rail, k.railGlow || 1); if (k.panes !== null) this.scene.add(panes(sweep, F + k.edgeHeight, H, k.panes, k.glass)); else if (k.glass) this.put(sweep([[0, F + 0.45], [0, H]], () => q.set(0xffffff)), new T.MeshBasicMaterial({ ...side, transparent: true, opacity: k.glass, depthWrite: false }));
     if (k.posts !== null) { const posts = perimeter(3); for (let x = -(L - C) + 10; x < L - C; x += 9.5) posts.push([x, W, 0, 1], [x, -W, 0, -1]); for (const z of [-14, 14]) posts.push([L, z, 1, 0], [-L, z, -1, 0]); const im = new T.InstancedMesh(new T.BoxGeometry(0.22, H - F, 0.22), new T.MeshLambertMaterial({ color: k.posts }), posts.length), o = new T.Object3D(); posts.forEach((p, i) => { o.position.set(p[0] + p[2] * 0.25, (H + F) / 2, p[1] + p[3] * 0.25); o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); this.scene.add(im); }
   }
   hoops() {

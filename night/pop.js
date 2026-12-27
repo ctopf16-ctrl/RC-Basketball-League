@@ -61,7 +61,7 @@ export const pop = {
   shine: { sky: 0x1c2744, lamps: [0xb8cdf0, 0xffcf9c], power: 4, amount: 0.5 },
   floor: { base: '#5d5464', line: '#d8cfd2', width: 0.26, zone: 0.1, key: 0.4, spot: null, worn: 0.35, under: sand, over: steps },
   wet: { puddles: 0, dry: 0, wet: 0 },
-  wall: { color: 0x3a3548, tint: 0.22, edge: 'team', edgeGlow: 1.15, edgeHeight: 0.2, seam: 0xd8cfd2, seamGlow: 0.55, seamWidth: 0.28, glass: 0, posts: null, rail: null },
+  wall: { color: 0x3a3548, tint: 0.22, edge: 'team', edgeGlow: 1.15, edgeHeight: 0.2, seam: 0xd8cfd2, seamGlow: 0.55, seamWidth: 0.28, glass: 0.24, panes: 0xa9dcff, posts: null, rail: 0xc4ecff, railGlow: 0.9 },
   hoop: { frameGlow: 1.5, inner: 0xf0e4dc, innerGlow: 0.9, rimGlow: 0.55 },
   car: { ring: TIDE, ringGlow: 0.95, ringAt: 0.82, ringThick: 0.035, spot: TIDE, spotGlow: 0.42, spotSize: 4, under: 'team', underGlow: 0.12, lampGlow: 1.3, tailGlow: 1.2, trimGlow: 1, tyre: 0.5 },
   ball: '#f58a3c', ballGlow: 0.2, dot: 0xf3ece6, sparks: 1.1, crowd: false, bloom: 0.5, edge: 0.35,

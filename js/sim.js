@@ -230,17 +230,16 @@ export class Match {
     v.k = steered ? c.bend * THROW.steerCurl : both ? 0 : -side * THROW.hookCurl; // steered: leaves toward your thumb and keeps bending that way
     return v;
   }
-  // Flip Shot and Pop Shot: `way` is 1 over the nose, -1 over the tail. With a `yaw`, a one-tyre shot
+  // Flip Shot and Pop Shot: `way` is 1 over the nose, -1 over the tail. With a `yaw`, a one-tyre Pop Shot
   // goes round to that side and curls back, landing where a straight one would.
   curl(c, side, way, out, lift, yaw) {
     const right = cross(c.f, c.u), up = norm(V(c.u.x, c.u.y + 1.001, c.u.z)), v = V(0, min(0, c.v.y) * 0.5, 0), a = side * yaw; add(v, up, lift);
     const t = side ? this.landing(this.ball.p, v)?.t || 1.5 : 1, o = side ? out * yaw / sin(yaw) : out;
     add(v, c.f, o * cos(a) * way); add(v, right, o * sin(a) * way); v.k = side ? -2 * a / t : 0; return v;
   }
-  flipThrow(c, side = 0, back = c.back) {
+  flipThrow(c, back = c.back) { // dead straight, whichever tyres you flip with
     const way = back ? -1 : 1, sp = max(0, dot(c.v, c.f) * way);
-    const v = this.curl(c, 0, way, FLIPSHOT.out + FLIPSHOT.outSpeed * sp, FLIPSHOT.up + FLIPSHOT.upSpeed * sp, 0);
-    v.k = side * FLIPSHOT.curve; return v; // one tyre: it leaves dead straight, then bends to that side and stays there
+    return this.curl(c, 0, way, FLIPSHOT.out + FLIPSHOT.outSpeed * sp, FLIPSHOT.up + FLIPSHOT.upSpeed * sp, 0);
   }
   popThrow(c, side = 0) {
     const h = clamp((this.ball.p.y - c.p.y - 2.2) / (POPSHOT.top - 2.2), 0, 1);
@@ -254,8 +253,6 @@ export class Match {
     if (this.shot === 'flip') return this.flipThrow(c);
     const up = this.raised(c); return up[0] === null && up[1] === null ? null : this.throwOf(c, up);
   }
-  // What the left and right tyre would do instead, for the two faint lines in Flip Shot.
-  bends(c) { return this.shot === 'flip' && this.ball.holder === c ? [-1, 1].map(s => this.flipThrow(c, s)) : []; }
   // Aim on each raised tyre right now, for the HUD, the aiming dots and the bots.
   raised(c) { return c.arms.map(a => a.state === 'up' ? a.q : null); }
 
@@ -287,9 +284,9 @@ export class Match {
 
   // Flip Shot: the same flip as without the ball, and the ball goes with it.
   flipShot(c, side, inp) {
-    const back = c.back, v = this.flipThrow(c, side), mate = this.mateAhead(c, v, inp);
+    const back = c.back, v = this.flipThrow(c), mate = this.mateAhead(c, v, inp);
     this.startFlip(c, side, back ? -1 : 0); c.flip.hit = true;
-    if (mate) this.pass(c, mate); else this.launch(c, v, { hook: !!side, flip: true, back });
+    if (mate) this.pass(c, mate); else this.launch(c, v, { flip: true, back });
   }
   // Pop Shot: up it goes. It stays over the car, and drops back into the cradle if you leave it.
   popUp(c) { const b = this.ball, safe = c.safe; this.drop(0); b.pop = c; b.last = c; b.v.y = POPSHOT.up + max(0, c.v.y); b.v.k = 0; c.safe = safe; this.emit('pop', { car: c }); }
@@ -390,7 +387,7 @@ export class Match {
     });
     if (!held && edge) {
       // the second tyre a moment after the first turns a side roll into a straight flip
-      if (F.t < 0.09 && F.side && edge === (F.side < 0 ? 2 : 1)) { F.side = 0; F.turn = 0; this.whipFor(c); if (this.shot === 'flip' && b.last === c && !b.holder && c.shotT < 0.1) { b.v.k = 0; if (b.shot) b.shot.hook = false; } } // ...and a curved shot into a straight one
+      if (F.t < 0.09 && F.side && edge === (F.side < 0 ? 2 : 1)) { F.side = 0; F.turn = 0; this.whipFor(c); }
       else { F.buf = FLIP.buffer; F.want = edge === 3 ? 0 : edge === 1 ? -1 : 1; }
     }
     if (held || (trick && b.holder === c && b.holdT < FLIPSHOT.wait)) F.buf = 0; // mashing flip as you get the ball never throws it away

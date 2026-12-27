@@ -24,10 +24,9 @@ export const VERSIONS = {
   },
   flip: {
     night: flip, name: 'Flip Shot', title: 'Flip Shot', lead: 'Your flip is your shot. Drive until the ring is under the hoop, then flip and the ball flies off the roof.',
-    pads: ['Curve', 'Flip shot', 'Curve'],
-    how: [['Shoot', 'With the ball, just flip. It is the same flip as always, and the ball flies off the roof. No holding, no aiming.'],
+    pads: ['L', 'Flip shot', 'R'],
+    how: [['Shoot', 'With the ball, just flip. It is the same flip as always, and the ball flies off the roof. No holding, no aiming. It always goes straight, whichever tyres you flip with.'],
       ['Set the distance', 'The ring and the see-through ball show where it will come down. Drive faster and it moves away, slow down and it comes closer. They turn gold on the hoop.'],
-      ['Curve it', 'Use the left or right tyre and the ball bends that way. The two faint lines show where each one goes, and a line turns gold when it would drop in.'],
       ['Over the shoulder', 'Back up toward the hoop and flip: the ball goes out behind you.'],
       ['Pass', 'Flip toward a team-mate instead of the hoop.']],
     keys: [], teams: [['Limes', 0xa8f02c], ['Violets', 0xb45cff]], css: { night: '#0c1230', sun: '#5ff2ff', ink: '#0c1230' },
@@ -50,7 +49,7 @@ export const VERSIONS = {
     look: {
       sky: [[0, '#1c6fd0'], [0.3, '#4aa5ee'], [0.46, '#a9dcfa'], [0.52, '#e9f7ff'], [0.56, '#9ccbe6'], [1, '#5f93bd']], stars: 0, cloud: 'rgba(255,255,255,.75)',
       orb: [300, 130, '#ffffff', '#fffbe0', '255,250,215', 16], fog: 0xbfe2f5, hemi: [0xe6f4ff, 0x9a9a8c, 1.6], sun: [0xfff3d6, 2.7, -20, 62, 30], env: 0.7, exposure: 0.86,
-      floor: 'paint', line: '#ffffff', mark: '#ffe14d', centre: '#ffffff', ramp: 0x3b7fb5, steel: 0x4d7ea6, rail: 0xffffff, roof: 0xb9b4a6, seat: 0x7fa9c6, towers: 0x7896ad,
+      floor: 'paint', panes: [0x2f9be6, 0.62], line: '#ffffff', mark: '#ffe14d', centre: '#ffffff', ramp: 0x3b7fb5, steel: 0x4d7ea6, rail: 0x1d6fb4, roof: 0xb9b4a6, seat: 0x7fa9c6, towers: 0x7896ad,
       windows: ['#dff3ff', '#8fb2cc', 0.45], city: [0.55, 0.1, 0.25, 0.66], ball: '#f07a22', seam: '#33180d', dot: 0x0e3a75,
     },
   },

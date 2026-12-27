@@ -3,7 +3,7 @@ import * as T from '../vendor/three.min.js';
 import { COURT, HOOP, TEAMS, BALL, PAINTS, THROW, ARM, CAR, FLIP } from './config.js';
 import { shell, HOOPS, moveBall, inHoop } from './sim.js';
 import { makeCar, glow } from './carmodel.js';
-import { Night, nightLook } from '../night/stage.js';
+import { Night, nightLook, panes } from '../night/stage.js';
 
 const { sin, cos, PI, max, min, abs, hypot, exp } = Math;
 const mix = (a, b, t) => a + (b - a) * t;
@@ -135,8 +135,6 @@ export class Stage {
     this.land = new T.Group(); const lm = this.landM = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, depthWrite: false, depthTest: false, toneMapped: false }); // drawn over everything, so the ramp and the car never hide it
     this.land.add(new T.Mesh(new T.RingGeometry(1.75, 2.35, 40).rotateX(-PI / 2), lm), new T.Mesh(new T.CircleGeometry(0.5, 20).rotateX(-PI / 2), lm)); this.land.children.forEach(q => { q.renderOrder = 5; }); this.beam = new T.Mesh(new T.CylinderGeometry(0.1, 0.1, 1, 6).translate(0, 0.5, 0), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, depthWrite: false })); this.land.add(this.beam); this.ghost = new T.Mesh(new T.SphereGeometry(BALL.radius, 20, 14).translate(0, HOOP.y, 0), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5, depthWrite: false, toneMapped: false })); this.land.add(this.ghost); this.land.visible = false; s.add(this.land);
     const dots = this.dots = new T.InstancedMesh(new T.SphereGeometry(0.17, 8, 6), new T.MeshBasicMaterial({ color: 0xffffff }), 72); dots.frustumCulled = false; dots.visible = false; this.dotUp = new T.Color(1, 1, 1); this.dotFloor = new T.Color(0x3a1f6b); for (let i = 0; i < 72; i++) dots.setColorAt(i, this.dotUp); s.add(dots);
-    // Flip Shot: where the ball would go off the left or the right tyre. Fainter and thinner than the line down the middle.
-    const sides = this.sides = new T.InstancedMesh(new T.SphereGeometry(0.17, 8, 6), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6, depthWrite: false }), 160); sides.frustumCulled = false; sides.visible = false; this.dotGood = new T.Color(0xffc21a); this.dotSide = new T.Color(k.dot); for (let i = 0; i < 160; i++) sides.setColorAt(i, this.dotSide); s.add(sides);
     this.arrow = new T.Mesh(new T.ConeGeometry(0.42, 0.8, 4).rotateX(PI), new T.MeshBasicMaterial({ color: 0xffffff, toneMapped: false })); this.arrow.visible = false; s.add(this.arrow);
     // a chevron on the floor round your car: points at the ball, or at your hoop once you have it
     const w = new T.Shape(); [[-1.15, -0.55], [0, 0.55], [1.15, -0.55], [1.15, 0.15], [0, 1.25], [-1.15, 0.15]].forEach(([x, y], i) => i ? w.lineTo(x, y) : w.moveTo(x, y)); w.closePath();
@@ -165,7 +163,7 @@ export class Stage {
     const m = new T.Mesh(sweep(ramp, (x, t) => tmp.copy(base).lerp(A[x > 0 ? 1 : 0], 0.12 + 0.5 * t)), new T.MeshStandardMaterial({ ...side, roughness: 0.5 })); m.receiveShadow = true; this.scene.add(m);
     this.scene.add(new T.Mesh(sweep([[0, F], [0, F + 0.45]], (x) => tmp.copy(A[x > 0 ? 1 : 0])), new T.MeshBasicMaterial({ ...side })));
     this.scene.add(new T.Mesh(sweep([[0, H - 0.25], [0, H + 0.25]], () => pale), new T.MeshBasicMaterial({ ...side })));
-    this.scene.add(new T.Mesh(sweep([[0, F + 0.45], [0, H]], (x) => tmp.copy(A[x > 0 ? 1 : 0]).lerp(pale, 0.6)), new T.MeshBasicMaterial({ ...side, transparent: true, opacity: 0.09, depthWrite: false })));
+    if (this.k.panes) this.scene.add(panes(sweep, F + 0.45, H, ...this.k.panes)); else this.scene.add(new T.Mesh(sweep([[0, F + 0.45], [0, H]], (x) => tmp.copy(A[x > 0 ? 1 : 0]).lerp(pale, 0.6)), new T.MeshBasicMaterial({ ...side, transparent: true, opacity: 0.09, depthWrite: false })));
     const posts = []; for (let i = 0, a = perimeter(3); i < a.length; i++) posts.push(a[i]); for (let x = -(L - C) + 10; x < L - C; x += 9.5) posts.push([x, W, 0, 1], [x, -W, 0, -1]); for (const z of [-14, 14]) posts.push([L, z, 1, 0], [-L, z, -1, 0]);
     const im = new T.InstancedMesh(new T.BoxGeometry(0.3, H, 0.3), new T.MeshLambertMaterial({ color: this.k.steel }), posts.length), o = new T.Object3D(); posts.forEach((q, i) => { o.position.set(q[0] + q[2] * 0.25, H / 2, q[1] + q[3] * 0.25); o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); this.scene.add(im);
   }
@@ -297,16 +295,6 @@ export class Stage {
     // a steered shot also marks the floor under it, so the bend shows even when the arc leaves the screen
     const D = this.dots, up = m.raised(me), fly = opt.aim && !opt.menu && m.phase === 'play' ? m.preview(me) : null, trick = m.shot !== 'aim', aiming = !!fly && !(trick && b.holder === me && b.holdT < 0.2); D.visible = aiming;
     if (aiming) { const v = { ...fly }, bend = !trick && me.bend !== null, p = { x: bx, y: by, z: bz }, o = new T.Object3D(), n = opt.line ? 36 : 26; D.count = bend ? n * 2 : n; D.material.color.set(trick || (up[0] !== null && up[1] !== null) ? this.k.dot : 0xffd166); for (let i = 0; i < n; i++) { for (let q = 0; q < 4; q++) moveBall(p, v, 1 / 60); o.position.set(p.x, p.y, p.z); o.scale.setScalar(opt.line ? 1.3 : 1.7 - i * 0.04); o.updateMatrix(); D.setMatrixAt(i, o.matrix); D.setColorAt(i, this.dotUp); if (bend) { o.position.y = 0.12; o.scale.set(3, 0.12, 3); o.updateMatrix(); D.setMatrixAt(n + i, o.matrix); D.setColorAt(n + i, this.dotFloor); } } D.instanceColor.needsUpdate = true; D.instanceMatrix.needsUpdate = true; }
-    // the two faint lines beside it, gold when that one would drop in
-    const E = this.sides, bends = aiming ? m.bends(me) : []; E.visible = bends.length > 0;
-    if (E.visible) {
-      const o = new T.Object3D(); let n = 0;
-      for (const v of bends) { // close together so they read as lines, down to rim height, with a bigger dot where each one ends
-        const c = this.scores(m.landing(b.p, v), me) ? this.dotGood : this.dotSide, p = { x: bx, y: by, z: bz };
-        for (let i = 0, end = false; i < 80 && !end; i++) { for (let q = 0; q < 2; q++) moveBall(p, v, 1 / 60); end = v.y < 0 && p.y < HOOP.y; o.position.set(p.x, p.y, p.z); o.scale.setScalar(end ? 3.2 : 1.05); o.updateMatrix(); E.setMatrixAt(n, o.matrix); E.setColorAt(n++, c); }
-      }
-      E.count = n; E.instanceColor.needsUpdate = true; E.instanceMatrix.needsUpdate = true;
-    }
     // the ring where it comes back down to the rim: always in Flip Shot and Pop Shot, and in Rooftop while learning
     const G = this.land, l = aiming && (trick || opt.line || opt.ring) ? m.landing(b.p, fly) : null; G.visible = !!l; this.good = false;
     if (l) { const x = max(1 - COURT.halfL, min(COURT.halfL - 1, l.x)), z = max(1 - COURT.halfW, min(COURT.halfW - 1, l.z)), good = this.scores(l, me); this.good = good; G.position.set(x, 0.14, z); this.landM.color.set(good ? 0xffc21a : this.k.dot); this.ghost.material.color.copy(this.landM.color); this.ghost.material.opacity = good ? 0.8 : 0.38; this.beam.material.color.copy(this.landM.color); this.beam.scale.y = HOOP.y; const far = 1 + max(0, hypot(x - bx, z - bz) - 15) * 0.012; G.children[0].scale.setScalar(far * (good ? 1.3 + sin(this.t * 24) * 0.12 : 1)); }

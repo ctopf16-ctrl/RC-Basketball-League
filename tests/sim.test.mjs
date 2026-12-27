@@ -85,19 +85,13 @@ test('Flip Shot: one tap flips the car and throws the ball, and speed sets the d
   const far = [0, 15, 32].map((v) => { const { m, c } = trick('flip', -45, v), l = m.landing(m.ball.p, m.preview(c)), x = m.ball.p.x; m.step({ ...B2, throttle: v / 32 }); assert.ok(m.flipping(c) && !m.ball.holder); const k = m.landing(m.ball.p, m.ball.v); assert.ok(Math.abs(k.x - l.x) < 1.5, 'the ring tells the truth'); return l.x - x; });
   console.log('flip shot range', far.map(v => v.toFixed(0)).join(' ')); assert.ok(far[1] > far[0] + 10 && far[2] > far[1] + 10);
 });
-test('Flip Shot: left and right curve the ball a little to that side, and the faint lines tell the truth', () => {
-  const go = (x, v, left, right) => { const { m, c } = trick('flip', x, v), mid = m.landing(m.ball.p, m.preview(c)), sides = m.bends(c).map(b => m.landing(m.ball.p, b)); m.step({ ...idle, left, right, throttle: v / 32.4 }); const early = Math.atan2(m.ball.v.z, m.ball.v.x); let last = 0; while (m.ball.v.y > 0 || m.ball.p.y > HOOP.y) { m.step({ ...idle, throttle: v / 32.4 }); const s = Math.sign(m.ball.p.z) * m.ball.p.z; assert.ok(s >= last - 1e-6, 'keeps bending one way'); last = s; } return { mid, sides, early, x: m.ball.p.x, z: m.ball.p.z }; };
-  for (const [x, v] of [[0, 0], [-20, 15], [-45, 30]]) {
-    const l = go(x, v, true, false), r = go(x, v, false, true), far = l.mid.x - x; console.log(`curve over ${far.toFixed(0)}: ${l.z.toFixed(1)} and ${r.z.toFixed(1)}`);
-    assert.ok(Math.abs(l.early) < 0.02, 'leaves straight'); assert.ok(l.z < -1 && r.z > 1 && Math.abs(l.z + r.z) < 0.1); assert.ok(Math.abs(r.z) < far * 0.3, 'only a little');
-    for (const [k, i] of [[l, 0], [r, 1]]) assert.ok(Math.hypot(k.x - k.sides[i].x, k.z - k.sides[i].z) < 1.5, `${k.x} ${k.z} vs ${k.sides[i].x} ${k.sides[i].z}`);
+test('Flip Shot: left, right, both, or one tyre a moment after the other: the ball flies straight where the ring says', () => {
+  const L1 = { ...idle, left: true }, R1 = { ...idle, right: true };
+  for (const [x, v] of [[0, 0], [-20, 15], [-45, 30]]) for (const [name, first, then] of [['left', L1, idle], ['right', R1, idle], ['both', B2, idle], ['left then both', L1, B2]]) {
+    const { m, c } = trick('flip', x, v), ring = m.landing(m.ball.p, m.preview(c)), g = { throttle: v / 32.4 }; m.step({ ...first, ...g }); assert.ok(!m.ball.holder, name); assert.equal(!!c.flip.side, first !== B2, 'the car still rolls to that side');
+    while (m.ball.v.y > 0 || m.ball.p.y > HOOP.y) { m.step({ ...then, ...g }); assert.ok(Math.abs(m.ball.p.z) < 0.1, `${name} strays to ${m.ball.p.z}`); }
+    assert.ok(Math.hypot(m.ball.p.x - ring.x, m.ball.p.z - ring.z) < 1.5, name);
   }
-  for (const shot of ['aim', 'pop']) assert.equal(trick(shot, 0).m.bends(trick(shot, 0).c).length, 0);
-});
-test('Flip Shot: a curve scores when the nose is a little off the hoop, and both tyres a moment apart fly straight', () => {
-  let straight = 0, curved = 0; for (let v = 0; v <= 34; v += 1) for (const left of [true, false]) { const m = new Match({ practice: true, shot: 'flip' }), x = H.x - 34, c = place(m, x, 0, x + Math.cos(0.2), Math.sin(0.2)); m.ball.holdT = 1; run(m, 0.3, idle); c.v = { x: c.f.x * v, y: 0, z: c.f.z * v }; run(m, 0.02, { ...idle, left: true, right: !left, throttle: 0.5 }); run(m, 3, idle); if (c.stats.makes) left ? curved++ : straight++; }
-  console.log(`nose 11 degrees off: ${straight} straight, ${curved} curved go in`); assert.ok(curved > straight && curved > 2);
-  const { m, c } = trick('flip', -30, 15); m.step({ ...idle, left: true }); run(m, 0.03, { ...idle, left: true }); m.step(B2); assert.ok(!c.flip.side); run(m, 1, idle); assert.ok(Math.abs(m.ball.p.z) < 1.5, String(m.ball.p.z));
 });
 test('Flip Shot: backing up throws it over your shoulder, and mashing flip as you get the ball does not throw it away', () => {
   const { m, c } = trick('flip', 0); run(m, 0.3, { ...idle, throttle: -1 }); m.step({ ...B2, throttle: -1 }); assert.ok(m.ball.v.x < -8 && c.f.x < -0.9);

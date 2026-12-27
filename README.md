@@ -44,12 +44,14 @@ The eight big buttons at the top of the menu. The first three share a court, car
 | | At night |
 |---|---|
 | **Rooftop** | City block: brick, a few lit windows, one neon sign |
-| **Flip Shot** | Pixel arcade: chunky lines on a blue blacktop |
+| **Flip Shot** | Arcade: chunky lines and block letters on a smooth blue blacktop |
 | **Pop Shot** | The beach: a far-off Ferris wheel, and a soft blue-green glow on the tyres |
 | **Quick Flick** | Blackout: dark turf, painted ends, headlights, almost nothing behind |
 | **Slingshot** | Desert neon, the closest to Night Court, with ember tyres |
 
-In Flip Shot and Pop Shot a ring on the floor and a see-through ball show where the shot comes down. They turn gold on the hoop, and so does the button on a phone. A flip toward a team-mate is a pass. In Flip Shot, the left or right tyre curves the ball a little to that side: two faint lines beside the main one show where, and turn gold when that one drops in. Back up and flip to throw it over your shoulder. In Pop Shot, a roll (one tyre) sends the ball round that side and back to the same spot. Leave the ball alone and it drops back onto the car. The flip that hits it is the shot and nothing else: it gives you no speed.
+In Pop Shot the wall above the ramp is glass you can see, day and night, up to a rail along its top.
+
+In Flip Shot and Pop Shot a ring on the floor and a see-through ball show where the shot comes down. They turn gold on the hoop, and so does the button on a phone. A flip toward a team-mate is a pass. In Flip Shot the ball always flies straight along the one line, whichever tyres you flip with. Back up and flip to throw it over your shoulder. In Pop Shot, a roll (one tyre) sends the ball round that side and back to the same spot. Leave the ball alone and it drops back onto the car. The flip that hits it is the shot and nothing else: it gives you no speed.
 
 ## Play a friend online
 

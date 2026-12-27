@@ -1,18 +1,18 @@
-// Flip Shot at night: a pixel arcade. A slate blacktop with fat white lines, block letters at the ends and flat colours, drawn with few, big dots.
-import { World, hot, cv, dice } from './stage.js';
-const { sin, cos, PI, abs, floor, hypot, max, min } = Math;
+// Flip Shot at night: an arcade. A smooth slate blacktop with fat white lines, block letters at the ends and flat colours.
+import { World, dice } from './stage.js';
+const { sin, cos, PI, floor } = Math;
 
 const LETTER = { H: '10001 10001 10001 11111 10001 10001 10001', O: '11111 10001 10001 10001 10001 10001 11111', M: '10001 11011 11111 10101 10001 10001 10001', E: '11111 10000 10000 11110 10000 10000 11111', A: '11111 10001 10001 11111 10001 10001 10001', W: '10001 10001 10001 10101 11111 11011 10001', Y: '10001 10001 11111 00100 00100 00100 00100' };
 // one letter of 5 by 7 blocks. x, y: its top left corner, w, h: one block
 function letter(g, ch, x, y, w, h) { LETTER[ch].split(' ').forEach((row, j) => [...row].forEach((c, i) => { if (c === '1') g.fillRect(x + i * w, y + j * h, w + 0.02, h + 0.02); })); }
 
-// the blacktop, on a grid of small squares: two blues checkered together, darker and purple in places, with a few rust stains
+// the blacktop: slate blue, with wide soft patches of darker blue, purple and a little rust
 function blacktop(g, { L, W }) {
-  const n = 3, w = L * 2 * n, h = W * 2 * n, [c, q] = cv(w, h), rnd = dice(41), spots = Array.from({ length: 24 }, (_, i) => ({ x: rnd() * w, y: rnd() * h, r: (7 + rnd() * 15) * n, kind: i % 6 ? i % 2 : 2 })), check = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-  const PAINT = ['#2f355b', '#403f70', '#64434f']; q.fillStyle = '#383e66'; q.fillRect(0, 0, w, h);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (const s of spots) { const d = hypot((x - s.x) / 1.7, y - s.y) / s.r; if (d < 1 && (1 - d) * (s.kind === 2 ? 0.4 : 0.8) > (check[(y % 4) * 4 + x % 4] + 0.5) / 16 + (rnd() - 0.5) * 0.12) { q.fillStyle = PAINT[s.kind]; q.fillRect(x, y, 1, 1); } }
-  q.fillStyle = '#262b4d'; for (let i = 0; i < 260; i++) { let x = floor(rnd() * w), y = floor(rnd() * h); for (let k = 0; k < 2 + rnd() * 5; k++) { q.fillRect(x, y, 1, 1); x += rnd() < 0.7 ? 1 : 0; y += rnd() < 0.4 ? 1 : 0; } }
-  g.imageSmoothingEnabled = false; g.drawImage(c, -L, -W, L * 2, W * 2);
+  const rnd = dice(41), PAINT = ['47,53,91', '64,63,112', '100,67,79'];
+  for (let i = 0; i < 24; i++) {
+    const kind = i % 6 ? i % 2 : 2, r = 7 + rnd() * 15, q = g.createRadialGradient(0, 0, 0, 0, 0, r); for (const [at, a] of [[0, 1], [0.35, 0.7], [0.7, 0.2], [1, 0]]) q.addColorStop(at, `rgba(${PAINT[kind]},${a * (kind === 2 ? 0.35 : 0.75)})`);
+    g.save(); g.translate((rnd() * 2 - 1) * L, (rnd() * 2 - 1) * W); g.scale(1.7, 1); g.fillStyle = q; g.fillRect(-r, -r, r * 2, r * 2); g.restore();
+  }
 }
 // HOME and AWAY, half on each side of the lane, upright for whoever is driving at that end
 function ends(g) {
@@ -21,7 +21,7 @@ function ends(g) {
 }
 
 export const flip = {
-  night: true, pixel: 300, shades: 18, scan: 0.05,
+  night: true,
   css: { night: '#10143a', sun: '#ffd23e', ink: '#10143a', panel: '#141a48', round: '0px' },
   sky: { top: 0x0a0d2a, mid: 0x1a1c50, low: 0x3d2a6a, moon: [0.62, 0.3, -0.72], moonSize: 0.06, moonColor: 0xd9d4ff, stars: 1.2 },
   fog: [0x2c2660, 170, 520],

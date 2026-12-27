@@ -1,9 +1,13 @@
 // The three rooftop versions: same court and cars, a different way to shoot, a different time of day.
 import { TEAMS } from './config.js';
+import { nightLook } from '../night/stage.js';
+import { roof } from '../night/roof.js';
+import { flip } from '../night/flip.js';
+import { pop } from '../night/pop.js';
 
 export const VERSIONS = {
   aim: {
-    name: 'Rooftop', title: 'RC Basketball League', lead: 'Hold Shoot, aim the ball up or down, let go. Flip to go faster and to take the ball.',
+    night: roof, name: 'Rooftop', title: 'RC Basketball League', lead: 'Hold Shoot, aim the ball up or down, let go. Flip to go faster and to take the ball.',
     pads: ['L', 'Shoot', 'R'], tip: 'Slide off the bottom to fake',
     hint: {
       keys: 'WASD to drive, Space to flip. With the ball: hold Space, aim with the arrow keys, let go to shoot. Or hold the mouse button and move',
@@ -24,7 +28,7 @@ export const VERSIONS = {
     },
   },
   flip: {
-    name: 'Flip Shot', title: 'Flip Shot', lead: 'Your flip is your shot. Drive until the ring is under the hoop, then flip and the ball flies off the roof.',
+    night: flip, name: 'Flip Shot', title: 'Flip Shot', lead: 'Your flip is your shot. Drive until the ring is under the hoop, then flip and the ball flies off the roof.',
     pads: ['Curve', 'Flip shot', 'Curve'], tip: 'Faster goes further',
     hint: {
       keys: 'WASD to drive, Space to flip. With the ball a flip throws it: the faster you go, the further it lands. Flip when the ring is under the hoop, or Q or E to curve it along a faint line',
@@ -45,7 +49,7 @@ export const VERSIONS = {
     },
   },
   pop: {
-    name: 'Pop Shot', title: 'Pop Shot', lead: 'Tap to pop the ball up, tap again to flip up and hit it. Hit it high to go long, low to go short.',
+    night: pop, name: 'Pop Shot', title: 'Pop Shot', lead: 'Tap to pop the ball up, tap again to flip up and hit it. Hit it high to go long, low to go short.',
     pads: ['Roll', 'Pop', 'Roll'], tip: 'Hit it high to go far',
     hint: {
       keys: 'WASD to drive, Space to flip. With the ball: Space pops it up, Space again hits it. Hit it when the ring is under the hoop',
@@ -68,9 +72,9 @@ export const VERSIONS = {
 };
 
 const hex = (n) => '#' + n.toString(16).padStart(6, '0');
-export function dress(id) { // team names and colours, and the menu colours
-  const v = VERSIONS[id], root = document.documentElement.style;
+export function dress(id, dark = false) { // team names and colours, and the menu colours. dark: the night look
+  const v = VERSIONS[id], root = document.documentElement.style, css = dark ? nightLook(v.night).css : v.css;
   v.teams.forEach(([name, color], i) => { Object.assign(TEAMS[i], { name, color, css: hex(color) }); root.setProperty(i ? '--blaze' : '--volt', hex(color)); });
-  for (const k in v.css) root.setProperty('--' + k, v.css[k]);
+  for (const k in css) root.setProperty('--' + k, css[k]); if (dark) document.body.dataset.night = id; else delete document.body.dataset.night;
   document.body.dataset.version = id; return v;
 }

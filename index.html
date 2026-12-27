@@ -12,6 +12,7 @@
 <script>{ const v = new URLSearchParams(location.search).get('v'); if (['quick', 'sling', 'onetwo'].includes(v)) location.replace('twinstick/index.html?v=' + (v === 'sling' ? v : 'quick')); } // old links to Twin Stick</script>
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon-180.png">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="night/night.css">
 </head>
 <body data-view="menu">
 <canvas id="view" aria-label="Game view"></canvas>
@@ -23,6 +24,7 @@
   <p class="lead" id="lead"></p>
   <div class="modes" id="mains" role="group" aria-label="Games"><button data-version="aim"><b>Rooftop</b><span>Aim up and down</span></button><button data-version="flip"><b>Flip Shot</b><span>Your flip throws it</span></button><button data-version="pop"><b>Pop Shot</b><span>Pop it up, hit it</span></button><a href="twinstick/index.html?v=quick"><b>Quick Flick</b><span>Two sticks, let go</span></a><a href="twinstick/index.html?v=sling"><b>Slingshot</b><span>Two sticks, pull back</span></a><a href="shoebox/index.html"><b>Night Court</b><span>Neon strip, one button</span></a><a href="shoebox/index.html?v=blocks"><b>Block Party</b><span>Beach, big blocks</span></a><a href="junkyard/index.html"><b>Junkyard</b><span>Stretch up, block it</span></a></div>
   <div class="rows" id="rules">
+    <div class="pick" id="look" role="group" aria-label="Day or night"><button value="day">Day</button><button value="night">Night</button></div>
     <div class="pick" data-pick="mode" role="group" aria-label="Mode"><button value="1">1v1</button><button value="2">2v2</button><button value="3">3v3</button><button value="0">Free shoot</button></div>
     <div class="pick vs" data-pick="skill" role="group" aria-label="Rivals"><button value="0">Rookie</button><button value="1">Pro</button><button value="2">All-star</button></div>
     <div class="pick vs" data-pick="minutes" role="group" aria-label="Match length"><button value="2">2 min</button><button value="3">3 min</button><button value="5">5 min</button></div>
@@ -104,6 +106,6 @@
   <table><thead><tr><th></th><th>Points</th><th>Shots</th><th>Steals</th><th>Blocks</th></tr></thead><tbody id="box"></tbody></table>
   <button class="go" data-do="again">Rematch</button><nav><button data-do="menu">Menu</button></nav>
 </main>
-<script src="fresh.js" data-files="main audio bots carmodel config input other render sim versions ../net/state ../net/sync"></script>
+<script src="fresh.js" data-files="main audio bots carmodel config input other render sim versions ../net/state ../net/sync ../night/stage ../night/roof ../night/flip ../night/pop ../shoebox/js/glow ../shoebox/js/kit ../shoebox/js/stage ../shoebox/js/config ../shoebox/js/sim ../shoebox/js/bots"></script>
 </body>
 </html>

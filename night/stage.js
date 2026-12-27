@@ -1,0 +1,136 @@
+// Night for Rooftop, Flip Shot, Pop Shot, Quick Flick and Slingshot: the same court, cars and rules, drawn the way Night Court is.
+// Dark ground, a few lights that bleed into the air, and a floor that mirrors them. Each game brings its own small file with the colours,
+// the paint on the floor, the lights on the cars and what stands in the distance: roof.js, flip.js, pop.js, quick.js, sling.js. The options are at LOOK below.
+// The glow, the mirror and the building set (World) are Night Court's own.
+import * as T from '../vendor/three.min.js';
+import { Glow, Mirror } from '../shoebox/js/glow.js';
+import { World, place, hot, tick } from '../shoebox/js/kit.js';
+export { T, World, place, hot };
+const { sin, cos, PI, max, min, abs, hypot } = Math;
+export const cv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
+export const tex = (c) => { const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
+export const dice = (r = 7) => () => (r = (r * 16807) % 2147483647) / 2147483647; // the same "random" numbers every time
+
+// Everything a game's file can set. What it leaves out comes from here; objects are filled in one level deep.
+// Colours can be hot: hot(0xff3355, 2) is brighter than white and glows. Around 1.5 is a soft glow, 3 is a neon tube.
+export const LOOK = {
+  night: true,
+  css: { night: '#0b1030', sun: '#ffd58a', ink: '#0b1030' }, // the menu and the score
+  sky: { top: 0x050a1c, mid: 0x142350, low: 0x3a3560, moon: [0.5, 0.3, 0.8], moonSize: 0.04, moonColor: 0xfff0d0, stars: 1 },
+  fog: [0x2a2c56, 140, 460],                 // colour, where it starts, where it ends
+  light: { sky: 0x8fa4e8, ground: 0x3a3558, amount: 1.7, lamp: 0xffe2b8, power: 2.4, from: [-24, 62, 27] }, // the light that is everywhere, and the one that throws shadows
+  shine: { sky: 0x1a2450, lamps: [0x9fc0ff, 0xffd9a8], power: 5, amount: 0.5 }, // what the car's paint reflects
+  floor: { base: '#262f4d', line: '#fff0d2', width: 0.28, zone: 0.2, key: 0.62, spot: '#e8932a', worn: 1, under: null, over: null }, // zone, key: how strongly the team colours show inside the arc and under the hoop. under(g, court), over(g, court): paint of your own, below and above the lines. g is a canvas in court units with 0, 0 in the middle
+  wet: { puddles: 26, size: 60, dry: 0.12, wet: 0.6, ripple: 1 },   // how much the floor mirrors
+  wall: { color: 0x20263c, tint: 0.3, edge: 'team', edgeGlow: 2.2, edgeHeight: 0.3, seam: 0xffa53a, seamGlow: 2, seamWidth: 0.22, glass: 0.012, posts: 0x4a5272, rail: 0x7a86b0, railGlow: 0 }, // the curved wall. edge: the light along its top, seam: the one along its foot. 'team', a colour, or null for none
+  hoop: { frame: 'team', frameGlow: 2.6, inner: 0xfff3d8, innerGlow: 1.6, rim: 0xff7a22, rimGlow: 0.9, steel: 0x3a4262, net: 0.85, board: 0.16 },
+  car: { // the lights on every car
+    ring: null, ringGlow: 1.8, ringAt: 0.8, ringThick: 0.035, // a thin hoop of light on both sides of each tyre. 'team', 'paint', a colour, or null. ringAt: 0.6 is the wheel rim, 0.95 the tread
+    spot: null, spotGlow: 0.6, spotSize: 3.4,                  // a soft pool of light on the floor under each tyre
+    under: 'team', underGlow: 0.4, underSize: 7.6,             // one big pool under the whole car
+    beam: null, beamGlow: 0.35, beamLong: 15,                  // headlights on the floor ahead
+    lamp: 0xfff1c4, lampGlow: 1.8, tail: 0xff3324, tailGlow: 1.8, trim: 'team', trimGlow: 1.2, tyre: 1, // tyre: 0.4 makes the rubber darker
+  },
+  ball: '#ff7d26', seam: '#1a0d0a', ballGlow: 0.22, dot: 0xfff0cc, sparks: 1.5,
+  crowd: true, fans: 0.7, seat: 0x23283f, steel: 0x3a4262,       // crowd: false for nobody there. fans: how brightly they show
+  bloom: 0.55, edge: 0.35,                                         // how far the light bleeds, and how dark the corners of the screen are
+  skin: {},                                                        // the light on what you build(), see World
+  build: null,                                                     // build(night, w): put up the scenery. Returns (t, dt, cheer, calm) => {} if something moves
+};
+const full = (k) => { const o = { ...LOOK, ...k }; for (const n in LOOK) { const v = LOOK[n]; if (v && typeof v === 'object' && !Array.isArray(v) && !v.isColor) o[n] = { ...v, ...k[n] }; } return o; };
+const own = new Map(); export const nightLook = (k) => { if (!own.has(k)) own.set(k, full(k)); return own.get(k); };
+
+let soft, ray, ring = {};
+const softTex = () => soft || (soft = (() => { const [c, g] = cv(128, 128), q = g.createRadialGradient(64, 64, 0, 64, 64, 64); for (let i = 0; i <= 10; i++) { const t = i / 10; q.addColorStop(t, `rgba(255,255,255,${(1 - t) ** 2.2})`); } g.fillStyle = q; g.fillRect(0, 0, 128, 128); return tex(c); })());
+const rayTex = () => ray || (ray = (() => { const [c, g] = cv(128, 256), im = g.createImageData(128, 256); for (let y = 0; y < 256; y++) for (let x = 0; x < 128; x++) { const v = 1 - y / 255, w = 0.14 + v * 0.8, u = abs(x - 63.5) / 63.5, a = max(0, 1 - (u / w) ** 2) * (1 - v) ** 1.5 * min(1, v * 14), i = (y * 128 + x) * 4; im.data[i] = im.data[i + 1] = im.data[i + 2] = 255; im.data[i + 3] = a * 255; } g.putImageData(im, 0, 0); return tex(c); })());
+const add = (map, color, k, o = {}) => new T.MeshBasicMaterial({ map, color: hot(color, k), transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: false, ...o });
+
+export class Night {
+  // stage: the game's own Stage, with the scene to fill. parts: the game's sizes and shapes
+  constructor(stage, k, parts) {
+    Object.assign(this, parts); this.stage = stage; this.k = k; this.scene = stage.scene; this.mirror = new Mirror(stage.r); this.glow = stage.bloom || (stage.bloom = new Glow(stage.r, stage.mobile)); this.glow.on = true; this.bin = [this.mirror.rt];
+    this.glow.out.uniforms.edge.value = k.edge; stage.r.toneMapping = T.NoToneMapping; stage.r.toneMappingExposure = 1;
+  }
+  dispose() { for (const o of this.bin) o.dispose(); }
+  colour(c, team, paint) { return c === 'team' ? this.TEAMS[team].color : c === 'paint' ? paint : c; }
+  put(geo, m, mirrored = false, p = this.scene) { const o = new T.Mesh(geo, m); p.add(o); if (mirrored) this.mirror.add(o); return o; }
+
+  // ── sky and light ──
+  sky() {
+    const { scene: s, k, stage } = this, q = k.sky, m = new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, uniforms: { top: { value: new T.Color(q.top) }, mid: { value: new T.Color(q.mid) }, low: { value: new T.Color(q.low) }, moon: { value: new T.Vector3(...(q.moon || [0, -1, 0])).normalize() }, mc: { value: q.moon ? hot(q.moonColor, 1.9) : new T.Color(0) }, ms: { value: q.moon ? q.moonSize : 0 }, stars: { value: q.stars }, t: { value: 0 } },
+      vertexShader: 'varying vec3 d; void main() { d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+      fragmentShader: `varying vec3 d; uniform vec3 top, mid, low, moon, mc; uniform float ms, stars, t; float h(vec3 p) { return fract(sin(dot(p, vec3(12.99, 78.23, 37.72))) * 43758.55); }
+        void main() { vec3 n = normalize(d); float y = max(n.y, 0.); vec3 c = mix(mix(low, mid, smoothstep(0., .22, y)), top, smoothstep(.15, .75, y)); vec3 g = n * 150., i = floor(g), f = fract(g) - .5; float r = h(i); if (r > .986) c += stars * vec3(.9, .95, 1.1) * smoothstep(.34, .05, length(f)) * (.35 + fract(r * 971.) * 1.3) * (.8 + .2 * sin(t * 2. + r * 900.)) * smoothstep(.02, .25, n.y);
+          float a = distance(n, moon); c += mc * .1 * exp(-a * 7.); vec3 q = n * 60.; c = mix(c, mc * (.86 + .14 * sin(q.x * 1.3) * sin(q.y * 1.7)), smoothstep(ms, ms * .93, a)); gl_FragColor = vec4(c, 1.); }` });
+    const dome = this.dome = new T.Mesh(new T.SphereGeometry(560, 32, 20), m); dome.frustumCulled = false; dome.renderOrder = -10; s.add(dome); s.background = new T.Color(q.low); s.fog = new T.Fog(...k.fog);
+    // what the paint reflects: a dark room with a few soft lamps
+    const pm = new T.PMREMGenerator(stage.r), es = new T.Scene(), e = k.shine; es.background = new T.Color(e.sky); for (let i = 0; i < 4; i++) { const l = new T.Mesh(new T.BoxGeometry(12, 1, 6), new T.MeshBasicMaterial({ color: hot(e.lamps[i % e.lamps.length], e.power) })); l.position.set(i < 2 ? 14 : -14, 18, i % 2 ? 14 : -14); es.add(l); }
+    const rt = pm.fromScene(es, 0.03); es.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); }); pm.dispose(); this.bin.push(rt); s.environment = rt.texture; s.environmentIntensity = e.amount;
+    const l = k.light; s.add(new T.HemisphereLight(l.sky, l.ground, l.amount)); const sun = new T.DirectionalLight(l.lamp, l.power); sun.position.set(...l.from); return sun; // the game sets up its shadows, the same as by day
+  }
+
+  build() { this.floor(); this.walls(); this.hoops(); const w = new World(this.k.skin); this.move = this.k.build?.(this, w) || null; if (w.p.length) w.mesh(this.scene, this); if (this.k.crowd) this.stage.crowd(); else this.stage.fans = []; }
+
+  // ── the court ──
+  floorPaint() {
+    const { COURT, HOOP, THROW, TEAMS } = this, k = this.k.floor, S = 20, L = COURT.halfL, W = COURT.halfW, HX = L - HOOP.aim, K = L - 27, w = L * 2 * S, h = W * 2 * S, [c, g] = cv(w, h), rnd = dice(11), court = { L, W, HX, K, three: THROW.threeLine, R: HOOP.R, S: HOOP.S, TEAMS, rnd };
+    g.fillStyle = k.base; g.fillRect(0, 0, w, h); g.save(); g.translate(w / 2, h / 2); g.scale(S, S); if (k.under) { g.save(); k.under(g, court); g.restore(); }
+    const line = (f, width = k.width, c = k.line) => { g.lineWidth = width; g.strokeStyle = c; g.beginPath(); f(); g.stroke(); };
+    TEAMS.forEach((t, i) => { const s = i ? 1 : -1, x = s > 0 ? K : -L; g.fillStyle = t.css; g.globalAlpha = k.zone; g.beginPath(); g.arc(s * HX, 0, THROW.threeLine, 0, 7); g.fill(); g.globalAlpha = k.key; g.fillRect(x, -9, L - K, 18); g.globalAlpha = 1;
+      if (k.width) { line(() => g.rect(s > 0 ? K : -L - 1, -9, L - K + 1, 18)); line(() => g.arc(s * K, 0, 7, 0, 7)); line(() => g.arc(s * HX, 0, THROW.threeLine, 0, 7)); }
+      line(() => { g.moveTo(s * L, -HOOP.R); g.lineTo(s * (L - HOOP.S), -HOOP.R); g.arc(s * (L - HOOP.S), 0, HOOP.R, -PI / 2, PI / 2, s > 0); g.lineTo(s * L, HOOP.R); }, 0.34); }); // the outline of the hoop, straight below it
+    if (k.width) line(() => { g.moveTo(0, -W); g.lineTo(0, W); }); if (k.spot) { g.fillStyle = k.line; g.beginPath(); g.arc(0, 0, 7, 0, 7); g.fill(); g.fillStyle = k.spot; g.beginPath(); g.arc(0, 0, 6.6, 0, 7); g.fill(); } if (k.over) { g.save(); k.over(g, court); g.restore(); } g.restore();
+    if (k.worn) { // tyre marks and grit
+      g.lineCap = 'round'; for (let i = 0; i < 20 * k.worn; i++) { const x = rnd() * w, y = rnd() * h, r = (5 + rnd() * 12) * S, a = rnd() * 7, l = 0.4 + rnd() * 1.1; for (const o of [0, 3.2 * S]) { g.strokeStyle = `rgba(6,7,16,${0.1 + rnd() * 0.14})`; g.lineWidth = 0.6 * S; g.beginPath(); g.arc(x, y, r + o, a, a + l); g.stroke(); } }
+      for (let i = 0; i < 26000 * k.worn; i++) { g.fillStyle = rnd() < 0.55 ? `rgba(4,5,14,${rnd() * 0.35})` : `rgba(210,220,255,${rnd() * 0.11})`; const s = 0.7 + rnd() * 1.8; g.fillRect(rnd() * w, rnd() * h, s, s); }
+    } return tex(c);
+  }
+  puddles() { // white = standing water
+    const { puddles: n, size } = this.k.wet, [c, g] = cv(1024, 652), rnd = dice(23), jit = (n) => (rnd() - 0.5) * n; g.fillStyle = '#1c1c1c'; g.fillRect(0, 0, 1024, 652); g.filter = 'blur(5px)'; for (let i = 0; i < n; i++) { const x = rnd() * 1024, y = rnd() * 652, r = size * (0.35 + rnd()); g.fillStyle = `rgba(255,255,255,${0.35 + rnd() * 0.55})`; for (let j = 0; j < 6; j++) { g.beginPath(); g.ellipse(x + jit(r * 1.7), y + jit(r * 0.9), r * (0.4 + rnd() * 0.6), r * (0.25 + rnd() * 0.35), jit(1), 0, 7); g.fill(); } } g.filter = 'none'; const t = new T.CanvasTexture(c); this.bin.push(t); return t;
+  }
+  floor() {
+    const { halfL: L, halfW: W, corner: C, fillet: F } = this.COURT, s = new T.Shape(), l = L - F, w = W - F, c = C - F;
+    s.moveTo(-l + c, -w); s.lineTo(l - c, -w); s.absarc(l - c, -w + c, c, -PI / 2, 0); s.lineTo(l, w - c); s.absarc(l - c, w - c, c, 0, PI / 2); s.lineTo(-l + c, w); s.absarc(-l + c, w - c, c, PI / 2, PI); s.lineTo(-l, -w + c); s.absarc(-l + c, -w + c, c, PI, PI * 1.5);
+    const g = new T.ShapeGeometry(s, 12), p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / (2 * L) + 0.5, p.getY(i) / (2 * W) + 0.5); g.rotateX(-PI / 2);
+    const m = new T.MeshStandardMaterial({ map: this.floorPaint(), roughness: 0.8, envMapIntensity: 0 }); this.mirror.wet(m, this.puddles(), this.k.wet); this.put(g, m).receiveShadow = true;
+  }
+  walls() {
+    const { COURT: { halfL: L, halfW: W, corner: C, fillet: F, wall: H }, TEAMS, sweep, perimeter } = this, k = this.k.wall, q = new T.Color(), base = new T.Color(k.color), A = TEAMS.map((t) => new T.Color(t.color)), side = { side: T.DoubleSide, vertexColors: true };
+    const ramp = []; for (let i = 0; i <= 8; i++) { const a = i / 8 * PI / 2; ramp.push([F - sin(a) * F, F - cos(a) * F]); }
+    this.put(sweep(ramp, (x, t) => q.copy(base).lerp(A[x > 0 ? 1 : 0], k.tint * t * t)), new T.MeshStandardMaterial({ ...side, roughness: 0.6, envMapIntensity: 0.25 })).receiveShadow = true;
+    const strip = (profile, c, glow, mirrored) => this.put(sweep(profile, (x) => q.set(this.colour(c, x > 0 ? 1 : 0)).multiplyScalar(glow)), new T.MeshBasicMaterial({ ...side, fog: false }), mirrored);
+    if (k.edge !== null) strip([[0, F], [0, F + k.edgeHeight]], k.edge, k.edgeGlow, true); if (k.seam !== null) strip([[F + k.seamWidth / 2, 0.05], [F - k.seamWidth / 2, 0.06]], k.seam, k.seamGlow);
+    if (k.rail !== null) strip([[0, H - 0.08], [0, H + 0.08]], k.rail, k.railGlow || 1); if (k.glass) this.put(sweep([[0, F + 0.45], [0, H]], () => q.set(0xffffff)), new T.MeshBasicMaterial({ ...side, transparent: true, opacity: k.glass, depthWrite: false }));
+    if (k.posts !== null) { const posts = perimeter(3); for (let x = -(L - C) + 10; x < L - C; x += 9.5) posts.push([x, W, 0, 1], [x, -W, 0, -1]); for (const z of [-14, 14]) posts.push([L, z, 1, 0], [-L, z, -1, 0]); const im = new T.InstancedMesh(new T.BoxGeometry(0.22, H - F, 0.22), new T.MeshLambertMaterial({ color: k.posts }), posts.length), o = new T.Object3D(); posts.forEach((p, i) => { o.position.set(p[0] + p[2] * 0.25, (H + F) / 2, p[1] + p[3] * 0.25); o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); this.scene.add(im); }
+  }
+  hoops() {
+    const { HOOPS, HOOP: { S, R, y, tube }, COURT, TEAMS, stage, hoopLine, makeNet } = this, k = this.k.hoop; stage.nets = []; stage.rims = [];
+    HOOPS.forEach((h, team) => {
+      const s = Math.sign(h.x), X = s * COURT.halfL, wx = X - s * 0.1, bar = (geo, m, x, y, z, mirrored) => { geo.translate(x, y, z); return this.put(geo, m, mirrored); }, lit = (c, g) => new T.MeshBasicMaterial({ color: hot(this.colour(c, 1 - team), g), fog: false });
+      if (k.board) bar(new T.BoxGeometry(0.08, 9, 15), new T.MeshStandardMaterial({ color: 0xbcd2ff, transparent: true, opacity: k.board, roughness: 0.2, depthWrite: false }), wx, y + 4.4, 0);
+      const f = lit(k.frame, k.frameGlow), n = lit(k.inner, k.innerGlow); for (const q of [-1, 1]) { bar(new T.BoxGeometry(0.24, 0.32, 15.32), f, wx, y + 4.4 + q * 4.5, 0, true); bar(new T.BoxGeometry(0.24, 9, 0.32), f, wx, y + 4.4, q * 7.5, true); bar(new T.BoxGeometry(0.2, 0.2, 5.2), n, wx, y + 3.3 + q * 1.8, 0, true); bar(new T.BoxGeometry(0.2, 3.6, 0.2), n, wx, y + 3.3, q * 2.5, true); }
+      const pts = hoopLine(40).map(([a, z]) => new T.Vector3(-s * a, 0, z)), path = new T.CurvePath(); pts.push(pts[0]); for (let i = 1; i < pts.length; i++) path.add(new T.LineCurve3(pts[i - 1], pts[i]));
+      const rim = bar(new T.TubeGeometry(path, 150, tube, 8, false), new T.MeshStandardMaterial({ color: k.rim, emissive: hot(k.rim, k.rimGlow), roughness: 0.4 }), X, y, 0, true); rim.castShadow = true;
+      const steel = new T.MeshStandardMaterial({ color: k.steel, roughness: 0.5, metalness: 0.3 }); bar(new T.BoxGeometry(0.5, 0.9, 2 * R + 1.6), steel, X + s * 0.05, y - 0.1, 0); for (const q of [-1, 1]) bar(new T.BoxGeometry(S + 2.4, 0.26, 0.3).rotateZ(s * 0.52), steel, X - s * (S + 1.4) / 2, y - 1.1, q * (R + 0.15));
+      const net = makeNet(s); net.position.set(X, y - 0.1, 0); net.material.opacity = k.net; this.scene.add(net); stage.nets.push(net); stage.rims.push(rim);
+    });
+  }
+
+  // ── the lights on a car. m: what makeCar returned ──
+  car(m, team, paint) {
+    const k = this.k.car, { ARM } = this, mat = m.mat, r = ARM.tyre; const floor = (w, d, map, c, g) => { const geo = new T.PlaneGeometry(w, d).rotateX(-PI / 2), q = add(map, this.colour(c, team, paint), g); m.own.push(geo); this.nth = (this.nth || 0) + 1; mat['glow' + this.nth] = q; return new T.Mesh(geo, q); };
+    m.under.material.map = softTex(); if (k.under === null) m.under.material.opacity = 0; else { m.under.material.color.copy(hot(this.colour(k.under, team, paint), k.underGlow)); m.under.material.opacity = 1; } m.under.scale.setScalar(k.underSize / 7.6);
+    const pools = new T.Group(); pools.scale.setScalar(7.6 / k.underSize); m.under.add(pools);
+    if (k.spot !== null) for (const x of [-1, 1]) for (const z of [-1, 1]) { const o = floor(k.spotSize, k.spotSize, softTex(), k.spot, k.spotGlow); o.position.set(x * ARM.track, 0.02, z * ARM.length); pools.add(o); }
+    if (k.beam !== null) { const o = floor(k.beamLong * 0.8, k.beamLong, rayTex(), k.beam, k.beamGlow); o.rotation.y = PI; o.position.set(0, 0.03, 2 + k.beamLong / 2); pools.add(o); }
+    if (k.ring !== null) { const id = k.ringAt + ' ' + k.ringThick, g = ring[id] || (ring[id] = new T.TorusGeometry(k.ringAt * r, k.ringThick, 6, 40).rotateY(PI / 2)), q = mat.ring = new T.MeshBasicMaterial({ color: hot(this.colour(k.ring, team, paint), k.ringGlow), fog: false }), x = 0.4 - max(0, k.ringAt - 0.76) * 0.45; for (const w of m.spin) for (const s of [-1, 1]) { const o = new T.Mesh(g, q); o.position.x = s * x; w.add(o); } }
+    mat.lamp.color.copy(hot(k.lamp, k.lampGlow)); mat.tail.color.copy(hot(k.tail, k.tailGlow)); if (k.trim !== null) mat.light.color.copy(hot(this.colour(k.trim, team, paint), k.trimGlow)); mat.wheel.color.multiplyScalar(k.tyre); mat.stud.color.multiplyScalar(k.tyre);
+    m.body.traverse((o) => { if (o.isSprite) { o.material.color.set(k.lamp); o.material.opacity = 0.4; } });
+  }
+
+  size(w, h) { this.glow.size(w, h); this.mirror.size(w, h); }
+  // a slow phone gives up the reflections first, then the glow. Returns how to put it back
+  ease() { const o = this.mirror.on ? this.mirror : this.glow.on ? this.glow : null; if (!o) return null; o.on = false; return () => { o.on = true; }; }
+  step(t, dt, cheer, calm) { tick(t, dt, cheer, calm); this.dome.material.uniforms.t.value = calm ? 0 : t; this.move?.(t, dt, cheer, calm); }
+  paint(camera) { this.dome.position.copy(camera.position); this.mirror.render(camera); this.glow.render(this.scene, camera); if (this.glow.on) this.glow.out.uniforms.gain.value = this.k.bloom; }
+}

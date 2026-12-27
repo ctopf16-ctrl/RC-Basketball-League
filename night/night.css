@@ -1,0 +1,12 @@
+/* Night, in all five games: flat dark panels with round corners, and bright type. Each game sets --night, --sun, --ink, --panel and --round in its own file in this folder. */
+#look button{min-width:76px}
+@media(min-aspect-ratio:1/1){#look{position:absolute;top:calc(18px + var(--T));right:calc(24px + var(--R))}}
+[data-night]{--panel:#0c1122e0;--round:12px}
+[data-night] :is(header b,#clock,.go,.friend){transform:none;font-style:normal}[data-night] .go:active{transform:translateY(2px)}
+[data-night] #hud header{gap:0;border-radius:var(--round);overflow:hidden;background:var(--panel)}
+[data-night] #hud header b{color:#0a0e1c;padding:9px 10px}[data-night] #clock{background:none;font-weight:600;padding:10px 16px}
+[data-night] :is(.corner button,#hint){background:var(--panel);border-radius:var(--round)}
+[data-night] main button:not(.swatch button),[data-night] main :is(.modes,nav) a,[data-night] .friend{border-radius:var(--round)}
+[data-night] main[data-screen=menu] :is(.modes,.pick,nav) :is(button,a):not([aria-pressed=true]){background:var(--panel)}
+[data-night] .modes [aria-pressed=true]{background:var(--sun);color:var(--ink);border-color:#0000}[data-night] .pick [aria-pressed=true]{background:var(--sun);color:var(--ink)}
+[data-night] #toast{text-shadow:0 2px 14px var(--night)}

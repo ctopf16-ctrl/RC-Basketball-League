@@ -21,9 +21,12 @@ if (!PAINTS[save.paint]) save.paint = 0; if (!PAINTS[save.wheels]) save.wheels =
 const keep = () => { try { localStorage.setItem('rcbl-twin', JSON.stringify(save)); } catch {} };
 
 audio.setSound(save.sound);
-let ver = dress(save.version);
+// day or night: one choice for all five games, kept on its own
+const dark = { look: 'day' }; try { dark.look = localStorage.getItem('rcbl-look') || 'day'; } catch {} if (query.has('look')) dark.look = query.get('look'); if (dark.look !== 'night') dark.look = 'day';
+const look = () => dark.look === 'night' ? ver.night : ver.look;
+let ver = dress(save.version, dark.look === 'night');
 let stage, m, sync = null, mine = 0, looks = null, acc = 0, last = 0, paused = false, view = 'menu', toastT = 0;
-try { stage = new Stage($('view'), coarse, ver.look); } catch (e) { console.error(e); $('nogl').hidden = false; throw e; }
+try { stage = new Stage($('view'), coarse, look()); } catch (e) { console.error(e); $('nogl').hidden = false; throw e; }
 
 // ── screens ──
 const show = (v) => { view = v; body.dataset.view = v; document.querySelectorAll('[data-screen]').forEach(s => { s.hidden = s.dataset.screen !== v; }); };
@@ -34,7 +37,7 @@ function menu(v = 'menu') {
 }
 // swap to another way of shooting: new rules, new time of day
 function version(id) {
-  save.version = id; if (!net) keep(); if (location.search && !net) history.replaceState(null, '', location.pathname); ver = dress(id); stage.build(ver.look); stage.resize(); stage.setCars(m, save, mine, looks); stage.fresh = true; words();
+  save.version = id; if (!net) keep(); if (location.search && !net) history.replaceState(null, '', location.pathname); ver = dress(id, dark.look === 'night'); stage.build(look()); stage.resize(); stage.setCars(m, save, mine, looks); stage.fresh = true; words();
 }
 function words() { // everything on screen that depends on the version
   document.title = ver.name + ' · Twin Stick'; twin.sling = false;
@@ -56,6 +59,8 @@ function enter(practice) {
 const pause = (v) => { if (view !== 'play' && view !== 'pause') return; paused = v && !net; pad.clear(); show(v ? 'pause' : 'play'); };
 
 // ── option pickers ──
+const lookBox = $('look'), drawLook = () => lookBox.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.value === dark.look));
+lookBox.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || b.value === dark.look) return; dark.look = b.value; try { localStorage.setItem('rcbl-look', b.value); } catch {} drawLook(); version(save.version); }); drawLook();
 const picks = (box) => { const k = box.dataset.pick; const draw = () => box.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(save[k]) === b.value)); box.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; save[k] = b.value; keep(); draw(); $('rules').dataset.free = save.mode === '0'; }); draw(); };
 document.querySelectorAll('[data-pick]').forEach(picks); $('rules').dataset.free = save.mode === '0';
 for (const k of ['paint', 'wheels']) {

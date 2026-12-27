@@ -5,7 +5,7 @@ const R = 54, DEAD = 0.08;       // thumb travel in pixels from the middle to fu
 const LONG = 1.4;                // Slingshot: how much further you can pull back while you aim, so small moves count for less
 const EASE = 0.06;               // a gamepad stick that gets from pushed to nearly home quicker than this was let go
 
-export const twin = { on: false, pulling: false, sling: false, side: [0, 1].map(() => ({ v: 0, id: null, y0: 0, far: 0, n: 0, f: 0, key: 0, was: 0, sweep: 1, pad: 0, padT: 0, home: false, log: [], back: R })) };
+export const twin = { pulling: false, sling: false, side: [0, 1].map(() => ({ v: 0, id: null, y0: 0, far: 0, n: 0, f: 0, key: 0, was: 0, sweep: 1, pad: 0, padT: 0, home: false, log: [], back: R })) };
 const least = () => twin.sling && twin.side.every((s) => (s.id !== null ? s.v : s.key || s.pad) < -TWIN.pullFrom) ? TWIN.pullFrom : TWIN.flick; // with the ball reared up, letting go always shoots
 const letGo = (s, v, from = TWIN.flick) => { if (abs(v) >= from) { s.f = max(-1, min(1, v)); s.n = (s.n + 1) % 4; } s.v = 0; };
 

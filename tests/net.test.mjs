@@ -1,15 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Match as Roof, STEP } from '../js/sim.js';
+import { Match as Twin } from '../twinstick/js/sim.js';
 import { Match as Box } from '../shoebox/js/sim.js';
-import { pack, unpack, ROOFTOP, SHOEBOX } from '../net/state.js';
+import { pack, unpack, ROOFTOP, TWINSTICK, SHOEBOX } from '../net/state.js';
 import { think as roofBrain } from '../js/bots.js';
+import { person } from '../tools/person.mjs';
 import { think as boxBrain } from '../shoebox/js/bots.js';
 import { Sync } from '../net/sync.js';
 
 const GAMES = [
   ['aim', Roof, { shot: 'aim' }, ROOFTOP], ['flip', Roof, { shot: 'flip' }, ROOFTOP], ['pop', Roof, { shot: 'pop' }, ROOFTOP],
-  ['quick', Roof, { shot: 'flip', twin: true }, ROOFTOP], ['sling', Roof, { shot: 'aim', twin: true }, ROOFTOP], ['onetwo', Roof, { shot: 'pop', twin: true }, ROOFTOP], ['shoebox', Box, {}, SHOEBOX],
+  ['quick', Twin, { shot: 'flip' }, TWINSTICK], ['sling', Twin, { shot: 'aim' }, TWINSTICK], ['shoebox', Box, {}, SHOEBOX],
   ['blocks', Box, { rules: 'blocks' }, SHOEBOX], ['tow', Box, { rules: 'tow' }, SHOEBOX],
 ];
 const wire = (o) => JSON.parse(JSON.stringify(o));
@@ -48,7 +50,7 @@ const boxGo = (k) => () => ({ aim: { x: Math.cos(k * 3 + performance.now() / 800
 const twinGo = (k) => () => { const t = performance.now() / 1000 + k * 0.4, n = Math.floor(t / 1.1), up = t % 1.1 < 0.8, dir = n % 4 === 3 ? -0.8 : 1, one = n % 3 === 0, l = up ? dir * (0.7 + 0.3 * Math.sin(t)) : 0, r = up || one ? dir : 0, c = n + (up ? 0 : 1), cr = c - Math.floor((c + 2) / 3); return { steer: 0, throttle: 0, twin: [l, r, dir, dir, c % 4, cr % 4] }; };
 
 for (const [name, Match, o, game] of GAMES) {
-  const go = game === SHOEBOX ? boxGo : o.twin ? twinGo : roofGo;
+  const go = game === SHOEBOX ? boxGo : game === TWINSTICK ? twinGo : roofGo;
   test(`${name}: both sides end up in the same match over a poor connection`, () => {
     const w = pair(Match, o, game, { lag: 0.08, jitter: 0.04, loss: 0.1 }); let off = 0, n = 0, ahead = 0;
     try {
@@ -76,14 +78,15 @@ test('a dropped connection stops the match for both, and it picks up again', () 
   } finally { w.end(); }
 });
 for (const [name, Match, o, game] of GAMES) test(`${name}: two friends on one team against the computer`, () => {
-  const w = pair(Match, o, game, { humans: [0, 1], size: 2 }), go = game === SHOEBOX ? boxGo : roofGo;
+  const w = pair(Match, o, game, { humans: [0, 1], size: 2 }), go = game === SHOEBOX ? boxGo : game === TWINSTICK ? twinGo : roofGo;
   try { for (let i = 0; i < 60 * 30; i++) w.frame(1 / 60, [go(0), go(1)]); assert.equal(w.host.m.cars.filter((c) => c.bot).length, 2); assert.ok(w.host.m.cars[0].team === 0 && w.host.m.cars[1].team === 0); assert.deepEqual(w.guest.m.score, w.host.m.score); } finally { w.end(); }
 });
 
 // real play: each side driven by a computer driver's brain, but through the same controls a person has
 for (const [name, Match, o, game] of GAMES) test(`${name}: a real match online scores the same on both sides`, () => {
   const w = pair(Match, o, game, { lag: 0.05, jitter: 0.02, loss: 0.03, seed: 8 }), brain = [{ seed: 0.4 }, { seed: 0.6 }], think = game === SHOEBOX ? boxBrain : roofBrain;
-  const go = [0, 1].map((k) => (m) => { const c = m.cars[k]; c.bot = brain[k]; const out = { ...think(m, c, STEP) }; c.bot = null; return { ...out, aim: game === SHOEBOX ? out.aim && { ...out.aim } : null }; });
+  const hands = {}, thumbs = (k) => (m) => { const p = hands[k] ??= person(m, k, { seed: k + 3 }); return p.step(); }; // two sticks: the pretend person, as only a person has those
+  const go = [0, 1].map((k) => game === TWINSTICK ? thumbs(k) : (m) => { const c = m.cars[k]; c.bot = brain[k]; const out = { ...think(m, c, STEP) }; c.bot = null; return { ...out, aim: game === SHOEBOX ? out.aim && { ...out.aim } : null }; });
   try {
     let snaps = 0; for (let i = 0; i < 60 * 150; i++) { const at = w.guest.m.cars[1].p, x = at.x, z = at.z, ph = w.guest.m.phase; w.frame(1 / 60, go); if (ph === 'play' && w.guest.m.phase === 'play' && Math.hypot(w.guest.m.cars[1].p.x - x, w.guest.m.cars[1].p.z - z) > 4) snaps++; }
     console.log(`${name}: ${w.host.m.score.join('-')}, ${w.host.m.phase}, guest pulled back ${snaps} times`); assert.ok(w.host.m.score[0] + w.host.m.score[1] > 0); assert.deepEqual(w.guest.m.score, w.host.m.score);

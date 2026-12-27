@@ -255,10 +255,10 @@ export class Stage {
     m.cars.forEach((c, i) => {
       const o = this.cars[i], S = this.sparks; o.root.position.set(L(c.prev.p.x, c.p.x), L(c.prev.p.y, c.p.y), L(c.prev.p.z, c.p.z));
       Y.set(L(c.prev.u.x, c.u.x), L(c.prev.u.y, c.u.y), L(c.prev.u.z, c.u.z)).normalize(); Z.set(L(c.prev.f.x, c.f.x), L(c.prev.f.y, c.f.y), L(c.prev.f.z, c.f.z)).normalize(); X.crossVectors(Y, Z).normalize(); M.makeBasis(X, Y, Z); o.root.quaternion.setFromRotationMatrix(M);
-      o.spin.forEach((w, k) => { w.rotation.x += (c.speed + (c.flip.t < FLIP.time ? 14 : 0) + (c.sticks ? (k < 2 ? -6 : 6) * c.w : 0)) * dt / ARM.tyre; }); // with two sticks each side turns at its own speed
+      for (const w of o.spin) w.rotation.x += (c.speed + (c.flip.t < FLIP.time ? 14 : 0)) * dt / ARM.tyre;
       // each arm swings on its own; the car stands up on whichever tyres are left on the ground
       const th = c.arms.map(a => a.prev - a.th > 2 ? L(a.prev, a.th + PI) : L(a.prev, a.th)), h = th.map(t => sin(t) * ARM.length);
-      th.forEach((t, k) => { o.arm[k].rotation.x = c.arms[k].dir < 0 ? -t : t; }); o.tilt.position.y = (h[0] + h[1]) / 2 - (m.ball.holder === c && m.ball.holdT < 0.36 ? 0.3 * sin(m.ball.holdT / 0.36 * PI) : 0) - (c.flip.t > FLIP.time && c.flip.t < FLIP.time + 0.16 ? 0.24 * sin((c.flip.t - FLIP.time) / 0.16 * PI) : 0); // sags as it takes the weight or lands a flip
+      th.forEach((t, k) => { o.arm[k].rotation.x = t; }); o.tilt.position.y = (h[0] + h[1]) / 2 - (m.ball.holder === c && m.ball.holdT < 0.36 ? 0.3 * sin(m.ball.holdT / 0.36 * PI) : 0) - (c.flip.t > FLIP.time && c.flip.t < FLIP.time + 0.16 ? 0.24 * sin((c.flip.t - FLIP.time) / 0.16 * PI) : 0); // sags as it takes the weight or lands a flip
       const lean = c.bend !== null && c.arms[0].state === 'up' ? -0.3 * c.bend * c.arms[0].q : 0; o.lean = (o.lean || 0) + (lean - (o.lean || 0)) * min(1, dt * 18); // tips toward where the shot will bend
       o.tilt.rotation.z = Math.atan2(h[0] - h[1], 2 * ARM.track) + o.lean;
       // the body leans back as the tyres lift, then snaps forward with the whip
@@ -326,12 +326,11 @@ export class Stage {
     const to = opt.followBall ? turn(way - this.yaw) * near : turn(nose + over + (aiming ? 0 : 0.4 * sin(off - over) * near) - this.yaw), k = to * (1 - exp(-(opt.followBall ? 4.2 : 7.5) * dt)), cap = 6.5 * dt;
     this.yaw += this.fresh ? 0 : max(-cap, min(cap, k)); this.dir.set(cos(this.yaw), 0, sin(this.yaw));
     // look up when the ball is high and ahead of us
-    const shot = !!me.sticks && !m.owner && (m.ball.shot?.by === me || (m.ball.last === me && by > 5 && m.ball.freeT < 2.5)); // two sticks: your thumbs are busy, so the camera keeps your own shot in view even as you drive under it
-    const ahead = shot ? 1 : max(0, cos(way - this.yaw)), ty = mix(2.2, min(q.y, 18), min(0.75, 8 / max(d, 5)) * ahead * (d < 6 && q.y < 4 ? 0 : 1));
+    const ahead = max(0, cos(way - this.yaw)), ty = mix(2.2, min(q.y, 18), min(0.75, 8 / max(d, 5)) * ahead * (d < 6 && q.y < 4 ? 0 : 1));
     this.tip = (this.tip || 0) + ((aiming ? me.aim * 9 : 0) - (this.tip || 0)) * min(1, dt * 7); // aiming high tilts the view up
     // a tall shot pulls the camera back so you see the whole rainbow and still see your car
-    const high = !m.owner && d < 60 ? min(1, max(0, (by - 9) / 13)) : me.sticks && m.ball.pop === me ? min(0.6, max(0, (by - 5) / 12)) : 0; this.air += (high - this.air) * (this.fresh ? 1 : 1 - exp(-(shot ? 8 : 3) * dt));
-    const back = (tall ? 21 : 18.5) + this.air * (shot ? 16 : 7) + this.tip * 0.45, want = new T.Vector3(p.x - this.dir.x * back, p.y + (tall ? 9.5 : 7.9) + this.air * 1.5, p.z - this.dir.z * back);
+    const high = !m.owner && d < 60 ? min(1, max(0, (by - 9) / 13)) : 0; this.air += (high - this.air) * (this.fresh ? 1 : 1 - exp(-3 * dt));
+    const back = (tall ? 21 : 18.5) + this.air * 7 + this.tip * 0.45, want = new T.Vector3(p.x - this.dir.x * back, p.y + (tall ? 9.5 : 7.9) + this.air * 1.5, p.z - this.dir.z * back);
     for (let i = 0; i < 3; i++) { shell(want, sh); if (sh.d < 0.8) { want.x += sh.x * (0.8 - sh.d); want.y += sh.y * (0.8 - sh.d); want.z += sh.z * (0.8 - sh.d); } }
     this.cam.lerp(want, this.fresh ? 1 : 1 - exp(-10 * dt));
     const lk = new T.Vector3(p.x + this.dir.x * 7, ty + this.tip * 0.5, p.z + this.dir.z * 7); this.look.lerp(lk, this.fresh ? 1 : 1 - exp(-7 * dt)); this.fresh = false;

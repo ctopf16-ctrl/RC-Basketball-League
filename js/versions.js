@@ -1,5 +1,4 @@
-// The rooftop versions: same court and cars, a different way to shoot, a different time of day.
-// The first three have one stick, the Twin Stick ones below have two.
+// The three rooftop versions: same court and cars, a different way to shoot, a different time of day.
 import { TEAMS } from './config.js';
 
 export const VERSIONS = {
@@ -67,36 +66,6 @@ export const VERSIONS = {
     },
   },
 };
-
-// Twin Stick: the same court and cars, but each stick drives the wheels on one side, and letting go flips that side.
-// `shot` is which of the three ways above the ball flies.
-const DAWN = {
-  sky: [[0, '#10394f'], [0.28, '#1f7a7d'], [0.41, '#7fc4a4'], [0.48, '#ffe3a1'], [0.52, '#fff3cf'], [0.56, '#3f7d78'], [1, '#0c2f3d']], stars: 0, cloud: 'rgba(255,240,205,.34)',
-  orb: [300, 236, '#fffdf0', '#fff0b8', '255,232,160', 22], fog: 0x8cc7ae, hemi: [0xf3ffe9, 0x3d6a66, 1.5], sun: [0xfff0c4, 2.5, -24, 58, 27], env: 0.7, exposure: 1.02,
-  floor: 'paint', line: '#fffbea', mark: '#ffcf4a', centre: '#0f3b46', ramp: 0x14505a, steel: 0x2c6a70, rail: 0xfff1cf, roof: 0x2b5a5c, seat: 0x2f6f70, towers: 0x2a5f63,
-  windows: ['#fff0b0', '#2d6b70', 0.42], city: [0.46, 0.08, 0.3, 0.34], ball: '#ee7a2a', seam: '#2c150b', dot: 0xffffff,
-};
-const TWIN = { twin: true, pads: ['L', 'Flip', 'R'], tip: '', keys: [], teams: [['Tangerines', 0xff8a1f], ['Plums', 0x9b4dff]], look: DAWN };
-const DRIVE = [['Drive', 'Left stick, left wheels. Right stick, right wheels. Both up to go, one further than the other to turn, one up and one down to spin on the spot.'],
-  ['Flip a side', 'Let go of a stick while you are pushing it and that side flips: up rolls you round that way at speed, down swings you round sharply. The wheels roll on for a moment while your thumb comes back.'],
-  ['Full flip', 'Let go of both together for speed, and to take the ball off a rival. Again as you land and each one is faster. Pull both back and let go to come out facing the other way.'],
-  ['Don\'t flip', 'Slide your thumb back to the middle before you lift it.'],
-  ['On a keyboard', 'W and S for the left wheels, up and down arrows (or I and K) for the right, A and D to turn. Letting go of a key flips. Hold Space while you let go and it doesn\'t.'],
-  ['On a gamepad', 'Left stick and right stick. Let one spring back to flip, ease it back to stop.']];
-const KEYS2 = 'W and S for the left wheels, up and down arrows for the right, A and D to turn. Letting go flips, unless you hold Space. ', PAD2 = 'Each stick drives the wheels on its side. Let one spring back to flip that side. ', TOUCH2 = 'Each thumb drives its own side. Lift it to flip that side. ';
-const say = (t) => ({ keys: KEYS2 + t, pad: PAD2 + t, touch: TOUCH2 + t });
-Object.assign(VERSIONS, {
-  quick: { ...TWIN, shot: 'flip', name: 'Quick Flick', line: 'Let go of both to shoot', title: 'Quick Flick', lead: 'A stick for the wheels on each side. Let go of both and the flip throws the ball.', css: { night: '#0d3340', sun: '#ffcf4a', ink: '#0d3340' }, drive: DRIVE,
-    hint: say('With the ball, let go of both when the ring turns gold'),
-    how: [['Shoot', 'With the ball, let go of both sticks together. The flip throws it off the roof, and the faster you go the further it lands. Go when the ring turns gold.'], ['Dodge', 'Let go of one stick and you roll to that side with the ball still on board. Pull both back as you drive and let go, and you turn round with it.'], ['Bend it', 'Let go while you are turning and the ball bends that way. The dots show it.'], ['Over the shoulder', 'Back up toward the hoop with both sticks down and let go.'], ['Pass', 'Flick toward a team-mate instead of the hoop.']] },
-  sling: { ...TWIN, shot: 'aim', name: 'Slingshot', line: 'Pull back, let go to shoot', title: 'Slingshot', lead: 'A stick for the wheels on each side. Pull both back like a slingshot and let go to shoot.', css: { night: '#0d3340', sun: '#ffcf4a', ink: '#0d3340' }, drive: DRIVE,
-    hint: say('With the ball, pull both back to aim and let go to shoot'),
-    how: [['Shoot', 'With the ball, pull both sticks back and the car rears up. Pull further to throw further, then let go. Take your time: nothing charges.'], ['Line up', 'Pull one side back more than the other and the car turns while you aim.'], ['Fake', 'Push back up past the middle and you keep the ball.'], ['Dodge', 'Let go while pushing up and you flip with the ball still on board: one side to roll, both to jump forward.'], ['Pass', 'With team-mates, a quick pull and let go passes.']] },
-  onetwo: { ...TWIN, shot: 'pop', name: 'One-Two', line: 'Flick it up, flick to hit', title: 'One-Two', lead: 'A stick for the wheels on each side. One flick pops the ball up, the next one hits it.', css: { night: '#0d3340', sun: '#ffcf4a', ink: '#0d3340' }, drive: DRIVE,
-    hint: say('With the ball, one flick pops it up and the next one hits it'),
-    how: [['Shoot', 'With the ball, let go of either stick and it pops up over your car. Let go of either one again to flip up and hit it.'], ['Set the distance', 'The higher the ball is when you hit it, the further it goes. The ring runs out and comes back, so you get two chances. Go when it turns gold. Close to the hoop, slow down before you pop it.'], ['Keep driving', 'Pop it with one thumb and steer with the other.'], ['Change your mind', 'Leave it alone and it drops back onto your car.'], ['Pass', 'Hit it toward a team-mate.']] },
-});
-export const rules = (id) => ({ shot: VERSIONS[id].shot || id, twin: !!VERSIONS[id].twin }); // what the match needs to know
 
 const hex = (n) => '#' + n.toString(16).padStart(6, '0');
 export function dress(id) { // team names and colours, and the menu colours

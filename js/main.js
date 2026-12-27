@@ -2,8 +2,7 @@ import { Match, STEP } from './sim.js';
 import { Stage } from './render.js';
 import { PAINTS, TEAMS } from './config.js';
 import { listen, read, pad } from './input.js';
-import { VERSIONS, dress, rules } from './versions.js';
-import { twin } from './twin.js';
+import { VERSIONS, dress } from './versions.js';
 import { OTHER } from './other.js';
 import { Sync } from '../net/sync.js';
 import { ROOFTOP } from '../net/state.js';
@@ -36,8 +35,6 @@ function version(id) {
 }
 function words() { // everything on screen that depends on the version
   document.title = ver.title === 'RC Basketball League' ? ver.title : ver.title + ' · RC Basketball League';
-  twin.on = !!ver.twin; twin.sling = false; body.dataset.twin = twin.on; $('mains').hidden = twin.on; $('twins').hidden = $('family').hidden = !twin.on; $('howFlip').hidden = $('howTable').hidden = twin.on; $('howTwin').hidden = !twin.on;
-  $('howTwin').innerHTML = (ver.drive || []).map(([a, b]) => `<li><b>${a}.</b> ${b}</li>`).join('');
   $('title').textContent = ver.title; $('lead').textContent = ver.lead; $('fake').textContent = ver.tip; hintText();
   document.querySelectorAll('[data-version]').forEach(b => { if (b !== body) b.setAttribute('aria-pressed', b.dataset.version === save.version); });
   $('howShoot').innerHTML = ver.how.map(([a, b]) => `<li><b>${a}.</b> ${b}</li>`).join('');
@@ -48,7 +45,7 @@ function words() { // everything on screen that depends on the version
 }
 function play() {
   audio.wake(); keep(); const practice = save.mode === '0';
-  newMatch({ ...rules(save.version), size: +save.mode || 1, skill: +save.skill, minutes: +save.minutes, practice }); enter(practice);
+  newMatch({ shot: save.version, size: +save.mode || 1, skill: +save.skill, minutes: +save.minutes, practice }); enter(practice);
   if (coarse && body.requestFullscreen) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {});
 }
 function enter(practice) {
@@ -65,7 +62,7 @@ for (const k of ['paint', 'wheels']) {
   $(k).addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; save[k] = +b.value; keep(); draw(); stage.setCars(m, save); }); draw();
 }
 document.querySelectorAll('[data-set]').forEach((i) => { const k = i.dataset.set; i.checked = !!save[k]; i.addEventListener('change', () => { save[k] = i.checked; keep(); document.querySelectorAll(`[data-set=${k}]`).forEach(o => { o.checked = i.checked; }); if (k === 'sound') audio.setSound(i.checked); }); });
-const acts = { mains: () => { version('aim'); menu(); }, play, again: play, garage: () => menu('garage'), how: () => menu('how'), menu: () => menu(), pause: () => pause(true), resume: () => pause(false), restart: play, cam: () => tap('cam'), other: () => menu('other') };
+const acts = { play, again: play, garage: () => menu('garage'), how: () => menu('how'), menu: () => menu(), pause: () => pause(true), resume: () => pause(false), restart: play, cam: () => tap('cam'), other: () => menu('other') };
 if (net) Object.assign(acts, { again: () => net.again(), menu: () => net.lobby() });
 document.addEventListener('click', (e) => { const v = e.target.closest('button[data-version]'); if (v && v.dataset.version !== save.version) version(v.dataset.version); const b = e.target.closest('[data-do]'); if (b) { audio.wake(); acts[b.dataset.do](); b.blur(); } });
 for (const t of ['pointerdown', 'touchend', 'keydown']) document.addEventListener(t, () => audio.wake()); // iPhones only count the end of a touch
@@ -86,8 +83,7 @@ function hud(force) {
   put('s0', m.score[0]); put('s1', m.score[1]);
   const t = m.practice || m.overtime ? m.clock : Math.ceil(m.clock); put('clock', (m.overtime ? '+' : '') + Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0'));
   $('clock').classList.toggle('low', !m.practice && !m.overtime && m.clock < 10);
-  const held = m.owner === me, aims = m.shot === 'aim' && !m.twin, up = me.arms.map(a => a.state === 'up' ? a.q : null), on = m.shot === 'aim' && (up[0] !== null || up[1] !== null), popped = m.ball.pop === me;
-  twin.sling = m.twin && m.shot === 'aim' && m.ball.holder === me; $('twin').classList.toggle('ball', held); $('twin').classList.toggle('good', held && !!stage.good);
+  const held = m.owner === me, aims = m.shot === 'aim', up = me.arms.map(a => a.state === 'up' ? a.q : null), on = aims && (up[0] !== null || up[1] !== null), popped = m.ball.pop === me;
   $('dial').hidden = !on; if (held && !pad.slide && pad.kind !== 'touch') pad.aim = 0.45; pad.slide = held && aims; $('tyres').classList.toggle('ball', held); $('tyres').classList.toggle('slide', held && aims); $('tyres').classList.toggle('hot', popped); $('tyres').classList.toggle('good', held && !!stage.good);
   put('padL', held ? ver.pads[0] : 'L'); put('mid', !held ? 'Flip' : popped ? 'Hit it' : ver.pads[1]); put('padR', held ? ver.pads[2] : 'R'); $('fake').hidden = !held;
   if (on) { // a dial that tilts with the ball, stretched so every change shows
@@ -146,14 +142,13 @@ if (net) {
   net.attach({ // last, as the match may start right here when your friend is ready first
     look: () => ({ paint: save.paint, wheels: save.wheels }),
     start(o) {
-      audio.wake(); mine = o.me; looks = o.looks; if (save.version !== o.options.shot) version(o.options.shot); newMatch({ ...o.options, ...rules(o.options.shot) }); sync = new Sync(m, { host: o.host, me: o.me, other: o.other, game: ROOFTOP, send: net.send });
+      audio.wake(); mine = o.me; looks = o.looks; if (save.version !== o.options.shot) version(o.options.shot); newMatch(o.options); sync = new Sync(m, { host: o.host, me: o.me, other: o.other, game: ROOFTOP, send: net.send });
       const t = m.cars[mine].team; body.dataset.team = t; enter(false); toast((m.cars[o.other].team === t ? 'You and your friend are ' : 'You are ') + TEAMS[t].name, '', `t${t} small`, 2.2);
     },
     receive: (d) => sync?.receive(d),
     stop() { sync = null; show('idle'); audio.hum(m.cars[0], 0, false); },
   });
 }
-$('twins').innerHTML = Object.entries(VERSIONS).filter(([, v]) => v.twin).map(([k, v]) => `<button data-version="${k}"><b>${v.name}</b><span>${v.line}</span></button>`).join('') + '<button data-do="mains"><b>Back</b><span>The main games</span></button>'; words();
 $('others').innerHTML = OTHER.map((g) => `<a href="${g.page}" style="--bg:${g.colours}"><b>${g.name}</b><span>${g.line}</span></a>`).join('');
 if (!net) menu(query.get('s') === 'other' ? 'other' : 'menu');
 $('load').remove(); requestAnimationFrame(frame);

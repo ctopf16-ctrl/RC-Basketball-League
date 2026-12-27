@@ -35,12 +35,21 @@ export const deref = (m, e) => { for (const k in e) if (isRef(e[k])) e[k] = m.ca
 const bit = (...b) => b.reduce((n, x, i) => n | (x ? 1 << i : 0), 0), r3 = (v) => Math.round(v * 1000) / 1000, V3 = ['x', 'y', 'z'];
 export const ROOFTOP = {
   controls: {
-    pack: (c) => c ? [r3(c.steer), r3(c.throttle), bit(c.drift, c.left, c.right, c.fake), c.aim == null ? null : r3(c.aim), c.bend == null ? null : r3(c.bend), ...(c.twin ? [c.twin.map(r3)] : [])] : [0, 0, 0, 0.45, null],
-    open: ([steer, throttle, b, aim, bend, twin]) => ({ ...(twin && { twin }), steer, throttle, drift: !!(b & 1), left: !!(b & 2), right: !!(b & 4), fake: !!(b & 8), aim, bend, direct: false }),
-    same: (a, b) => a[2] === b[2] && String(a[5]?.slice(2)) === String(b[5]?.slice(2)), // never skip over a flick
+    pack: (c) => c ? [r3(c.steer), r3(c.throttle), bit(c.drift, c.left, c.right, c.fake), c.aim == null ? null : r3(c.aim), c.bend == null ? null : r3(c.bend)] : [0, 0, 0, 0.45, null],
+    open: ([steer, throttle, b, aim, bend]) => ({ steer, throttle, drift: !!(b & 1), left: !!(b & 2), right: !!(b & 4), fake: !!(b & 8), aim, bend, direct: false }),
+    same: (a, b) => a[2] === b[2],
   },
   parts: (m) => [...m.cars.flatMap((c) => [{ o: c.p, p: c.prev.p, k: V3, far: 9 }, { o: c.f, p: c.prev.f, k: V3, far: 1.2 }, { o: c.u, p: c.prev.u, k: V3, far: 1.2 }]), { o: m.ball.p, p: m.ball.prev, k: V3, far: 12 }],
   mine: ['flip', 'pop', 'smack', 'shoot', 'throw', 'pass', 'fake'],
+};
+// Twin Stick: the same cars, but the controls are two sticks and a count of how often each was let go
+export const TWINSTICK = {
+  ...ROOFTOP,
+  controls: {
+    pack: (c) => c?.twin ? c.twin.map(r3) : [0, 0, 0, 0, -1, -1], // -1: no count yet, so the first real one isn't taken for a flick
+    open: (l) => ({ steer: 0, throttle: 0, drift: false, left: false, right: false, direct: false, twin: [...l] }),
+    same: (a, b) => String(a.slice(2)) === String(b.slice(2)), // never skip over a flick
+  },
 };
 export const SHOEBOX = {
   controls: {

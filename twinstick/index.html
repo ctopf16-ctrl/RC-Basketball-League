@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Twin Stick</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="description" content="Rooftop car basketball with two sticks, one for the wheels on each side. Let go to flip, and shoot with the flick.">
+<meta name="theme-color" content="#10394f">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Twin Stick">
+<link rel="manifest" href="../manifest.json"><link rel="icon" href="../icon.svg"><link rel="apple-touch-icon" href="../icon-180.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-view="menu">
+<canvas id="view" aria-label="Game view"></canvas>
+<p id="load">Rolling out the court…</p>
+<p id="nogl" hidden>This game needs WebGL. Try an up-to-date browser, or turn on hardware acceleration.</p>
+
+<main data-screen="menu">
+  <h1>Twin Stick</h1>
+  <p class="lead" id="lead"></p>
+  <div class="modes" id="modes" role="group" aria-label="How you shoot"></div>
+  <div class="rows" id="rules">
+    <div class="pick" data-pick="mode" role="group" aria-label="Mode"><button value="1">1v1</button><button value="2">2v2</button><button value="3">3v3</button><button value="0">Free shoot</button></div>
+    <div class="pick vs" data-pick="skill" role="group" aria-label="Rivals"><button value="0">Rookie</button><button value="1">Pro</button><button value="2">All-star</button></div>
+    <div class="pick vs" data-pick="minutes" role="group" aria-label="Match length"><button value="2">2 min</button><button value="3">3 min</button><button value="5">5 min</button></div>
+  </div>
+  <div class="acts"><div class="starts"><button class="go" data-do="play">Play</button><a class="friend" id="friend" href="../online/index.html">Play a friend</a></div>
+  <nav><button data-do="garage">Garage</button><button data-do="how">Controls and settings</button><a href="../index.html">Main games</a></nav></div>
+</main>
+
+<main data-screen="garage" hidden>
+  <h2>Garage</h2>
+  <p>Body: <b id="paintName"></b></p><div class="swatch" id="paint"></div>
+  <p>Tyres: <b id="wheelsName"></b></p><div class="swatch" id="wheels"></div>
+  <nav><button class="go" data-do="menu">Done</button></nav>
+</main>
+
+<main data-screen="how" class="wide" hidden>
+  <h2 id="howName">How to play</h2>
+  <ul id="howDrive"></ul>
+  <ul id="howShoot"></ul>
+  <ul>
+    <li><b>Pick it up.</b> Drive near a loose ball and it hops on. The arrow on the floor shows where it is.</li>
+    <li><b>Block.</b> Flip at a ball in the air to bat it or block a shot.</li>
+    <li><b>Dunk.</b> Drive up the wall beside the hoop, turn across above the rim and flick both sticks. The net only opens downwards.</li>
+    <li><b>After a basket.</b> The side that was scored on starts from its own end with the ball. Only the start of the game and overtime are a race for the middle. If you scored, use the pause to get back.</li>
+    <li><b>Score.</b> Two inside the arc or by dunk, three from outside. Tied at the buzzer? Next basket wins.</li>
+  </ul>
+  <div class="sets">
+    <label><input type="checkbox" id="setSound" data-set="sound"> Sound</label>
+    <label><input type="checkbox" id="setCam" data-set="followBall"> Camera locks onto the ball</label>
+    <label><input type="checkbox" id="setLine" data-set="line"> Longer aiming line (easier)</label>
+    <label><input type="checkbox" id="setCalm" data-set="calm"> Less camera shake</label>
+  </div>
+  <nav><button class="go" data-do="menu">Done</button></nav>
+</main>
+
+<section data-screen="play" id="hud" hidden>
+  <div id="twin" aria-label="Left and right wheels"><div><i class="rail"><b></b></i></div><div><i class="rail"><b></b></i></div></div>
+  <header><b class="t0" id="s0">0</b><span id="clock">3:00</span><b class="t1" id="s1">0</b></header>
+  <div class="corner"><button data-do="cam" aria-label="Switch camera">Cam</button><button data-do="pause" aria-label="Pause">Pause</button></div>
+  <p id="hint"></p>
+  <div id="toast" aria-live="polite"><b></b><span></span></div>
+  <div id="count"></div>
+  <div id="dial" hidden><i id="needle"></i><span id="range"></span></div>
+</section>
+
+<main data-screen="pause" class="mid" hidden>
+  <h2 id="pauseName">Paused</h2>
+  <button class="go" data-do="resume">Resume</button>
+  <div class="sets"><label><input type="checkbox" id="pSound" data-set="sound"> Sound</label><label><input type="checkbox" id="pCam" data-set="followBall"> Camera locks onto the ball</label></div>
+  <nav><button data-do="restart" class="alone">Restart</button><button data-do="menu">Quit to menu</button></nav>
+</main>
+
+<main data-screen="over" class="mid" hidden>
+  <h2 id="verdict">You win</h2><p id="final"></p>
+  <table><thead><tr><th></th><th>Points</th><th>Shots</th><th>Steals</th><th>Blocks</th></tr></thead><tbody id="box"></tbody></table>
+  <button class="go" data-do="again">Rematch</button><nav><button data-do="menu">Menu</button></nav>
+</main>
+<script src="../fresh.js" data-files="main audio bots carmodel config input render sim twin versions ../../net/state ../../net/sync"></script>
+</body>
+</html>

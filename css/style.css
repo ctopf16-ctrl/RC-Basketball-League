@@ -86,16 +86,5 @@ header b{min-width:66px;padding:8px 10px;color:#141236;transform:skewX(-9deg)}he
 @media(max-height:430px) and (min-aspect-ratio:1/1){.modes a{padding:5px 14px 6px}.friend{min-height:48px;padding:6px 20px;font-size:21px}.starts{flex-wrap:nowrap}.starts .go{padding:8px 30px}}
 @media(max-aspect-ratio:1/1){.modes{display:grid;grid-template-columns:1fr 1fr}.modes a{padding:8px 9px 9px;background:color-mix(in srgb,var(--night) 72%,#fff3)}.starts>*{flex:1 1 0}.starts .go{padding:12px 10px;align-self:auto}.friend{padding:8px 10px;white-space:nowrap}}
 @media(min-aspect-ratio:1/1){main[data-screen=menu] :is(.modes,.pick,nav) :is(button,a):not([aria-pressed=true]){background:color-mix(in srgb,var(--night) 58%,#8f8bd066)}main[data-screen=menu] :is(.modes,.pick,nav) :is(button,a):not([aria-pressed=true]):hover{background:color-mix(in srgb,var(--night) 40%,#8f8bd0aa)}}
-
-/* Twin Stick: a rail under each thumb */
-body:not([data-input=touch]) .rail{visibility:hidden}[data-twin=true] :is(#stick,#pads,#zone,.one),body:not([data-twin=true]) .two{display:none!important}
-#twin>div{position:absolute;inset:0 50% 0 0;pointer-events:auto;touch-action:none}#twin>div+div{inset:0 0 0 50%}
-.rail{position:absolute;top:calc(100% - 104px - var(--B));left:calc(84px + var(--L));width:78px;height:176px;margin:-88px -39px;border-radius:39px;border:3px solid #ffffff55;background:color-mix(in srgb,var(--night) 38%,#0000);pointer-events:none}#twin>div+div .rail{left:calc(100% - 84px - var(--R))}
-.rail::before,.rail::after{content:"";position:absolute;left:50%;width:14px;height:14px;margin-left:-7px;border:solid #ffffff99;border-width:4px 0 0 4px;transform:translateY(12px) rotate(45deg)}.rail::after{bottom:0;transform:translateY(-12px) rotate(225deg)}
-.rail b{position:absolute;z-index:1;left:50%;top:50%;width:62px;height:62px;margin:-31px;border-radius:50%;background:#fff8eacc;transform:translateY(calc(var(--v,0)*-54px))}
-.rail[data-on=held]{border-color:#ffffffaa}.rail[data-on=go]{border-color:var(--chalk)}.rail[data-on=go] b{background:var(--chalk);box-shadow:0 0 0 5px #ffffff40}
-#twin.ball .rail:is([data-on=go],[data-on=pull]){border-color:#e8762c}#twin.ball .rail:is([data-on=go],[data-on=pull]) b{background:#ff9446}#twin.good .rail b,#twin.good .rail[data-on] b{background:#ffd23e;box-shadow:0 0 0 6px #ffd23e66}#twin.good .rail{border-color:#ffd23e}
-.corner{z-index:2}.family b{color:var(--sun)}
-[data-twin=true][data-input=touch] #hint{top:auto;bottom:calc(10px + var(--B));max-width:min(360px,calc(100% - 270px - var(--L) - var(--R)));text-wrap:balance}
-@media(max-aspect-ratio:1/1){[data-twin=true][data-input=touch] #hint{bottom:calc(206px + var(--B));max-width:92%}.rail{left:calc(70px + var(--L))}#twin>div+div .rail{left:calc(100% - 70px - var(--R))}.family{display:none}}
-@media(max-aspect-ratio:1/1){[data-twin=true] #dial{top:calc(96px + var(--T,0px));width:92px;height:92px}[data-twin=true] #needle{width:86px}}
+/* six games on a small phone held sideways: one row, names only, so Play stays on the screen */
+@media(max-height:430px) and (min-aspect-ratio:1/1) and (max-width:1000px){.modes{flex-wrap:nowrap;width:100%}.modes button,.modes a{flex:1 1 auto;padding:7px 10px 6px;place-content:center;text-align:center}.modes b{font-size:clamp(17px,2.4vw,21px);white-space:nowrap}.modes span{display:none}}

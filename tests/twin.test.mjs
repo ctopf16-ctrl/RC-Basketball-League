@@ -1,14 +1,14 @@
 // Twin Stick: a stick for the wheels on each side, and letting go is a flick.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Match, STEP, HOOPS } from '../js/sim.js';
-import { COURT, HOOP, CAR, TWIN, FLIP } from '../js/config.js';
-import { twin, readTwin, clearTwin } from '../js/twin.js';
+import { Match, STEP, HOOPS } from '../twinstick/js/sim.js';
+import { COURT, HOOP, CAR, TWIN, FLIP } from '../twinstick/js/config.js';
+import { twin, readTwin, clearTwin } from '../twinstick/js/twin.js';
 import { free } from '../tools/person.mjs';
 
 const H = HOOPS[0], deg = (c) => Math.atan2(c.f.z, c.f.x) * 180 / Math.PI;
 // a script of [time, side or 'both', value], where null is letting go
-function play(shot, script, { secs = 2, ball = false, x = -40, z = 0, v = 0, y = CAR.rideHeight, m = new Match({ practice: true, shot, twin: true, seed: 3 }), each } = {}) {
+function play(shot, script, { secs = 2, ball = false, x = -40, z = 0, v = 0, y = CAR.rideHeight, m = new Match({ practice: true, shot, seed: 3 }), each } = {}) {
   const c = m.cars[0], s = [0, 0], f = [0, 0], n = [0, 0], seen = []; m.phase = 'play'; Object.assign(c.p, { x, y, z }); c.f = { x: 1, y: 0, z: 0 }; c.v = { x: v, y: 0, z: 0 };
   if (ball) { m.grab(c); m.ball.holdT = 1; m.events.length = 0; } else Object.assign(m.ball.p, { x: -60, y: 1.7, z: 34 });
   const todo = script.flatMap(([t, k, w]) => k === 'both' ? [[t, 0, w], [t, 1, w]] : [[t, k, w]]).sort((a, b) => a[0] - b[0]);
@@ -48,7 +48,7 @@ test('flicking back turns you about, one side flicked back swings you round, one
   const p = play('flip', [go, [0.8, 0, -1], [0.88, 0, null]], { secs: 1.3 }), s = play('flip', [[0, 0, 1], [0, 1, -1], [0.05, 'both', null]], { secs: 1 }); assert.ok(deg(p.c) < -60, `${deg(p.c)}`); assert.ok(deg(s.c) > 80 && deg(s.c) < 110 && Math.abs(s.c.speed) < 12, `${deg(s.c)} ${s.c.speed}`);
 });
 test('a flick takes the ball off a rival', () => {
-  const m = new Match({ size: 1, skill: 0, shot: 'flip', twin: true, seed: 4 }), o = m.cars[1]; o.bot = null; Object.assign(o.p, { x: -8, y: CAR.rideHeight, z: 0 }); m.phase = 'play'; m.grab(o); o.safe = 0; m.events.length = 0;
+  const m = new Match({ size: 1, skill: 0, shot: 'flip', seed: 4 }), o = m.cars[1]; o.bot = null; Object.assign(o.p, { x: -8, y: CAR.rideHeight, z: 0 }); m.phase = 'play'; m.grab(o); o.safe = 0; m.events.length = 0;
   const r = play('flip', [go, [0.25, 'both', null]], { m, x: -22, secs: 0.8, v: 25 }); assert.ok(r.n('steal') === 1 && m.ball.holder === r.c); assert.equal(r.n('shoot') + r.n('throw'), 0, 'and does not throw it away');
 });
 
@@ -75,17 +75,12 @@ test('Slingshot: push back up to keep the ball, flick forward to flip with it, p
   const t = play('aim', [[0, 0, -0.4], [0, 1, -0.9]], { ball: true, secs: 1 }).c; assert.ok(deg(t) > 10 && t.arms[0].state === 'up', `${deg(t)}`);
   const again = play('aim', [[0, 'both', -0.7], [0.5, 0, null], [0.6, 1, null], [0.9, 'both', 1], [1.4, 'both', null]], { ball: true, secs: 2 }); assert.equal(again.n('flip'), 1, 'the next flick after a shot counts');
 });
-// ── One-Two ──
-test('One-Two: a flick pops it, the next hits it, letting go unevenly is still only the pop, and leaving it keeps it', () => {
-  const r = play('pop', [go, [0.6, 0, null], [0.68, 1, null], [1.0, 'both', 1], [1.4, 1, null]], { ball: true, x: -30, secs: 3 }); assert.deepEqual([r.n('pop'), r.n('smack')], [1, 1]); assert.ok(r.seen.find((e) => e.type === 'smack').at >= 1.4);
-  const sloppy = play('pop', [go, [0.6, 0, null], [0.76, 1, null]], { ball: true, secs: 1 }); assert.equal(sloppy.n('smack'), 0);
-  const k = play('pop', [[0, 0, 1], [0.1, 0, null]], { ball: true, secs: 3 }); assert.equal(k.m.ball.holder, k.c);
-});
+// ── both ──
 test('above the rim, letting go takes you down with the ball in every version', () => {
-  for (const shot of ['flip', 'aim', 'pop']) { const r = play(shot, [go, [0.1, 'both', null]], { ball: true, x: H.x - 7, y: HOOP.y + 6, v: 8, secs: 2.2 }); assert.ok(r.seen.some((e) => e.type === 'basket' && e.dunk), shot + ' ' + r.seen.map((e) => e.type)); }
+  for (const shot of ['flip', 'aim']) { const r = play(shot, [go, [0.1, 'both', null]], { ball: true, x: H.x - 7, y: HOOP.y + 6, v: 8, secs: 2.2 }); assert.ok(r.seen.some((e) => e.type === 'basket' && e.dunk), shot + ' ' + r.seen.map((e) => e.type)); }
 });
 test('a flick while waiting, or before the start, does nothing later', () => {
-  const m = new Match({ size: 1, skill: 0, shot: 'flip', twin: true, seed: 5 }), c = m.cars[0]; let n = 0; const seen = [], step = (v) => { m.step({ steer: 0, throttle: 0, twin: [v, v, 1, 1, n % 4, n % 4] }); seen.push(...m.events.splice(0).filter((e) => e.car === c).map((e) => e.type)); };
+  const m = new Match({ size: 1, skill: 0, shot: 'flip', seed: 5 }), c = m.cars[0]; let n = 0; const seen = [], step = (v) => { m.step({ steer: 0, throttle: 0, twin: [v, v, 1, 1, n % 4, n % 4] }); seen.push(...m.events.splice(0).filter((e) => e.car === c).map((e) => e.type)); };
   while (m.phase === 'ready') { n = Math.floor(m.time * 5); step(0); } for (let i = 0; i < 40; i++) step(1); assert.ok(!seen.includes('flip'));
   m.basket(1); while (m.phase !== 'inbound') step(0); while (m.phase === 'inbound') { n = Math.floor(m.time * 5); step(0); } seen.length = 0; for (let i = 0; i < 40; i++) step(1); assert.ok(!seen.length && m.ball.holder === c, String(seen));
 });
@@ -109,7 +104,7 @@ test('Quick Flick: turning round at speed keeps the ball, backing up to the hoop
 });
 test('Slingshot: a small or uneven pull still shoots, and getting or losing the ball while backing up does nothing by itself', () => {
   for (const [a, b] of [[-0.2, -0.2], [-0.3, -0.7], [-0.7, -0.3]]) for (const first of [0, 1]) { const r = play('aim', [[0, 0, a], [0, 1, b], [0.5, first, null], [0.55, 1 - first, null]], { ball: true, x: 20, secs: 1.2 }); assert.equal(r.n('throw') + r.n('shoot'), 1, `${a} ${b} ${first}`); assert.equal(r.n('flip'), 0); }
-  const m = new Match({ practice: true, shot: 'aim', twin: true, seed: 3 }); const r = play('aim', [[0, 'both', -1], [1.2, 'both', null], [1.4, 'both', -0.6]], { m, x: 0, secs: 2, each: (m, c, t) => { if (Math.abs(t - 0.5) < STEP / 2) { m.grab(c); m.ball.holdT = 0; } if (t > 0.55 && t < 1.35) assert.equal(c.arms[0].state, 'down'); } }); assert.ok(m.ball.holder === r.c && r.c.arms[0].state === 'up', 'the next pull aims');
+  const m = new Match({ practice: true, shot: 'aim', seed: 3 }); const r = play('aim', [[0, 'both', -1], [1.2, 'both', null], [1.4, 'both', -0.6]], { m, x: 0, secs: 2, each: (m, c, t) => { if (Math.abs(t - 0.5) < STEP / 2) { m.grab(c); m.ball.holdT = 0; } if (t > 0.55 && t < 1.35) assert.equal(c.arms[0].state, 'down'); } }); assert.ok(m.ball.holder === r.c && r.c.arms[0].state === 'up', 'the next pull aims');
   const l = play('aim', [[0, 'both', -0.8], [1, 'both', null]], { ball: true, x: 0, secs: 1.6, each: (m, c, t) => { if (Math.abs(t - 0.5) < STEP / 2) { m.ball.holder = null; m.ball.p.x = 40; c.noCatch = 2; } } }); assert.equal(l.n('flip'), 0); assert.ok(l.c.speed > -3, `${l.c.speed}`);
 });
 test('Slingshot: pulling back too soon after a flip still aims, both sides together', () => {
@@ -118,16 +113,12 @@ test('Slingshot: pulling back too soon after a flip still aims, both sides toget
     assert.equal(r.n('throw') + r.n('shoot'), 1, `${wait} ${who}`); assert.ok(r.c.arms.every((a) => a.dir === 1)); const v = r.m.ball.v; assert.ok(Math.abs(v.x * r.c.f.z - v.z * r.c.f.x) < 4 && v.x * r.c.f.x + v.z * r.c.f.z > 5, `${wait} ${who}: goes where the nose points`);
   }
 });
-test('One-Two: taking the ball between your two thumbs is still a full flip', () => {
-  const m = new Match({ size: 1, skill: 0, shot: 'pop', twin: true, seed: 4 }), o = m.cars[1]; o.bot = null; Object.assign(o.p, { x: -17, y: CAR.rideHeight, z: 0 }); m.phase = 'play'; m.grab(o); o.safe = 0; m.events.length = 0;
-  const r = play('pop', [go, [0.1, 0, null], [0.18, 1, null], [0.4, 'both', 1]], { m, x: -23, secs: 0.8, v: 30 }); assert.equal(r.n('steal'), 1); assert.ok(m.ball.holder === r.c && Math.abs(deg(r.c)) < 3, `${deg(r.c)}`);
-});
 test('a car knocked over between your two thumbs stays knocked over', () => {
   let at = -1; const r = play('flip', [go, [0.8, 0, null], [0.88, 1, null]], { secs: 0.95, each: (m, c, t) => { if (at < 0 && t > 0.84) { at = t; c.stun = 0.6; c.v.x = -10; } } }); assert.ok(r.c.v.x < 0 && r.c.stun > 0, `${r.c.v.x}`);
 });
 test('Quick Flick: the bend shown is the bend thrown, whichever key comes up first', () => {
   for (const first of [0, 1]) { let k = 0; const r = play('flip', [[0, 0, 1], [0, 1, -0.1], [0.7, first, null], [0.7, 1 - first, null]], { ball: true, x: -30, secs: 0.8, each: (m, c, t) => { if (t < 0.7) k = m.preview(c).k; } }); if (r.m.ball.holder) continue; assert.ok(Math.abs(r.m.ball.v.k - k) < 1e-6 && k > 0.1); }
-  const m = new Match({ practice: true, shot: 'flip', twin: true, seed: 3 }), c = m.cars[0]; m.phase = 'play'; Object.assign(c.p, { x: -30, y: CAR.rideHeight, z: 0 }); m.grab(c); m.ball.holdT = 1; // the keys: a turn key eases one side off, but both count as fully let go
+  const m = new Match({ practice: true, shot: 'flip', seed: 3 }), c = m.cars[0]; m.phase = 'play'; Object.assign(c.p, { x: -30, y: CAR.rideHeight, z: 0 }); m.grab(c); m.ball.holdT = 1; // the keys: a turn key eases one side off, but both count as fully let go
   for (let i = 0; i < 60; i++) m.step({ steer: 0, throttle: 0, twin: [1, -0.1, 0, 0, 0, 0] }); const k = m.preview(c).k; m.step({ steer: 0, throttle: 0, twin: [0, 0, 1, 1, 1, 1] }); assert.ok(k > 0.1 && Math.abs(m.ball.v.k - k) < 1e-6, `${k} ${m.ball.v.k}`);
 });
 test('keys: letting go flicks, holding Space lets go gently, A and D turn, and a held pull sweeps', () => {
@@ -144,6 +135,6 @@ test('gamepad: a stick that springs back is a flick, one eased back is not', () 
   for (const T of [0.35, 0.5, 0.75, 1]) assert.equal(run([...up, ...Array.from({ length: Math.round(T * 60) }, (_, i) => (1 + Math.cos(Math.PI * i / T / 60)) / 2), 0, 0, 0]).n, 0, `eased back over ${T}`);
   const slow = run([...up, ...Array.from({ length: 24 }, (_, i) => 1 - i / 24), 0]); assert.equal(slow.n, 0); assert.equal(run([...up, 0.2, -0.6, -1, -1]).n, 0, 'straight into reverse is not a flick');
 });
-test('a pretend person with slow eyes and uneven thumbs can play all three', () => {
-  for (const shot of ['flip', 'aim', 'pop']) { let a = 0, b = 0; for (const s of [1, 2, 3, 4]) { const f = free(shot, true, s, 45); a += f.basket; b += f.shoot; } console.log(`${shot}: ${a}/${b} in three minutes`); assert.ok(a >= 14 && a / b > 0.6, `${shot} ${a}/${b}`); }
+test('a pretend person with slow eyes and uneven thumbs can play both', () => {
+  for (const shot of ['flip', 'aim']) { let a = 0, b = 0; for (const s of [1, 2, 3, 4]) { const f = free(shot, s, 45); a += f.basket; b += f.shoot; } console.log(`${shot}: ${a}/${b} in three minutes`); assert.ok(a >= 14 && a / b > 0.6, `${shot} ${a}/${b}`); }
 });

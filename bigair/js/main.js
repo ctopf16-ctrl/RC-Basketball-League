@@ -2,11 +2,12 @@ import { Match, STEP, preview } from './sim.js';
 import { Poster } from './draw.js';
 import { TEAMS } from './config.js';
 import { sound, wake, setSound, hum } from './sound.js';
-import { gamepad, buzz } from '../../pad/pad.js';
+import { controller, game, buzz } from '../../pad/pad.js';
 const $ = (id) => document.getElementById(id), body = document.body, coarse = matchMedia('(pointer: coarse)').matches;
 body.dataset.input = coarse ? 'touch' : 'keys';
 const save = { mode: '1', skill: '0', minutes: '2', sound: true, calm: matchMedia('(prefers-reduced-motion: reduce)').matches };
 try { Object.assign(save, JSON.parse(localStorage.getItem('bigair') || '{}')); } catch {}
+game('bigair');
 const keep = () => { try { localStorage.setItem('bigair', JSON.stringify(save)); } catch {} };
 const art = new Poster($('view'), coarse); let m = null, view = 'menu', acc = 0, last = 0, stop = 0, plateT = 0;
 const show = (v) => { view = v; body.dataset.view = v; document.querySelectorAll('[data-screen]').forEach(s => { s.hidden = !s.dataset.screen.split(' ').includes(v); }); if (v === 'menu') { m = null; art.menuT = 0; } };
@@ -28,8 +29,8 @@ const clear = () => { keys.clear(); for (const k in touch) touch[k] = false; sti
   document.querySelectorAll('[data-hold]').forEach((b) => { const k = b.dataset.hold, off = () => { touch[k] = false; b.classList.remove('on'); }; b.addEventListener('pointerdown', (e) => { e.preventDefault(); if (e.pointerType !== 'mouse') kind('touch'); try { b.setPointerCapture(e.pointerId); } catch {} touch[k] = true; b.classList.add('on'); }); for (const q of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(q, off); });
   for (const t of ['gesturestart', 'dblclick', 'contextmenu', 'selectstart']) document.addEventListener(t, (e) => { if (view === 'play') e.preventDefault(); }); document.addEventListener('touchmove', (e) => { if (view === 'play' && e.cancelable) e.preventDefault(); }, { passive: false }); }
 function read() {
-  const h = (k) => keys.has(k), gp = gamepad(), b = (i) => !!gp && gp.buttons[i].pressed, mv = gp ? gp.move : { x: 0, y: 0 }; if (gp?.active) kind('pad'); // Start is handled with the menus, in pad.js
-  return { x: (h('r') ? 1 : 0) - (h('l') ? 1 : 0) + stick.x + mv.x, y: (h('u') ? 1 : 0) - (h('d') ? 1 : 0) + stick.y + mv.y, jump: h('jump') || h('u') && upJump || !!touch.jump || b(0), jets: h('jets') || !!touch.jets || b(1) || b(2) || b(5) || b(7) };
+  const h = (k) => keys.has(k), gp = controller(), b = (k) => !!gp && gp.do[k] > 0.4, mv = gp ? gp.move : { x: 0, y: 0 }; if (gp?.active) kind('pad'); // Start is handled with the menus, in pad.js
+  return { x: (h('r') ? 1 : 0) - (h('l') ? 1 : 0) + stick.x + mv.x, y: (h('u') ? 1 : 0) - (h('d') ? 1 : 0) + stick.y + mv.y, jump: h('jump') || h('u') && upJump || !!touch.jump || b('jump'), jets: h('jets') || !!touch.jets || b('jets') };
 }
 
 for (const t of ['pointerdown', 'touchend']) document.addEventListener(t, () => wake()); // started with a controller: the first touch lets the sound in

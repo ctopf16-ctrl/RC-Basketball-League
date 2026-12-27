@@ -9,7 +9,7 @@ import { People } from '../../net/people.js';
 import { TWINSTICK } from '../../net/state.js';
 import { pages, everywhere } from '../../js/pages.js';
 import * as audio from './audio.js';
-import { buzz } from '../../pad/pad.js';
+import { buzz, game } from '../../pad/pad.js';
 
 const $ = (id) => document.getElementById(id), body = document.body;
 const coarse = matchMedia('(pointer: coarse)').matches, calmOS = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -47,7 +47,7 @@ function words() { // everything on screen that depends on the version
   $('howDrive').innerHTML = DRIVE.map(([a, b]) => `<li><b>${a}.</b> ${b}</li>`).join('');
   $('lead').textContent = ver.lead;
   $('howShoot').innerHTML = ver.how.map(([a, b]) => `<li><b>${a}.</b> ${b}</li>`).join('');
-  $('howName').textContent = 'How to play: ' + ver.name;
+  $('howName').textContent = 'How to play: ' + ver.name; $('padlink').href = '../controls/index.html?g=' + save.version; game(save.version);
 }
 function play() {
   audio.wake(); keep(); const practice = save.mode === '0';

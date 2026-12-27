@@ -53,8 +53,8 @@ export function readTwin(dt, keys, g) {
 // A gamepad stick can't be let go of, only seen to spring back. While it races for the middle, keep what it had until we know.
 function stickPad(s, g, i, dt) {
   if (!g) { s.pad = 0; s.log = []; return; }
-  const raw = -(g.axes[i ? 3 : 1] || 0), v = abs(raw) < 0.14 ? 0 : sign(raw) * min(1, (abs(raw) - 0.14) / 0.8), same = v * s.pad >= 0, held = [4, 6].some((k) => g.buttons[k + i]?.pressed);
-  // LB and LT flip the left side, RB and RT the right, with the stick still where it is. Pulled back, that stick then rests until it has been home
+  const raw = -(g.axes[i ? 3 : 1] || 0), v = abs(raw) < 0.14 ? 0 : sign(raw) * min(1, (abs(raw) - 0.14) / 0.8), same = v * s.pad >= 0, held = !!g.flip?.[i];
+  // a button (LB and RB, unless changed) flips its side with the stick still where it is. Pulled back, that stick then rests until it has been home
   if (held && !s.bump) { const from = least(); letGo(s, abs(s.pad) >= from ? s.pad : 1, from); s.rest = s.pad < 0; s.pad = s.rest ? 0 : v; s.padT = 0; s.home = false; s.log = []; } s.bump = held;
   if (s.rest) { s.pad = 0; if (v < 0) return; s.rest = false; }
   for (const q of s.log) q.t += dt; s.log = s.log.filter((q) => q.t < 0.25); s.log.push({ v, t: 0 });

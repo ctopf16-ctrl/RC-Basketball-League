@@ -98,8 +98,8 @@ function hud(force) {
   const held = m.owner === me, aims = m.shot === 'aim', up = me.arms.map(a => a.state === 'up' ? a.q : null), on = aims && (up[0] !== null || up[1] !== null), popped = m.ball.pop === me;
   $('dial').hidden = !on; if (held && !pad.slide && pad.kind !== 'touch') pad.aim = 0.45; pad.slide = held && aims; $('tyres').classList.toggle('ball', held); $('tyres').classList.toggle('slide', held && aims); $('tyres').classList.toggle('hot', popped); $('tyres').classList.toggle('good', held && !!stage.good);
   put('padL', held ? ver.pads[0] : 'L'); put('mid', !held ? 'Flip' : popped ? 'Hit it' : ver.pads[1]); put('padR', held ? ver.pads[2] : 'R');
-  if (on) { // a dial that tilts with the ball, stretched so every change shows
-    const q = up[0] ?? up[1]; $('needle').style.transform = `rotate(${-6 - 78 * q}deg)`; put('range', up[0] !== null && up[1] !== null ? (m.aim(me).three ? '3 points' : '2 points') : up[0] !== null ? 'Bends left' : 'Bends right');
+  if (on) { // a bar that fills with the distance: the angle is always the same
+    const q = up[0] ?? up[1]; $('needle').style.height = `${4 + 96 * q}%`; put('range', up[0] !== null && up[1] !== null ? (m.aim(me).three ? '3 points' : '2 points') : up[0] !== null ? 'Bends left' : 'Bends right');
   }
 }
 const ANYONE = ['basket', 'block', 'count', 'go', 'overtime', 'over']; // what people who only watch are told

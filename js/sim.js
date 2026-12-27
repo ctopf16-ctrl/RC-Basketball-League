@@ -223,15 +223,15 @@ export class Match {
   }
 
   // Velocity the ball would leave with. `q` is how high each tyre is aiming (0..1), or null if unused.
-  // Pure physics: your nose, your speed, your aim. Nothing steers it to the hoop.
+  // Always the same high angle, along your nose; the aim is only how far. Nothing steers it to the hoop.
   throwOf(c, [l, r]) {
     const steered = c.bend !== null; if (steered) l = r = max(l ?? 0, r ?? 0);
     const both = l !== null && r !== null, q = both ? (l + r) / 2 : l ?? r ?? 0, side = l !== null ? 1 : -1;
     const yaw = steered ? c.bend * THROW.steerYaw : both ? (l - r) * 0.5 : side * THROW.hookYaw, mul = steered ? lerp(1, THROW.hookPower, abs(c.bend)) : both ? 1 : THROW.hookPower;
-    const right = cross(c.f, c.u), up = norm(V(c.u.x, c.u.y + 1.001, c.u.z));
-    const out = THROW.out * mul, lift = lerp(THROW.low, THROW.high, q) * mul, k = THROW.carry;
-    const v = V(c.v.x * k, c.v.y * k, c.v.z * k);
-    add(v, c.f, out * cos(yaw)); add(v, right, out * sin(yaw)); add(v, up, lift);
+    // which way is forward on the floor. Up a wall the ball comes away from it, and goes less far while the nose points nowhere in particular
+    const up = norm(V(c.u.x, c.u.y + 1.001, c.u.z)), hx = c.f.x + up.x, hz = c.f.z + up.z, l0 = hypot(hx, hz) || 1, tilt = Math.tan(THROW.angle * PI / 180);
+    const far = lerp(THROW.near, THROW.far, q) * mul, out = far * sqrt(GB / (2 * max(1, far * tilt - HOOP.y + this.ball.p.y))), k = out * min(1, l0 * 2.5) / l0;
+    const v = V((hx * cos(yaw) - hz * sin(yaw)) * k, out * tilt, (hz * cos(yaw) + hx * sin(yaw)) * k);
     v.k = steered ? c.bend * THROW.steerCurl : both ? 0 : -side * THROW.hookCurl; // steered: leaves toward your thumb and keeps bending that way
     return v;
   }

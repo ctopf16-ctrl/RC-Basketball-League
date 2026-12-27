@@ -72,20 +72,18 @@ export const ARM = {
   ready: 0.14,         // seconds for your tyres to come up when you hold Shoot
   top: 1.75,           // fully raised angle, radians
   whip: 15,            // whip speed (radians/s) from a tap...
-  whipPower: 11,       // ...plus this much from the highest aim
+  whipPower: 11,       // ...plus this much from the longest shot
   lower: 14,           // pump fake: how fast raised tyres come back down (radians/s)
   recover: 0.12,       // rest before that arm can lift again
   grace: 0.06,         // let go of both within this and they count as together
 };
 
-// Where the ball goes when the tyres fling it. There is no aim assist: it leaves along
-// your nose, plus part of the speed the car already has. The push forward never changes, so
-// aiming up tilts the ball up and sends it further, aiming down keeps it flat and short.
+// Where the ball goes when the tyres fling it. There is no aim assist: it leaves along your nose,
+// always at the same high angle. Your aim only sets how far it goes, and the car's speed changes nothing.
 export const THROW = {
-  out: 19.5,             // push forward
-  low: 18.5, high: 46,     // lift with the aim all the way down, and all the way up
-  carry: 0.6,            // share of the car's own speed the ball takes with it
-  aimEase: 26,           // how quickly the ball follows your aim
+  angle: 64,             // degrees above the floor, for every shot. Higher drops steeper into the hoop
+  near: 9, far: 56,      // distance to where it comes down at rim height, with the aim all the way down and all the way up
+  aimEase: 26,           // how quickly the shot follows your aim
   hookYaw: 0.5,         // one tyre: ball leaves at this angle...
   hookCurl: 0.62,        // ...and bends back this fast (radians/s)
   hookPower: 0.96,

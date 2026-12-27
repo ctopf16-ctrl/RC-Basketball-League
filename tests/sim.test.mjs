@@ -68,10 +68,11 @@ test('the car goes where it points: no slide in a turn, a real slide with drift 
 });
 
 // ── aiming ──
-test('aiming up sends the ball higher and further, it stays where you leave it, and nothing charges', () => {
-  const go = (aim, hold) => { const m = new Match({ practice: true }), c = place(m, -40, 0, 1, 0); run(m, hold, { ...idle, left: true, right: true, aim }); m.step({ ...idle, aim }); while (m.ball.holder) m.step({ ...idle, aim }); const v = m.ball.v, l = m.landing(m.ball.p, v); return { deg: Math.atan2(v.y, v.x) * 180 / Math.PI, far: l ? l.x + 40 : 0 }; };
+test('every shot leaves at the same high angle, aiming up only sends it further, and nothing charges', () => {
+  const go = (aim, hold, speed = 0) => { const m = new Match({ practice: true }), c = place(m, -40, 0, 1, 0); c.v.x = speed; run(m, hold, { ...idle, left: true, right: true, aim }); m.step({ ...idle, aim }); while (m.ball.holder) m.step({ ...idle, aim }); const v = m.ball.v, l = m.landing(m.ball.p, v), from = m.ball.p.x; return { deg: Math.atan2(v.y, v.x) * 180 / Math.PI, far: l ? l.x - from : 0 }; };
   const a = [0.1, 0.4, 0.7, 1].map(q => go(q, 0.4)); console.log('aim', a.map(x => `${x.deg.toFixed(0)}° ${x.far.toFixed(0)}`).join(', '));
-  for (let i = 1; i < 4; i++) assert.ok(a[i].deg > a[i - 1].deg + 3 && a[i].far > a[i - 1].far + 6);
+  for (let i = 1; i < 4; i++) assert.ok(Math.abs(a[i].deg - a[0].deg) < 0.5 && a[i].deg > 58 && a[i].far > a[i - 1].far + 6);
+  for (const v of [-10, 15, 30]) { const b = go(0.4, 0.4, v); assert.ok(Math.abs(b.deg - a[0].deg) < 0.5 && Math.abs(b.far - a[1].far) < 0.5, `driving at ${v}: ${b.deg} ${b.far}`); }
   const long = go(0.4, 3); assert.ok(Math.abs(long.far - a[1].far) < 0.5, 'holding longer must not change the shot');
 });
 test('the aim can be changed while holding, both ways', () => {

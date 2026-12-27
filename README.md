@@ -1,6 +1,6 @@
 # RC Basketball League
 
-Arcade car basketball with dual-axle stunt cars, for phone and computer. Flip to go faster, and flip into a rival to take the ball. With the ball, aim it up or down and let go, throw it with a flip, or pop it up and hit it in three rooftop versions, or zip round a street court after dark. Play the computer, or up to five friends online with a three-letter code. Shots have no aim assist. Or drive up the wall and drop through the hoop, ball and all.
+Arcade car basketball with dual-axle stunt cars, for phone and computer. Flip to go faster, and flip into a rival to take the ball. With the ball, set how far it goes and let go, throw it with a flip, or pop it up and hit it in three rooftop versions, or zip round a street court after dark. Play the computer, or up to five friends online with a three-letter code. Shots have no aim assist. Or drive up the wall and drop through the hoop, ball and all.
 
 An original game: its own car, court, art, sound and rules. No downloads, accounts or build step.
 
@@ -15,7 +15,7 @@ Locally: `npm start`, then open the address it prints.
 | Drive | WASD / arrows | left thumb | left stick, RT to go, LT to back up (or just push the stick) |
 | Flip (no ball) | Space or Shift | Flip | A or B |
 | Shoot (with the ball: hold, aim, let go) | Space or Shift, or hold the mouse button | Shoot | A or B |
-| Aim up, down | arrow keys (W S if you drive with the arrows), or move the mouse | slide up or down on Shoot | either stick |
+| Further, shorter | arrow keys (W S if you drive with the arrows), or move the mouse | slide up or down on Shoot | either stick |
 | Bend the shot | Q or E for a hook, or move the mouse sideways | slide sideways on Shoot | LB or RB for a hook |
 | Pump fake (keep the ball) | F or X while aiming | slide off the bottom of Shoot | X while aiming |
 | Left tyre: roll left, hook left | Q | L | LB |
@@ -46,7 +46,7 @@ The Classic games share a court, cars and driving, with a different way to shoot
 
 | | Look | How you play |
 |---|---|---|
-| **Rooftop** | Dusk, turquoise and hot pink | Hold Shoot, aim the ball up or down, let go |
+| **Rooftop** | Dusk, turquoise and hot pink | Hold Shoot, slide up to throw further, let go |
 | **Flip Shot** | Midnight, lime and violet neon | Just flip. The flip throws the ball, and your speed sets the distance |
 | **Pop Shot** | Sunny morning, blue and red | Tap to pop the ball up, tap again to flip up and hit it. Its height sets the distance |
 | **Quick Flick** (`/twinstick/`) | Rooftop at sunrise, teal and orange | A stick for the wheels on each side. Let go of a stick and that side flips, let go of both and the flip throws the ball |
@@ -99,7 +99,7 @@ In Rooftop:
 - **The car goes where it points.** It only slides while you hold Drift.
 - **After a basket the other side starts with the ball,** from its own end. The scorers are never moved and get a moment to drive back. Only the start of the game and overtime are a race for the middle.
 - **Drive near a loose ball** and it hops on.
-- **Aiming up sends the ball higher and further,** aiming down keeps it flat and short. Holding longer changes nothing, so take your time. On a phone the height of your thumb on Shoot is the aim; slide off the bottom and the tyres drop with the ball still on board. On Rookie and in Free shoot a ring shows where the shot will land.
+- **The shot always goes up in the same high arc.** Aim up to send it further, down to keep it short. That is the only thing you set: driving faster doesn't change it, and holding longer doesn't either, so take your time. The longest shot reaches the hoop from just inside the halfway line. On a phone the height of your thumb on Shoot is the distance; slide off the bottom and the tyres drop with the ball still on board. On Rookie and in Free shoot a ring shows where the shot will land.
 
 In Night Court (it used to be called Shoebox, and the address still is):
 

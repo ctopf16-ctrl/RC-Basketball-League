@@ -20,7 +20,7 @@ export function listen({ onKind, onTap }) {
   const clear = pad.clear = () => { tid = null; shooting = faked = false; const tp = $('tyres'); tp.dataset.on = ''; pad.keys.clear(); pad.touch = { fake: true }; pad.mouse.on = false; pad.stick.on = false; pad.stick.x = pad.stick.y = 0; };
   addEventListener('blur', clear); document.addEventListener('visibilitychange', () => { if (document.hidden) { clear(); onTap('hide'); } });
 
-  // mouse: hold the button to raise the ball, move to aim, let go to shoot. Without the ball a click flips.
+  // mouse: hold the button to raise the ball, move up for further, let go to shoot. Without the ball a click flips.
   let my = 0, mx = 0, ma = 0;
   addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse' || e.button || document.body.dataset.view !== 'play' || e.target.closest('button,#tyres')) return; kind('keys'); pad.mouse.on = true; pad.mouse.bend = 0; mx = e.clientX; my = e.clientY; ma = pad.aim; });
   addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse' || !pad.mouse.on) return; const y = ma + (my - e.clientY) / AIM.mouse, x = (e.clientX - mx) / 260; pad.aim = Math.max(0, Math.min(1, y)); if (y !== pad.aim) { ma = pad.aim; my = e.clientY; } pad.mouse.bend = Math.sign(x) * Math.max(0, Math.min(1, Math.abs(x)) - 0.15) / 0.85; });
@@ -38,8 +38,8 @@ export function listen({ onKind, onTap }) {
     b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); b.addEventListener('lostpointercapture', off);
   });
   // The tyre pad. Without the ball it is three buttons: roll left, flip, roll right.
-  // In Rooftop, with the ball, it is one: hold to raise the ball, slide up and down to aim and sideways
-  // to bend it, let go to shoot, slide off the bottom to fake. The height of your thumb is the aim.
+  // In Rooftop, with the ball, it is one: hold to raise the ball, slide up and down to set the distance and sideways
+  // to bend it, let go to shoot, slide off the bottom to fake. The height of your thumb is how far it goes.
   const tp = $('tyres');
   const zoneOf = (e) => { const r = tp.getBoundingClientRect(), x = (e.clientX - r.left) / r.width; return x < 0.29 ? 'left' : x > 0.71 ? 'right' : 'both'; };
   const setT = (z) => { for (const k of ['left', 'right', 'both']) pad.touch[k] = z === k; tp.dataset.on = z || ''; };

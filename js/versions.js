@@ -7,13 +7,13 @@ import { pop } from '../night/pop.js';
 
 export const VERSIONS = {
   aim: {
-    night: roof, name: 'Rooftop', lead: 'Hold Shoot, aim the ball up or down, let go. Flip to go faster and to take the ball.',
+    night: roof, name: 'Rooftop', lead: 'Hold Shoot, slide up to throw further, let go. Flip to go faster and to take the ball.',
     pads: ['L', 'Shoot', 'R'],
-    how: [['Shoot', 'With the ball, hold Shoot and the tyres come up. Aim up to send the ball higher and further, aim down to keep it flat and short, then let go. Nothing charges, so take your time.'],
+    how: [['Shoot', 'With the ball, hold Shoot and the tyres come up. The ball always goes up in the same high arc. Up sends it further, down keeps it short, then let go. Nothing charges, so take your time.'],
       ['Steer it and fake', 'On a phone, slide sideways along Shoot and the ball bends that way. Slide off the bottom to keep the ball.'],
       ['Hook', 'On keys or a gamepad, raise one tyre and the ball bends round to that side.'],
       ['Pass', 'With team-mates, a quick tap on Shoot passes. Hold it to shoot.']],
-    keys: [['Aim up, down', 'Arrows, or W S if you drive with arrows. Mouse: hold and move', 'Slide on Shoot', 'Stick up, down'], ['Keep the ball', 'F or X while aiming', 'Slide off the bottom', 'X while aiming']],
+    keys: [['Further, shorter', 'Arrows, or W S if you drive with arrows. Mouse: hold and move', 'Slide on Shoot', 'Stick up, down'], ['Keep the ball', 'F or X while aiming', 'Slide off the bottom', 'X while aiming']],
     teams: [['Volts', 0x16d9c5], ['Blaze', 0xff3f7d]], css: { night: '#1d1b4b', sun: '#ffd166', ink: '#1d1b4b' },
     look: {
       sky: [[0, '#2b2a6b'], [0.25, '#6a3f98'], [0.39, '#e2617e'], [0.47, '#ffa765'], [0.52, '#ffd98a'], [0.56, '#7a4a86'], [1, '#231f4d']], stars: 130, cloud: 'rgba(255,225,205,.28)',

@@ -114,7 +114,8 @@ export const TWIN = {
   turnCurve: 1,        // above 1: small differences between your thumbs turn it less
   same: 0.08,          // thumbs this close to level drive dead straight
   spinBrake: 20,       // slow-down while the sticks point opposite ways, so it turns on the spot
-  pivot: 1.5, spin: 1.6, // one side flicked backward turns you this far (radians); one each way spins you this far
+  roll: 0.4,           // one side flicked forward carves you this far round (radians), and the car goes half over instead of all the way
+  pivot: 0.85, spin: 1.6, // one side flicked backward turns you this far (radians); one each way spins you this far
   carryFlip: 0.8,      // flip speed while you keep the ball, compared with without it
   bend: 0.28,          // Quick Flick: let go while turning and the ball bends that way, up to this fast (radians/s)
   bendFrom: 0.3,       // ...once your thumbs are this far apart

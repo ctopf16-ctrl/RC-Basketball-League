@@ -448,7 +448,7 @@ export class Match {
     if (spin || (!two && (a || z) < 0)) s.hang = [0, 0]; // a swing round is as far as it says
     if (spin) this.startFlip(c, side, 0, { turn: TWIN.spin, boost: 0 });
     else if (!two && (a || z) < 0) this.startFlip(c, side, 0, { turn: TWIN.pivot, boost: 0, dir: -1 });
-    else if (!two) this.startFlip(c, -side, 0, { boost: mine ? TWIN.carryFlip : 1, arm: side }); // flicked forward, those wheels push you over, away from them
+    else if (!two) this.startFlip(c, -side, 0, { turn: TWIN.roll, boost: mine ? TWIN.carryFlip : 1, arm: side }); // flicked forward, those wheels push you over, away from them
     else { this.startFlip(c, 0, back ? -1 : 0, { boost: mine ? TWIN.carryFlip : 1 }); if (back) this.turned(c); }
   }
   turned(c) { const s = c.sticks; s.v = s.f.map(v => -v); s.hang = [TWIN.hang, TWIN.hang]; } // it came down facing the other way, still rolling the same way

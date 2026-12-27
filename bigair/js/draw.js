@@ -113,11 +113,10 @@ export class Poster {
     [0, 1].forEach((t) => { const on = m.phase === 'play' && m.ball.going === (t ? -1 : 1); this.lit[t] = clamp(this.lit[t] + (on ? dt * 9 : -dt * 5), 0, 1); const k = this.lit[t]; if (!k) return;
       const x = hoopX(t), u = calm ? 0.5 : 1 - this.t * 1.5 % 1; for (const [d, c] of [[0, INK], [0, WHITE]]) this.ring(x, HOOP.y, 6 + u * 5 + d, (c === INK ? 1.5 : 0.8) * k * (1.1 - u * 0.6), c); this.ring(x, HOOP.y, 6, 0.7 * k, TEAMS[t].css); });
   }
-  sign(m, me, dt, calm) { // before the first ball: which hoop is yours, and which car
+  sign(m, me, dt) { // before the first ball: which car is yours
     const first = !m.practice && m.score[0] + m.score[1] === 0 && !m.overtime, show = first && m.phase === 'ready' || m.time < (m.practice ? 5 : 4); this.said = clamp(this.said + (show ? dt * 6 : -dt * 4), 0, 1); if (!this.said) return;
-    const g = this.g, d = this.d, k = ease(this.said), big = clamp(this.W * 0.03, 20, 34), hop = calm ? 0 : abs(sin(this.t * 5)) * 7; g.save(); g.setTransform(d, 0, 0, d, 0, 0); g.font = `italic 800 ${big}px Barlow`; g.textBaseline = 'middle'; g.textAlign = 'center';
-    const tag = (text, x, y, c, dir) => { const w = (g.measureText(text).width + big) * k, h = big * 1.5; g.fillStyle = c; g.fillRect(x - w / 2, y - h / 2, w, h); if (dir) this.poly(c, x + w / 2 - 1, y - h / 2, x + w / 2 + h * 0.55, y, x + w / 2 - 1, y + h / 2); else this.poly(c, x - h * 0.4, y + h / 2 - 1, x + h * 0.4, y + h / 2 - 1, x, y + h * 0.95); if (k > 0.9) { g.fillStyle = WHITE; g.fillText(text, x, y + 1); } };
-    const X = this.sx(hoopX(0)), Y = this.sy(HOOP.y + 3.4) - big - hop, half = g.measureText('Score here').width / 2 + big; if (X < this.W - 20) tag('Score here', min(X, this.W - half), max(Y, 84), TEAMS[0].css); else tag('Score this way', this.W - half * 1.35 - 8 + hop, this.sy(HOOP.y), TEAMS[0].css, 1);
+    const g = this.g, d = this.d, k = ease(this.said), big = clamp(this.W * 0.03, 20, 34); g.save(); g.setTransform(d, 0, 0, d, 0, 0); g.font = `italic 800 ${big}px Barlow`; g.textBaseline = 'middle'; g.textAlign = 'center';
+    const tag = (text, x, y, c) => { const w = (g.measureText(text).width + big) * k, h = big * 1.5; g.fillStyle = c; g.fillRect(x - w / 2, y - h / 2, w, h); this.poly(c, x - h * 0.4, y + h / 2 - 1, x + h * 0.4, y + h / 2 - 1, x, y + h * 0.95); if (k > 0.9) { g.fillStyle = WHITE; g.fillText(text, x, y + 1); } };
     if (m.phase === 'ready') tag('You', this.sx(me.p.x), this.sy(me.p.y + 3.4) - big, INK); g.restore();
   }
   crowd(m) { const { H, cam, k } = this, rows = min(H > this.W ? 4 : 6, Math.ceil((H / 2 / k - cam.y) / 2.6) + 1), x0 = cam.x - cam.w / 2, x1 = cam.x + cam.w / 2;

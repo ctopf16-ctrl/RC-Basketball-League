@@ -1,5 +1,5 @@
 // The page around a match: menus, controls, labels and online play. Night Court, Block Party and Junkyard all run on it.
-// game: { rules, store: where settings are kept, Stage, audio, teams, words: { zip, ring, slam } }
+// game: { rules, store: where settings are kept, Stage, audio, teams, words: { zip } }
 import { Match, STEP } from './sim.js';
 import { HOT } from './config.js';
 import { Sync } from '../../net/sync.js';
@@ -8,7 +8,7 @@ import { SHOEBOX } from '../../net/state.js';
 export function run({ rules, store, Stage, audio, teams: TEAMS, words }) {
   const net = new URLSearchParams(location.search).has('net') && parent !== window ? parent.rcnet : null; // inside the online lobby
   const $ = (id) => document.getElementById(id), body = document.body, coarse = matchMedia('(pointer: coarse)').matches;
-  const save = { mode: '1', skill: '0', minutes: '2', sound: true, music: true, calm: matchMedia('(prefers-reduced-motion: reduce)').matches, learnt: {} }; try { Object.assign(save, JSON.parse(localStorage.getItem(store) || '{}')); } catch {}
+  const save = { mode: '1', skill: '0', minutes: '2', sound: true, music: true, calm: matchMedia('(prefers-reduced-motion: reduce)').matches }; try { Object.assign(save, JSON.parse(localStorage.getItem(store) || '{}')); } catch {}
   const keep = () => { try { localStorage.setItem(store, JSON.stringify(save)); } catch {} };
   let stage, m, sync = null, mine = 0, acc = 0, last = 0, view = 'menu', noteT = 0, pace = 1, hold = 0, ripe = false, struck = false, spot = null;
   try { stage = new Stage($('view'), coarse); } catch (e) { $('nogl').hidden = false; throw e; }
@@ -31,16 +31,6 @@ export function run({ rules, store, Stage, audio, teams: TEAMS, words }) {
   const keys = new Set(), KEYS = { KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r', Space: 'btn', ShiftLeft: 'btn', ShiftRight: 'btn', KeyJ: 'btn', KeyE: 'btn', Enter: 'btn' };
   const stick = { id: null, x: 0, y: 0, dx: 0, dy: 0 }, mouse = { x: 0, y: 0 }, RAD = 54, base = $('stick'), B = $('act'); let press = null, mouseDown = false, edge = false, kind = coarse ? 'touch' : 'keys', gpWas = false; // edge remembers a tap that starts and ends between two frames
   const setKind = (k) => { if (k !== kind) { kind = k; body.dataset.input = k; spot = null; } }; body.dataset.input = kind;
-  // One short tip at a time, for whatever is happening right now. Each goes away for good once you have done it a couple of times.
-  const TIPS = { ball: 1, take: 2, shoot: 3, slam: 1, block: 3 }, know = (k) => (save.learnt[k] || 0) >= TIPS[k], learn = (k) => { if (!know(k)) { save.learnt[k] = (save.learnt[k] || 0) + 1; keep(); } };
-  function tip() {
-    const me = m.cars[mine], h = m.ball.holder, b = { keys: 'Space', touch: 'Shoot', mouse: 'the mouse button', pad: 'A' }[kind], z = { keys: 'press Space', touch: 'tap ' + words.zip, mouse: 'click', pad: 'press A' }[kind];
-    if (m.phase !== 'play') return m.phase === 'ready' && !know('ball') ? { keys: 'Drive with WASD or the arrows', touch: 'Your left thumb drives', mouse: 'Your car follows the pointer', pad: 'The stick drives' }[kind] : '';
-    if (h === me) { if (me.slam) return ''; if (!know('shoot')) return me.loading ? (ripe ? 'Now! Let go' : 'Wait for the cross to reach the hoop') : Math.hypot((me.team ? -35 : 35) - me.p.x, me.p.z) > 30 ? 'Drive to the hoop with the arrow' : `Hold ${b}, let go when the cross is in the hoop`; return !know('slam') && !me.loading ? 'Drive up a flashing ramp to slam' : ''; }
-    if (!know('block') && !h && m.threat(me)) { if (m.rules.hook) return me.reel > 0 ? '' : m.inReach(me) ? `Now! ${z[0].toUpperCase() + z.slice(1).replace(words.zip, 'Block')}` : 'Get under the ball'; if (m.rules.vault) return !me.vault ? 'Drive up a ramp to block it' : m.inReach(me) ? `Now! ${z[0].toUpperCase() + z.slice(1).replace(words.zip, 'Swat')}` : ''; }
-    if (h && h.team !== me.team) return know('take') ? '' : h.safe > 0.05 ? `${words.ring}: safe for now. Stay close` : `Get close, then ${z} to take the ball`;
-    return !h && !know('ball') ? 'Drive to the ball' : '';
-  }
   function clear() { keys.clear(); stick.id = press = null; stick.dx = stick.dy = 0; mouseDown = edge = false; if (m && !net) m.cars[0].loading = false; base.classList.remove('on'); base.style.cssText = ''; $('nub').style.transform = ''; B.classList.remove('on'); }
   addEventListener('keydown', (e) => { if (view === 'play' && (e.code === 'KeyP' || e.code === 'Escape')) return pause(); if (view === 'pause' && (e.code === 'KeyP' || e.code === 'Escape') && !e.repeat) return acts.resume(); const k = KEYS[e.code]; if (!k || view !== 'play' || e.metaKey || e.ctrlKey || e.altKey) return; e.preventDefault(); if (e.repeat) return; setKind('keys'); keys.add(e.code); if (k === 'btn') edge = true; });
   addEventListener('keyup', (e) => keys.delete(e.code));
@@ -79,16 +69,15 @@ export function run({ rules, store, Stage, audio, teams: TEAMS, words }) {
     const up = !held && (m.rules.hook ? m.threat(me) : me.vault), hit = up && m.inReach(me), dry = up && (m.rules.hook ? me.reel > 0 : me.swung); if (hit && !struck) { audio.sound({ type: 'ripe' }); buzz(12); } struck = hit;
     put('act', load ? (now ? 'Let go' : 'Wait') : held ? 'Shoot' : up ? (m.rules.hook ? (dry ? 'Folding' : 'Block') : 'Swat') : words.zip); B.classList.toggle('ball', held); B.classList.toggle('now', now || hit); B.classList.toggle('wait', up ? dry : !held && me.rest > 0.05);
     body.dataset.double = m.double && !m.overtime; body.dataset.hot = m.hot;
-    const t2 = noteT > 0 && !now ? '' : tip(); put('hint', t2); $('hint').classList.toggle('now', now || hit); $('hint').hidden = !t2;
+   
     for (const i of [0, 1]) { const n = m.lastTeam === i ? Math.min(HOT.need, m.streak) : 0, e = $('f' + i); if (e.dataset.n !== String(n)) e.dataset.n = n; } // baskets in a row
     if (kind === 'touch') { const r = spot || (spot = B.getBoundingClientRect()), under = (p) => { const q = stage.onScreen(p); return q.x > r.left - 18 && q.y > r.top - 18; }; B.classList.toggle('thin', under(me.p) || under(m.ball.p)); } // see through the button when play is behind it
   }
   const buzz = (n) => { try { if (kind === 'touch') navigator.vibrate?.(n); } catch {} };
   function tell(e) { const me = m.cars[mine], own = e.car === me; switch (e.type) {
-    case 'basket': { const w = e.by ? who(e.by) : TEAMS[e.team].name, us = e.team === me.team; note(e.lit ? (us ? 'On fire!' : 'They’re on fire') : e.dunk ? 'Slam!' : e.swish ? 'Swish!' : e.three ? 'From way out' : e.by ? 'In it goes' : 'Lucky bounce', e.lit ? (us ? `+${e.pts}. Faster car, bigger target` : `+${e.pts}. Score to put them out`) : `${w} +${e.pts}`, 't' + e.team + (e.lit ? ' fire' : ''), e.lit ? 1.9 : 1.3); buzz(e.dunk ? 60 : 30); const sc = $('s' + e.team); sc.classList.remove('pop'); void sc.offsetWidth; sc.classList.add('pop'); if (e.by === me) learn(e.dunk ? 'slam' : 'shoot'); break; }
+    case 'basket': { const w = e.by ? who(e.by) : TEAMS[e.team].name, us = e.team === me.team; note(e.lit ? (us ? 'On fire!' : 'They’re on fire') : e.dunk ? 'Slam!' : e.swish ? 'Swish!' : e.three ? 'From way out' : e.by ? 'In it goes' : 'Lucky bounce', `${w} +${e.pts}`, 't' + e.team + (e.lit ? ' fire' : ''), e.lit ? 1.9 : 1.3); buzz(e.dunk ? 60 : 30); const sc = $('s' + e.team); sc.classList.remove('pop'); void sc.offsetWidth; sc.classList.add('pop'); break; }
     case 'shoot': if (own && !e.grade) note(e.err < 0 ? 'Too soon' : 'Too late', '', 'small', 0.8); break;
-    case 'grab': if (own) learn('ball'); break;
-    case 'steal': if (own) { learn('take'); note('Got it!', '', `t${me.team} small`, 0.8); } else if (e.victim === me) note('They took it', '', `t${1 - me.team} small`, 0.8); if (own || e.victim === me) { buzz(25); if (!save.calm && !sync) hold = 0.07; } break; case 'swat': if (own && e.block) { note('Blocked!', '', `t${me.team} small`, 0.9); learn('block'); buzz(40); if (!save.calm && !sync) hold = 0.06; } else if (e.victim === me) note('They blocked it', '', `t${1 - me.team} small`, 0.9); break;
+    case 'steal': if (own) { note('Got it!', '', `t${me.team} small`, 0.8); } else if (e.victim === me) note('They took it', '', `t${1 - me.team} small`, 0.8); if (own || e.victim === me) { buzz(25); if (!save.calm && !sync) hold = 0.07; } break; case 'swat': if (own && e.block) { note('Blocked!', '', `t${me.team} small`, 0.9); buzz(40); if (!save.calm && !sync) hold = 0.06; } else if (e.victim === me) note('They blocked it', '', `t${1 - me.team} small`, 0.9); break;
     case 'double': note('Double points', 'Last 20 seconds', '', 1.6); break; case 'ready': count('Ready'); break; case 'go': count('Go'); setTimeout(count, 500, ''); break; case 'overtime': note('Extra time', 'Next basket wins', '', 1.6); break; case 'over': setTimeout(results, 1000, m); } }
   function results(d) { if (d !== m || (view !== 'play' && !(net && view === 'pause'))) return; clear(); net?.over(); $('verdict').textContent = m.winner === m.cars[mine].team ? 'You win' : 'They win'; $('verdict').className = 't' + m.winner; $('final').textContent = `${m.score[0]} – ${m.score[1]}`; $('box').innerHTML = m.cars.map(c => `<tr class="t${c.team}"><th>${who(c)}</th><td>${+c.stats.pts}</td><td>${+c.stats.makes}/${+c.stats.shots}</td><td>${+c.stats.steals}</td><td>${+c.stats.blocks}</td><td>${+c.stats.dunks}</td></tr>`).join(''); show('over'); }
   function frame(t) {
@@ -97,7 +86,8 @@ export function run({ rules, store, Stage, audio, teams: TEAMS, words }) {
     sync?.begin(dt); hold -= dt; if (hold <= 0) acc += dt * pace; // hold: a tiny freeze when the ball is taken
     while (acc >= STEP) { if (!sync) m.step(i); else if (!wait) sync.step(i); acc -= STEP; edge = false; }
     if (sync) { sync.flush(); net.waiting(wait); }
-    for (const e of m.events.splice(0)) { stage.event(e); if (live) { audio.sound(e, m.cars[mine]); tell(e); } } if (live) hud(); if (noteT > 0 && (noteT -= dt) <= 0) $('note').className = '';
+    for (const e of m.events.splice(0)) { stage.event(e); if (live) { tell(e); try { audio.sound(e, m.cars[mine]); } catch (err) { console.warn(err); } } } // sound comes last, and can never stop the game
+    if ($('count').textContent === 'Ready' && m.phase !== 'ready') count(''); if (live) hud(); if (noteT > 0 && (noteT -= dt) <= 0) $('note').className = '';
     if (m.phase === 'over' && m.allBots && !live) { start({ size: 2, skill: 1, minutes: 5, allBots: true }); }
     const draw = () => stage.draw(m, Math.min(1, acc / STEP), dt * pace, { me: mine, menu: m.allBots, calm: save.calm }); if (sync) sync.draw(draw); else draw();
   }

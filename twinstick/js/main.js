@@ -42,7 +42,7 @@ function version(id) {
 function words() { // everything on screen that depends on the version
   document.title = ver.name + ' · Twin Stick'; twin.sling = false;
   $('howDrive').innerHTML = DRIVE.map(([a, b]) => `<li><b>${a}.</b> ${b}</li>`).join('');
-  $('lead').textContent = ver.lead; hintText();
+  $('lead').textContent = ver.lead;
   document.querySelectorAll('[data-version]').forEach(b => { if (b !== body) b.setAttribute('aria-pressed', b.dataset.version === save.version); });
   $('howShoot').innerHTML = ver.how.map(([a, b]) => `<li><b>${a}.</b> ${b}</li>`).join('');
   $('friend').href = '../online/index.html?game=' + save.version;
@@ -54,7 +54,7 @@ function play() {
   if (coarse && body.requestFullscreen) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {});
 }
 function enter(practice) {
-  body.dataset.practice = practice; paused = false; $('toast').className = ''; $('count').textContent = ''; show('play'); hud(true); $('hint').hidden = false; clearTimeout(play.h); play.h = setTimeout(() => { $('hint').hidden = true; }, 12000);
+  body.dataset.practice = practice; paused = false; $('toast').className = ''; $('count').textContent = ''; show('play'); hud(true);
 }
 const pause = (v) => { if (view !== 'play' && view !== 'pause') return; paused = v && !net; pad.clear(); show(v ? 'pause' : 'play'); };
 
@@ -80,8 +80,7 @@ function tap(k) {
   if (k === 'cam' && view === 'play') { save.followBall = !save.followBall; keep(); document.querySelectorAll('[data-set=followBall]').forEach(o => { o.checked = save.followBall; }); toast(save.followBall ? 'Ball camera' : 'Chase camera', '', 'small', 1); }
   if (k === 'pause') pause(view === 'play'); if (k === 'hide' && view === 'play' && !net) pause(true);
 }
-const poll = listen({ onKind: (k) => { body.dataset.input = k; hintText(); }, onTap: tap });
-function hintText() { $('hint').textContent = ver.hint[pad.kind]; }
+const poll = listen({ onKind: (k) => { body.dataset.input = k; }, onTap: tap });
 pad.kind = coarse ? 'touch' : 'keys'; body.dataset.input = pad.kind; words();
 
 // ── heads-up display ──

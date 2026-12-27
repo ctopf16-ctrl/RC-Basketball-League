@@ -30,13 +30,13 @@ test('each stick drives its own side: both go straight, one turns, opposite ways
 });
 test('letting go flips that side, sliding back to the middle does not', () => {
   const l = play('flip', [go, [0.8, 0, null], [1.05, 0, 1]], { secs: 1.6 }), r = play('flip', [go, [0.8, 1, null], [1.05, 1, 1]], { secs: 1.6 });
-  assert.equal(l.n('flip'), 1); assert.equal(l.seen.find((e) => e.type === 'flip').side, 1); assert.ok(deg(l.c) > 35 && deg(l.c) < 75 && Math.abs(deg(l.c) + deg(r.c)) < 0.5, `${deg(l.c)}`);
+  assert.equal(l.n('flip'), 1); assert.equal(l.seen.find((e) => e.type === 'flip').side, 1); assert.ok(deg(l.c) > 12 && deg(l.c) < 45 && Math.abs(deg(l.c) + deg(r.c)) < 0.5, `${deg(l.c)}`);
   assert.equal(play('flip', [go, [0.8, 'both', 0.5], [0.85, 'both', 0]]).n('flip'), 0); assert.equal(play('flip', [go, [0.8, 'both', 0.2], [0.85, 'both', null]]).n('flip'), 1, 'the match trusts the count: the thumbs decide what is a flick');
 });
 test('one stick flicked forward tumbles you away from it, flicked back swings you toward it', () => {
   for (const shot of ['flip', 'aim']) for (const ball of [false, true]) for (const [k, own] of [[0, -1], [1, 1]]) {
     const f = play(shot, [go, [0.8, k, null], [1.05, k, 1]], { ball, secs: 1.4 }), b = play(shot, [go, [0.72, k, -1], [0.8, k, null], [1.05, k, 1]], { ball, secs: 1.4 }), side = (r) => r.seen.filter((e) => e.type === 'flip').map((e) => e.side);
-    assert.deepEqual(side(f), [-own]); assert.ok(deg(f.c) * -own > 35, `${shot} ${k} forward ${deg(f.c)}`); assert.deepEqual(side(b), [own]); assert.ok(deg(b.c) * own > 60, `${shot} ${k} back ${deg(b.c)}`);
+    assert.deepEqual(side(f), [-own]); assert.ok(deg(f.c) * -own > 12, `${shot} ${k} forward ${deg(f.c)}`); assert.deepEqual(side(b), [own]); assert.ok(deg(b.c) * own > 35, `${shot} ${k} back ${deg(b.c)}`);
   }
 });
 test('letting go of both is one full flip, even when one thumb is a little late', () => {
@@ -51,7 +51,7 @@ test('the wheels roll on while a thumb comes back, so a flip does not swerve', (
 });
 test('flicking back turns you about, one side flicked back swings you round, one each way spins you', () => {
   const u = play('flip', [go, [1, 'both', -1], [1.1, 'both', null]], { secs: 1.8 }).c; assert.ok(u.f.x < -0.99 && u.speed > 30);
-  const p = play('flip', [go, [0.8, 0, -1], [0.88, 0, null]], { secs: 1.3 }), s = play('flip', [[0, 0, 1], [0, 1, -1], [0.05, 'both', null]], { secs: 1 }); assert.ok(deg(p.c) < -60, `${deg(p.c)}`); assert.ok(deg(s.c) > 80 && deg(s.c) < 110 && Math.abs(s.c.speed) < 12, `${deg(s.c)} ${s.c.speed}`);
+  const p = play('flip', [go, [0.8, 0, -1], [0.88, 0, null]], { secs: 1.3 }), s = play('flip', [[0, 0, 1], [0, 1, -1], [0.05, 'both', null]], { secs: 1 }); assert.ok(deg(p.c) < -35 && deg(p.c) > -95, `${deg(p.c)}`); assert.ok(deg(s.c) > 80 && deg(s.c) < 110 && Math.abs(s.c.speed) < 12, `${deg(s.c)} ${s.c.speed}`);
 });
 test('a flick takes the ball off a rival', () => {
   const m = new Match({ size: 1, skill: 0, shot: 'flip', seed: 4 }), o = m.cars[1]; o.bot = null; Object.assign(o.p, { x: -8, y: CAR.rideHeight, z: 0 }); m.phase = 'play'; m.grab(o); o.safe = 0; m.events.length = 0;

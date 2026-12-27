@@ -10,4 +10,4 @@ class Here extends Night { get setting() { return setting; } }
 { const here = $(blocks ? 'pickBlocks' : 'pickClassic'); here.removeAttribute('href'); here.setAttribute('aria-current', 'page'); }
 if (blocks) { document.querySelector('h1').textContent = 'Block Party'; $('friend').href = '../online/index.html?game=blocks'; }
 audio.station?.(blocks ? 'beach' : 'strip');
-run({ rules: blocks ? 'blocks' : 'classic', store: 'shoebox', Stage: Here, audio, teams: setting.teams, words: { zip: 'Zip', ring: 'Ring of lights' } });
+run({ rules: blocks ? 'blocks' : 'classic', store: 'shoebox', Stage: Here, audio, teams: setting.teams, words: { zip: 'Zip' } });

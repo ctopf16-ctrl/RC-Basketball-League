@@ -38,7 +38,7 @@ function version(id) {
 }
 function words() { // everything on screen that depends on the version
   document.title = ver.title === 'RC Basketball League' ? ver.title : ver.title + ' · RC Basketball League';
-  $('title').textContent = ver.title; $('lead').textContent = ver.lead; $('fake').textContent = ver.tip; hintText();
+  $('title').textContent = ver.title; $('lead').textContent = ver.lead;
   document.querySelectorAll('[data-version]').forEach(b => { if (b !== body) b.setAttribute('aria-pressed', b.dataset.version === save.version); });
   $('howShoot').innerHTML = ver.how.map(([a, b]) => `<li><b>${a}.</b> ${b}</li>`).join('');
   $('howKeys').innerHTML = ver.keys.map((r) => `<tr>${r.map((c, i) => i ? `<td>${c}</td>` : `<th>${c}</th>`).join('')}</tr>`).join('');
@@ -52,7 +52,7 @@ function play() {
   if (coarse && body.requestFullscreen) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {});
 }
 function enter(practice) {
-  body.dataset.practice = practice; paused = false; $('toast').className = ''; $('count').textContent = ''; show('play'); hud(true); $('hint').hidden = false; clearTimeout(play.h); play.h = setTimeout(() => { $('hint').hidden = true; }, 12000);
+  body.dataset.practice = practice; paused = false; $('toast').className = ''; $('count').textContent = ''; show('play'); hud(true);
 }
 const pause = (v) => { if (view !== 'play' && view !== 'pause') return; paused = v && !net; pad.clear(); show(v ? 'pause' : 'play'); };
 
@@ -75,8 +75,7 @@ function tap(k) {
   if (k === 'cam' && view === 'play') { save.followBall = !save.followBall; keep(); document.querySelectorAll('[data-set=followBall]').forEach(o => { o.checked = save.followBall; }); toast(save.followBall ? 'Ball camera' : 'Chase camera', '', 'small', 1); }
   if (k === 'pause') pause(view === 'play'); if (k === 'hide' && view === 'play' && !net) pause(true);
 }
-const poll = listen({ onKind: (k) => { body.dataset.input = k; hintText(); }, onTap: tap });
-function hintText() { $('hint').textContent = ver.hint[pad.kind]; }
+const poll = listen({ onKind: (k) => { body.dataset.input = k; }, onTap: tap });
 pad.kind = coarse ? 'touch' : 'keys'; body.dataset.input = pad.kind; words();
 
 // ── heads-up display ──
@@ -90,7 +89,7 @@ function hud(force) {
   $('clock').classList.toggle('low', !m.practice && !m.overtime && m.clock < 10);
   const held = m.owner === me, aims = m.shot === 'aim', up = me.arms.map(a => a.state === 'up' ? a.q : null), on = aims && (up[0] !== null || up[1] !== null), popped = m.ball.pop === me;
   $('dial').hidden = !on; if (held && !pad.slide && pad.kind !== 'touch') pad.aim = 0.45; pad.slide = held && aims; $('tyres').classList.toggle('ball', held); $('tyres').classList.toggle('slide', held && aims); $('tyres').classList.toggle('hot', popped); $('tyres').classList.toggle('good', held && !!stage.good);
-  put('padL', held ? ver.pads[0] : 'L'); put('mid', !held ? 'Flip' : popped ? 'Hit it' : ver.pads[1]); put('padR', held ? ver.pads[2] : 'R'); $('fake').hidden = !held;
+  put('padL', held ? ver.pads[0] : 'L'); put('mid', !held ? 'Flip' : popped ? 'Hit it' : ver.pads[1]); put('padR', held ? ver.pads[2] : 'R');
   if (on) { // a dial that tilts with the ball, stretched so every change shows
     const q = up[0] ?? up[1]; $('needle').style.transform = `rotate(${-6 - 78 * q}deg)`; put('range', up[0] !== null && up[1] !== null ? (m.aim(me).three ? '3 points' : '2 points') : up[0] !== null ? 'Bends left' : 'Bends right');
   }

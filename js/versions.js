@@ -8,12 +8,7 @@ import { pop } from '../night/pop.js';
 export const VERSIONS = {
   aim: {
     night: roof, name: 'Rooftop', title: 'RC Basketball League', lead: 'Hold Shoot, aim the ball up or down, let go. Flip to go faster and to take the ball.',
-    pads: ['L', 'Shoot', 'R'], tip: 'Slide off the bottom to fake',
-    hint: {
-      keys: 'WASD to drive, Space to flip. With the ball: hold Space, aim with the arrow keys, let go to shoot. Or hold the mouse button and move',
-      touch: 'Flip for speed and to take the ball. With it, hold Shoot, slide up or down to aim, let go',
-      pad: 'Triggers drive, A flips. With the ball: hold A, aim with the stick, let go to shoot',
-    },
+    pads: ['L', 'Shoot', 'R'],
     how: [['Shoot', 'With the ball, hold Shoot and the tyres come up. Aim up to send the ball higher and further, aim down to keep it flat and short, then let go. Nothing charges, so take your time.'],
       ['Steer it and fake', 'On a phone, slide sideways along Shoot and the ball bends that way. Slide off the bottom to keep the ball.'],
       ['Hook', 'On keys or a gamepad, raise one tyre and the ball bends round to that side.'],
@@ -29,12 +24,7 @@ export const VERSIONS = {
   },
   flip: {
     night: flip, name: 'Flip Shot', title: 'Flip Shot', lead: 'Your flip is your shot. Drive until the ring is under the hoop, then flip and the ball flies off the roof.',
-    pads: ['Curve', 'Flip shot', 'Curve'], tip: 'Faster goes further',
-    hint: {
-      keys: 'WASD to drive, Space to flip. With the ball a flip throws it: the faster you go, the further it lands. Flip when the ring is under the hoop, or Q or E to curve it along a faint line',
-      touch: 'With the ball, a flip throws it. The faster you go, the further it lands. Flip when the ring is under the hoop, or tap a Curve side to bend it along a faint line',
-      pad: 'Triggers drive, A flips. With the ball a flip throws it. Flip when the ring is under the hoop, or LB or RB to curve it along a faint line',
-    },
+    pads: ['Curve', 'Flip shot', 'Curve'],
     how: [['Shoot', 'With the ball, just flip. It is the same flip as always, and the ball flies off the roof. No holding, no aiming.'],
       ['Set the distance', 'The ring and the see-through ball show where it will come down. Drive faster and it moves away, slow down and it comes closer. They turn gold on the hoop.'],
       ['Curve it', 'Use the left or right tyre and the ball bends that way. The two faint lines show where each one goes, and a line turns gold when it would drop in.'],
@@ -50,12 +40,7 @@ export const VERSIONS = {
   },
   pop: {
     night: pop, name: 'Pop Shot', title: 'Pop Shot', lead: 'Tap to pop the ball up, tap again to flip up and hit it. Hit it high to go long, low to go short.',
-    pads: ['Roll', 'Pop', 'Roll'], tip: 'Hit it high to go far',
-    hint: {
-      keys: 'WASD to drive, Space to flip. With the ball: Space pops it up, Space again hits it. Hit it when the ring is under the hoop',
-      touch: 'With the ball: tap Pop, then tap again to hit it. Hit it when the ring is under the hoop',
-      pad: 'Triggers drive, A flips. With the ball: A pops it up, A again hits it. Hit it when the ring is under the hoop',
-    },
+    pads: ['Roll', 'Pop', 'Roll'],
     how: [['Shoot', 'With the ball, tap once and it pops up over your car. Tap again and you flip up and hit it at the hoop.'],
       ['Set the distance', 'The higher the ball is when you hit it, the further it goes. The ring runs out and comes back with it, so you get two chances. It turns gold on the hoop.'],
       ['Change your mind', 'Leave the ball alone and it drops back onto your car.'],

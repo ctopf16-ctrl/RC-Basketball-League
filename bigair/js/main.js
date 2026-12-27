@@ -13,20 +13,7 @@ const show = (v) => { view = v; body.dataset.view = v; document.querySelectorAll
 // ── controls ──
 const keys = new Set(), stick = { x: 0, y: 0 }, touch = {}; let gp = null, gpWas = false;
 const MAP = { KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r', KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', Space: 'jump', ShiftLeft: 'jets', ShiftRight: 'jets', KeyJ: 'jets' };
-const kind = (k) => { if (body.dataset.input !== k) { body.dataset.input = k; coach.now = -1; } };
-// The coach: one short tip at a time, and the next one once you have done it. Only until you have been through them all.
-const TIPS = [
-  { keys: 'Score in the hoop on the right. A and D drive.', touch: 'Score in the hoop on the right. Your left thumb drives.', pad: 'Score in the hoop on the right. The stick drives.' },
-  { keys: 'Drive into the ball to knock it up.' },
-  { keys: 'Flip to shoot: Space by the ball, then Space again.', touch: 'Flip to shoot: tap Jump by the ball, then tap it again.', pad: 'Flip to shoot: A by the ball, then A again.' },
-  { keys: 'Big white dots mean it goes in. Hold Shift to fly.', touch: 'Big white dots mean it goes in. Hold Jets to fly.', pad: 'Big white dots mean it goes in. Hold B to fly.' },
-];
-const coach = { step: 9, t: 0, now: -1, moved: 0, start() { Object.assign(this, { step: save.taught ? 9 : 0, t: 0, now: -1, moved: 0 }); },
-  next() { this.step++; this.t = 0; if (this.step >= TIPS.length) { save.taught = true; keep(); } },
-  see(e) { if (e.type === 'hit' && e.car.human) { if (this.step === 1 || this.step === 2 && e.flip) this.next(); } },
-  tick(dt, inp) { const tip = TIPS[this.step]; if (m.phase === 'play' && tip) { this.t += dt; if (Math.abs(inp.x) > 0.3) this.moved += dt; if (this.step === 0 && this.moved > 1 || this.t > [12, 14, 26, 7][this.step]) this.next(); }
-    if (this.now !== this.step) { this.now = this.step; const p = $('hint'), t = TIPS[this.step]; if (t) p.textContent = t[body.dataset.input] || t.keys; }
-    $('hint').hidden = !TIPS[this.step] || plateT > 0 || m.phase === 'goal' || m.phase === 'over'; } };
+const kind = (k) => { if (body.dataset.input !== k) { body.dataset.input = k; } };
 addEventListener('keydown', (e) => { if (e.metaKey || e.ctrlKey || e.altKey) return; if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) return pause(view === 'play'); const k = MAP[e.code]; if (!k || view !== 'play') return; e.preventDefault(); kind('keys'); if (!keys.has(k)) lift(k); keys.add(k); });
 addEventListener('keyup', (e) => { const k = MAP[e.code]; if (k) keys.delete(k); });
 // W jumps, and W again flips. After a Space jump, or with the jets on, W only points the nose up, so it cannot waste your flip.
@@ -46,7 +33,7 @@ function read() {
 }
 
 // ── screens ──
-function play() { wake(); keep(); clear(); m = new Match({ size: +save.mode || 1, skill: +save.skill, minutes: +save.minutes, practice: save.mode === '0' }); art.reset(m); acc = stop = 0; $('plate').className = ''; $('count').textContent = ''; body.dataset.free = m.practice; show('play'); coach.start(); coach.tick(0, stick); if (coarse && !document.fullscreenElement) document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })?.catch(() => {}); }
+function play() { wake(); keep(); clear(); m = new Match({ size: +save.mode || 1, skill: +save.skill, minutes: +save.minutes, practice: save.mode === '0' }); art.reset(m); acc = stop = 0; $('plate').className = ''; $('count').textContent = ''; body.dataset.free = m.practice; show('play'); if (coarse && !document.fullscreenElement) document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })?.catch(() => {}); }
 const pause = (v) => { if (v ? view === 'play' : view === 'pause') { clear(); last = performance.now(); show(v ? 'pause' : 'play'); } };
 const acts = { play, menu: () => show('menu'), how: () => { show('how'); }, pause: () => pause(true), resume: () => pause(false) };
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-do]'); if (b) { wake(); acts[b.dataset.do](); b.blur(); } });
@@ -69,10 +56,10 @@ function frame(t) {
   if (view === 'pause' || !m) return hum(false, 0, false);
   let frozen = false;
   if (stop > 0) { stop -= dt; frozen = true; } else { acc += dt * (save.calm ? 1 : 1 - 0.6 * m.hang); while (acc >= STEP) { m.step(view === 'play' ? inp : { x: 0, y: 0 }); acc -= STEP; } }
-  for (const e of m.events.splice(0)) { art.event(e); sound(e); if (view === 'play') { announce(e); coach.see(e); } if (e.type === 'hit' && e.hard && !save.calm) stop = Math.min(0.075, 0.02 + e.power * 0.0011); if (e.type === 'hit' && e.car.human) try { navigator.vibrate?.(Math.min(40, e.power)); } catch {} }
+  for (const e of m.events.splice(0)) { art.event(e); sound(e); if (view === 'play') { announce(e); } if (e.type === 'hit' && e.hard && !save.calm) stop = Math.min(0.075, 0.02 + e.power * 0.0011); if (e.type === 'hit' && e.car.human) try { navigator.vibrate?.(Math.min(40, e.power)); } catch {} }
   const me = m.cars[0], s = m.practice || m.overtime ? m.clock : Math.ceil(m.clock); put('clock', (m.overtime ? '+' : '') + Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0')); put('s0', m.score[0]); put('s1', m.score[1]); $('clock').classList.toggle('low', !m.practice && !m.overtime && m.clock < 10); $('fuel').style.setProperty('--b', me.jets / 100); body.classList.toggle('hang', m.hang > 0.5 && !save.calm);
   if (plateT > 0 && (plateT -= dt) <= 0) $('plate').className = ''; hum(me.jetting, art.cheer, view === 'play');
-  const next = m.phase === 'play' ? preview(m, me, inp) : null; coach.tick(dt, inp);
+  const next = m.phase === 'play' ? preview(m, me, inp) : null;
   // the jump button says what it will do, and lights up when a flip would score
   const air = !me.grounded; put('jump', air ? 'Flip' : 'Jump'); $('jump').classList.toggle('spent', air && me.used); $('jump').classList.toggle('now', !!next?.flip && next.good);
   art.draw(m, frozen ? 1 : acc / STEP, dt, { calm: save.calm, hold: frozen, next });

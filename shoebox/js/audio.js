@@ -261,9 +261,11 @@ export class Desk {
   }
   buffer({ out, sr, loop, at }) { const b = this.ctx.createBuffer(out.length, out[0].length, sr); out.forEach((d, i) => b.getChannelData(i).set(d)); b.loops = loop; b.at = at; return b; }
   has(name) { return !this.quick || kept.has(name) || drawn.has(name); }
+  // An echo only loads at the rate the device plays at, and that is 48000 on most phones. A mismatch throws, and took every sound with it
+  fit(b) { const to = this.ctx.sampleRate, from = b.sampleRate; if (to === from) return b; const n = Math.ceil(b.length * to / from), o = this.ctx.createBuffer(b.numberOfChannels, n, to); for (let k = 0; k < b.numberOfChannels; k++) { const a = b.getChannelData(k), d = o.getChannelData(k); for (let i = 0; i < n; i++) { const x = i * from / to, j = floor(x), u = x - j; d[i] = (a[j] ?? 0) * (1 - u) + (a[j + 1] ?? 0) * u; } } return o; }
   get(name) { let b = kept.get(name); if (!b) { kept.set(name, b = this.buffer(drawn.get(name) || draw(name))); drawn.delete(name); }; return b; }
   voice(name, vol, { t, rate = 1, to, pitched, root, len = 0, ease = 0, tail = 0.05, slide = 0, set = this.live, wet = false }) {
-    if (!this.has(name)) return; if (!this.hall.buffer && this.has('hall')) this.hall.buffer = this.get('hall'); const c = this.ctx, b = this.get(name), s = c.createBufferSource(), g = c.createGain(), r = pitched ? rate / (b.at || root) : rate; s.buffer = b; s.playbackRate.value = r; if (slide) { s.playbackRate.setValueAtTime(r * 2 ** (slide / 12), t); s.playbackRate.setTargetAtTime(r, t + 0.02, 0.028); }
+    if (!this.has(name)) return; if (!this.hall.buffer && this.has('hall')) this.hall.buffer = this.fit(this.get('hall')); const c = this.ctx, b = this.get(name), s = c.createBufferSource(), g = c.createGain(), r = pitched ? rate / (b.at || root) : rate; s.buffer = b; s.playbackRate.value = r; if (slide) { s.playbackRate.setValueAtTime(r * 2 ** (slide / 12), t); s.playbackRate.setTargetAtTime(r, t + 0.02, 0.028); }
     if (ease) { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + ease); } else g.gain.setValueAtTime(vol, t); s.connect(g); g.connect(to); if (wet) g.connect(this.room); s.start(t);
     if (b.loops) s.loop = true; if (len) { const e = t + max(len, ease + 0.01); g.gain.setValueAtTime(vol, e); g.gain.setTargetAtTime(0, e, tail / 3); s.stop(e + tail * 2); }
     set.add(s); s.onended = () => { set.delete(s); g.disconnect(); }; return s;

@@ -5,4 +5,4 @@ import { yard } from './yard.js';
 import * as audio from './audio.js';
 class Yard extends Night { get setting() { return yard; } }
 audio.station?.('yard');
-run({ rules: 'tow', store: 'junkyard', Stage: Yard, audio, teams: yard.teams, words: { zip: 'Ram', ring: 'Ring of lights' } });
+run({ rules: 'tow', store: 'junkyard', Stage: Yard, audio, teams: yard.teams, words: { zip: 'Ram' } });

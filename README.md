@@ -1,6 +1,6 @@
 # RC Basketball League
 
-Arcade car basketball with dual-axle stunt cars, for phone and computer. Flip to go faster, and flip into a rival to take the ball. With the ball, aim it up or down and let go, throw it with a flip, or pop it up and hit it in three rooftop versions, or zip toy cars round a shoebox. Play the computer, or a friend online with a three-letter code. Shots have no aim assist. Or drive up the wall and drop through the hoop, ball and all.
+Arcade car basketball with dual-axle stunt cars, for phone and computer. Flip to go faster, and flip into a rival to take the ball. With the ball, aim it up or down and let go, throw it with a flip, or pop it up and hit it in three rooftop versions, or zip round a street court after dark. Play the computer, or a friend online with a three-letter code. Shots have no aim assist. Or drive up the wall and drop through the hoop, ball and all.
 
 An original game: its own car, court, art, sound and rules. No downloads, accounts or build step.
 
@@ -35,15 +35,15 @@ The eight big buttons at the top of the menu. The first three share a court, car
 | **Pop Shot** | Sunny morning, blue and red | Tap to pop the ball up, tap again to flip up and hit it. Its height sets the distance |
 | **Quick Flick** (`/twinstick/`) | Rooftop at sunrise, teal and orange | A stick for the wheels on each side. Let go of a stick and that side flips, let go of both and the flip throws the ball |
 | **Slingshot** (`/twinstick/?v=sling`) | Rooftop on a hot red evening | The same two sticks. Pull both back to aim, let go to shoot |
-| **Shoebox** (`/shoebox/`) | Handmade cardboard diorama, seen from above | Point and go, one button. Zip into a rival to take the ball, hold and let go to shoot, drive up a ramp to slam. Play never stops |
-| **Shoebox Blocks** (`/shoebox/?v=blocks`) | Same cardboard box | Shoebox with an easier defence: zips take the ball from further away, and a ramp throws you up to block shots and slams |
-| **Junkyard** (`/junkyard/`) | Tow trucks in a scrapyard, late afternoon | Shoebox rules with a hook. The boom on the back throws the ball, and when a rival's shot goes over you the button throws the hook up to knock it down |
+| **Night Court** (`/shoebox/`) | Street court on a neon desert strip at night, seen from above. Coyotes against Rattlers | Point and go, one button. Zip into a rival to take the ball, hold and let go to shoot, drive up a ramp to slam. Play never stops |
+| **Block Party** (`/shoebox/?v=blocks`) | Beach boardwalk at night, palms and a pier. Sharks against Flamingos | Night Court with an easier defence: zips take the ball from further away, and a ramp throws you up to block shots and slams |
+| **Junkyard** (`/junkyard/`) | Scrapyard at night under sodium lights. Bolts against Rust | Night Court rules with a taller block. When a rival's shot goes over you, the button stands the car's arms upright and stretches them, and the front wheels knock the ball down |
 
 In Flip Shot and Pop Shot a ring on the floor and a see-through ball show where the shot comes down. They turn gold on the hoop, and so does the button on a phone. A flip toward a team-mate is a pass. In Flip Shot, the left or right tyre curves the ball a little to that side: two faint lines beside the main one show where, and turn gold when that one drops in. Back up and flip to throw it over your shoulder. In Pop Shot, a roll (one tyre) sends the ball round that side and back to the same spot. Leave the ball alone and it drops back onto the car.
 
 ## Play a friend online
 
-**Play a friend** in the menu of Rooftop, Flip Shot, Pop Shot, Shoebox, Shoebox Blocks or Junkyard. One person taps **Get a code** and sends the three letters, the other types them in. There is no public matchmaking: the code is the only way in, and a game holds two people. Then either of you picks a game, the teams (1v1, 2v2 with a computer driver each, or both of you against two) and the length. After a match, rematch or go back to the lobby and pick another; you stay connected.
+**Play a friend** in the menu of Rooftop, Flip Shot, Pop Shot, Night Court, Block Party or Junkyard. One person taps **Get a code** and sends the three letters, the other types them in. There is no public matchmaking: the code is the only way in, and a game holds two people. Then either of you picks a game, the teams (1v1, 2v2 with a computer driver each, or both of you against two) and the length. After a match, rematch or go back to the lobby and pick another; you stay connected.
 
 - Online games can't be paused. If someone switches to another app, the match waits for them.
 - If the connection drops, the same code gets you back in.
@@ -67,9 +67,9 @@ In Rooftop:
 - **Drive near a loose ball** and it hops on.
 - **Aiming up sends the ball higher and further,** aiming down keeps it flat and short. Holding longer changes nothing, so take your time. On a phone the height of your thumb on Shoot is the aim; slide off the bottom and the tyres drop with the ball still on board. On Rookie and in Free shoot a ring shows where the shot will land.
 
-In Shoebox:
+In Night Court (it used to be called Shoebox, and the address still is):
 
-- **One button.** Without the ball it zips you forward, and a zip into a rival takes the ball. With the ball, hold it and let go when the cross is in the hoop: everything turns green. The spoon finds the hoop for you while you keep driving, the timing is yours.
+- **One button.** Without the ball it zips you forward, and a zip into a rival takes the ball. With the ball, hold it and let go when the cross is in the hoop: everything turns green. The shot finds the hoop for you while you keep driving, the timing is yours.
 - **No sliding.** The car goes where its nose points, and holding one way builds up extra speed.
 - **No stoppages.** After a basket the net tosses the ball to the side that was scored on, who can't be robbed until just past the middle.
 - **Three in a row sets you on fire:** faster, with a wider shot window, until the other side scores. The last 20 seconds count double.
@@ -98,17 +98,17 @@ In Twin Stick (Quick Flick and Slingshot), which has its own page, numbers and s
 | Flick | let go of the key | lift your thumb | let the stick spring back |
 | Let go without a flip | hold Space or Shift | slide to the middle first | ease the stick back |
 
-In Shoebox Blocks:
+In Block Party:
 
 - **Steal from further off.** A zip reaches further, bends harder toward the carrier, and a fresh carrier is only safe for a second.
 - **Block off a ramp.** When a rival goes for your hoop, the ramps beside it flash green. Drive up one and you fly to the rim. Touching the ball blocks it; the button is one longer swat each jump. Slams can be blocked the same way.
 
 In Junkyard:
 
-- **Get under the ball.** The ring round your truck is what counts as overhead. When the ball is inside it the ring goes green: press, and the hook goes up.
-- **One try.** The winch needs 2.4 seconds to wind back in, longer than a shot is in the air. The lamp on a truck's roof is lit while its hook is ready.
-- **The ball drops loose.** The hook knocks it down, it doesn't keep it. (`grab: true` in the tuning sheet tries it the other way: every block then hands over the ball.)
-- **Shooting over a truck?** The dots of your shot turn red where a rival's hook can reach.
+- **Get under the ball.** The ring round your car is what counts as overhead. When the ball is inside it the ring goes green: press, and the arms stand up and stretch.
+- **One try.** The arms need 2.4 seconds to fold back, longer than a shot is in the air.
+- **The ball drops loose.** A block knocks it down, it doesn't keep it. (`grab: true` in the tuning sheet tries it the other way: every block then hands over the ball.)
+- **Shooting over a car?** The dots of your shot turn red where a rival's stretch can reach.
 
 The numbers for both are under `RULES` in `shoebox/js/config.js`.
 
@@ -119,7 +119,7 @@ In Big Air:
 - **Watch the dots.** They show where your next hit will go. Big white dots mean it goes in.
 - **Wrong side of the ball?** Drive through it. It pops up and you come out behind it.
 
-Every game has its own `js/config.js` tuning sheet (Junkyard shares Shoebox's). The files below are for Rooftop.
+Every game has its own `js/config.js` tuning sheet (Junkyard shares Night Court's). The files below are for Rooftop.
 
 ## Make it yours
 
@@ -134,8 +134,9 @@ Every game has its own `js/config.js` tuning sheet (Junkyard shares Shoebox's). 
 - `twinstick/`: Twin Stick, with its own copy of all of the above, so changing one never changes the other. `twinstick/js/twin.js` is the two sticks, and the numbers are under `TWIN` in `twinstick/js/config.js`
 - `tools/person.mjs`: a pretend player with slow eyes and clumsy thumbs, for trying out Twin Stick numbers: `node tools/person.mjs aim 6`
 - `net/`: online play. `link.js` finds the friend and connects, `sync.js` keeps the two copies of a match together, `state.js` turns a match into data
+- `shoebox/`: Night Court and Block Party, and the engine Junkyard runs on. `strip.js`, `beach.js` and `junkyard/js/yard.js` are the places, `twin.js` is the car they share, the dual-axle stunt car from Rooftop
 - `online/`: the lobby. It holds the connection and runs the games in a frame inside it
 
 `npm test` checks the turning, the flips and steals, the pick-up, all three ways to shoot, the Twin Stick flicks, dunks, the arena limits, full bot matches, and online matches over a poor connection.
 
-Uses [three.js](https://threejs.org) (MIT) and Barlow Condensed (OFL); licences sit beside the files.
+Uses [three.js](https://threejs.org) (MIT) and Barlow Condensed (OFL); licences sit beside the files. Everything else, from the cars to the music, is made in code for this game.

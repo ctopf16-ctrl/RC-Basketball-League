@@ -1,9 +1,9 @@
-// Finds one friend by a three-letter code, then connects the two browsers straight to each other (WebRTC).
+// Finds friends by a three-letter code, then connects their browsers straight to the one who made the room (WebRTC).
 // The pages have no server of their own, so the first hello goes through a public message service: PeerJS,
 // or an open MQTT service if that one is down. Only the hello goes that way; the match never does.
 import { MqttDoor } from './mqtt.js';
 
-const APP = 'rcbl2'; // change this when the messages change, so old and new pages never meet
+const APP = 'rcbl3'; // change this when the messages change, so old and new pages never meet
 export const LETTERS = 'BCDFGHJKLMNPQRSTVWXZ'; // no vowels, so a code never spells a word
 export const newCode = () => [...crypto.getRandomValues(new Uint32Array(3))].map((n) => LETTERS[n % LETTERS.length]).join('');
 export const cleanCode = (s) => String(s).toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3);
@@ -27,7 +27,7 @@ class PeerDoor {
   open() {
     if (this.shut) return; let ws; try { ws = this.ws = new WebSocket(`wss://0.peerjs.com/peerjs?key=peerjs&id=${this.id}&token=${this.token}&version=1.5.4`); } catch { return; }
     ws.onmessage = (e) => {
-      if (ws !== this.ws) return; let m; try { m = JSON.parse(e.data); } catch { return; }
+      if (ws !== this.ws || this.shut) return; let m; try { m = JSON.parse(e.data); } catch { return; }
       if (m.type === 'OPEN') { this.ready = true; this.wait = 1000; clearInterval(this.beat); this.beat = setInterval(() => ws.readyState === 1 && ws.send('{"type":"HEARTBEAT"}'), 5000); this.on.ready(this); }
       else if (m.type === 'ID-TAKEN') this.on.taken();
       else if (m.payload?.connectionId && m.src?.startsWith(APP + '-')) this.on.mail(m.type, m.payload, m.src.slice(APP.length + 1), this);
@@ -43,9 +43,11 @@ class PeerDoor {
   close() { this.shut = true; clearInterval(this.beat); clearTimeout(this.again); this.ws?.close(); }
 }
 
-// on: { state(name, extra), message(data) }. States: opening, waiting (host), taken (host), looking, found, trying (guest), full, open, lost.
+// A star: the host has a line to each guest (up to `max`), and guests only talk to the host.
+// on: { state(name, extra), message(data, id) }. States: opening, waiting (host), taken (host), looking, found, trying (guest), full, open, lost.
+// For the host, open, lost and message come with the guest's id. It stays the same when they drop out and come back.
 export class Link {
-  constructor(on) { this.on = on; this.doors = []; this.fails = 0; this.hold = 0; }
+  constructor(on, { max = 5 } = {}) { this.on = on; this.max = max; this.doors = []; this.fails = 0; this.hold = 0; this.guests = new Map(); this.extras = new Set(); } // guests: id -> their line. extras: lines only there to say "full"
   host(code) { this.role = 'host'; this.code = code; this.id = 'room-' + code; this.start(); }
   join(code) { this.role = 'guest'; this.code = code; this.id = 'g-' + rid(); this.start(); this.knock(); this.timer = setInterval(() => this.knock(), 2500); }
   start() {
@@ -56,58 +58,67 @@ export class Link {
     this.pulse = setInterval(() => this.check(), 1000);
   }
   get reachable() { return this.doors.some((d) => d.ready); }
-  wake(long) { for (const d of this.doors) d.wake(long && !this.up); if (this.role === 'guest') this.knock(); } // back from another app
+  get lines() { return this.role === 'host' ? [...this.guests.values()] : this.s ? [this.s] : []; }
+  get up() { return this.lines.some((s) => s.up); }
+  get ids() { return [...this.guests.values()].filter((s) => s.up).map((s) => s.from); }
+  has(s) { return this.role === 'host' ? this.guests.get(s.from) === s : s === this.s; }
+  away(id, v) { const s = this.role === 'host' ? this.guests.get(id) : this.s; if (s) s.away = !!v; } // they are in another app: be patient with the silence
+  wake(long) { for (const d of this.doors) d.wake(long && (this.role === 'host' || !this.up)); if (this.role === 'guest') this.knock(); } // back from another app
 
-  // host: may this newcomer have the seat? The same friend can call through two services at once: the first call counts
-  seat(id, from) {
-    const s = this.s, young = s && Date.now() - s.t < 12000; if (!s) return 'free';
-    if (s.from === from) return young ? 'wait' : 'free';
-    return this.up || (s.pc && young) ? 'full' : 'free';
+  // host: may this newcomer have a seat? The same friend can call through two services at once: the first call counts
+  seat(from) {
+    const young = (s) => Date.now() - s.t < 12000, s = this.guests.get(from); if (s) return young(s) ? 'wait' : 'free';
+    if (this.guests.size < this.max) return 'free';
+    const stale = this.lines.find((g) => !g.up && !young(g)); if (!stale) return 'full'; this.drop(true, stale.from); return 'free'; // somebody who said hello and went quiet
   }
+  sit(s) { if (this.guests.has(s.from)) this.drop(false, s.from); this.guests.set(s.from, s); return s; } // an old line of theirs: they noticed it was gone before we did
 
   // PeerJS: the guest's offer is the hello
   async mail(type, m, from, door) {
-    const id = m.connectionId;
-    if (type === 'CANDIDATE') { const s = [this.s, this.p, this.extra].find((x) => x?.id === id); if (s?.set) await s.pc.addIceCandidate(m.candidate).catch(() => {}); else s?.ice.push(m.candidate); return; }
-    if (type === 'OFFER' && this.role === 'host') {
-      if (this.s?.id === id) { if (!this.up && this.s.pc?.localDescription) door.post(from, id, { sdp: this.s.pc.localDescription }); return; }
-      const seat = this.seat(id, from); if (seat === 'wait' || this.extra?.id === id) return;
+    const id = m.connectionId, host = this.role === 'host';
+    if (type === 'CANDIDATE') { const s = (host ? [this.guests.get(from), ...this.extras] : [this.s, this.p]).find((x) => x?.id === id && x.from === from); if (s?.set) await s.pc.addIceCandidate(m.candidate).catch(() => {}); else if (s?.ice.length < 99) s.ice.push(m.candidate); return; }
+    if (type === 'OFFER' && host) {
+      const old = this.guests.get(from); if (old?.id === id) { if (!old.up && old.pc?.localDescription) door.post(from, id, { sdp: old.pc.localDescription }); return; }
+      const seat = this.seat(from); if (seat === 'wait' || [...this.extras].some((x) => x.id === id)) return;
       const s = { id, from, door, plain: true, t: Date.now(), ice: [] };
-      if (seat === 'full') { this.extra?.pc.close(); this.extra = s; this.line(s).ondatachannel = ({ channel: c }) => { if (c.label !== 'sure') return; const say = () => { c.send('{"t":"full"}'); setTimeout(() => { s.pc.close(); if (this.extra === s) this.extra = null; }, 3000); }; if (c.readyState === 'open') say(); else c.onopen = say; }; }
-      else { if (this.up) this.drop(); this.end(); this.s = s; this.line(s).ondatachannel = (e) => this.channel(e.channel, s); }
+      if (seat === 'full') {
+        if (this.extras.size > 3) this.unextra([...this.extras][0]); this.extras.add(s); setTimeout(() => this.unextra(s), 20000);
+        this.line(s).ondatachannel = ({ channel: c }) => { if (c.label !== 'sure') return; const say = () => { c.send('{"t":"full"}'); setTimeout(() => this.unextra(s), 3000); }; if (c.readyState === 'open') say(); else c.onopen = say; };
+      } else this.line(this.sit(s)).ondatachannel = (e) => this.channel(e.channel, s);
       return this.answer(s, m.sdp);
     }
-    if (type === 'ANSWER' && this.role === 'guest' && this.p?.id === id && !this.s?.pc) { const s = this.s = this.p; this.p = null; s.t = Date.now(); if (!this.hold) this.on.state('found'); return this.take(s, m.sdp); }
+    if (type === 'ANSWER' && !host && this.p?.id === id && !this.s?.pc) { const s = this.s = this.p; this.p = null; s.t = Date.now(); if (!this.hold) this.on.state('found'); return this.take(s, m.sdp); }
   }
+  unextra(s) { this.extras.delete(s); s.pc?.close(); }
   async take(s, sdp) { await s.pc.setRemoteDescription(sdp); s.set = true; for (const c of s.ice.splice(0)) await s.pc.addIceCandidate(c).catch(() => {}); }
-  async answer(s, sdp) { await this.take(s, sdp); await s.pc.setLocalDescription(await s.pc.createAnswer()); await this.tell(s, { sdp: s.pc.localDescription }); }
+  async answer(s, sdp) { try { await this.take(s, sdp); await s.pc.setLocalDescription(await s.pc.createAnswer()); await this.tell(s, { sdp: s.pc.localDescription }); } catch (e) { if (this.has(s) && !s.up) this.drop(true, s.from); throw e; } }
   async offer(door) { // the same offer again and again, now with every address found so far, until the host is there
     if (Date.now() < this.hold) return; let s = this.p;
-    if (!s || Date.now() - s.t > 45000) { s?.pc.close(); s = this.p = { id: 'dc_' + rid(), from: 'room-' + this.code, door, plain: true, t: Date.now(), ice: [] }; await this.lines(s).catch(() => {}); }
+    if (!s || Date.now() - s.t > 45000) { s?.pc.close(); s = this.p = { id: 'dc_' + rid(), from: 'room-' + this.code, door, plain: true, t: Date.now(), ice: [] }; await this.dial(s).catch(() => {}); }
     if (s === this.p && s.pc.localDescription) door.post(s.from, s.id, { sdp: s.pc.localDescription });
   }
 
   async hear(m, from, door) {
-    if (this.role === 'host') {
+    const host = this.role === 'host';
+    if (host) {
       if (m.k === 'who') { if (m.me !== this.me) door.send(this.id, { k: 'here', me: this.me, to: m.me }); return; }
       if (m.k === 'here') { if (m.to === this.me && !this.up && Date.now() - this.began < 6000) { this.close(); this.on.state('taken'); } return; }
       if (m.k === 'knock') {
-        const s = this.s; if (s && s.id === m.s) { if (!s.pc) door.send(from, { k: 'come', s: s.id, pub: s.lock.pub }); return; }
-        const seat = this.seat(m.s, from); if (seat !== 'free') return seat === 'full' && door.send(from, { k: 'full', s: m.s });
-        if (this.up) this.drop(); // they noticed the line was gone before we did
-        const lock = await Lock.make(); await lock.meet(m.pub); this.end(); this.s = { id: m.s, from, lock, t: Date.now(), ice: [] }; return door.send(from, { k: 'come', s: m.s, pub: lock.pub });
+        const old = this.guests.get(from); if (old && old.id === m.s) { if (!old.pc) door.send(from, { k: 'come', s: old.id, pub: old.lock.pub }); return; }
+        const seat = this.seat(from); if (seat !== 'free') return seat === 'full' && door.send(from, { k: 'full', s: m.s });
+        const lock = await Lock.make(); await lock.meet(m.pub); this.sit({ id: m.s, from, lock, t: Date.now(), ice: [] }); return door.send(from, { k: 'come', s: m.s, pub: lock.pub });
       }
     }
-    const s = this.s; if (!s || m.s !== s.id) return;
-    if (this.role === 'guest') {
-      if (m.k === 'full') return this.up || s.pc || this.on.state('full');
+    const s = host ? this.guests.get(from) : this.s; if (!s || m.s !== s.id) return;
+    if (!host) {
+      if (m.k === 'full') return s.up || s.pc || this.on.state('full');
       if (m.k === 'come' && !s.pc) { this.p?.pc.close(); this.p = null; await s.lock.meet(m.pub); s.door = door; s.from = from; s.t = Date.now(); this.on.state('found'); return this.call(); }
     }
     if (!m.x || !s.lock?.key) return; const d = await s.lock.open(m.x);
     if (d.sdp) {
-      if (this.role === 'host') { if (s.pc) return; s.door = door; this.line(s).ondatachannel = (e) => this.channel(e.channel, s); return this.answer(s, d.sdp); }
+      if (host) { if (s.pc) return; s.door = door; s.t = Date.now(); this.line(s).ondatachannel = (e) => this.channel(e.channel, s); return this.answer(s, d.sdp); }
       if (!s.pc.remoteDescription) await this.take(s, d.sdp);
-    } else if (d.ice) { if (s.set) await s.pc.addIceCandidate(d.ice).catch(() => {}); else s.ice.push(d.ice); }
+    } else if (d.ice) { if (s.set) await s.pc.addIceCandidate(d.ice).catch(() => {}); else if (s.ice.length < 99) s.ice.push(d.ice); }
   }
   async tell(s, d) { if (s.plain) s.door.post(s.from, s.id, d); else s.door.send(s.from, { k: 'x', s: s.id, x: await s.lock.shut(d) }); }
 
@@ -121,32 +132,44 @@ export class Link {
   line(s) {
     const pc = s.pc = new RTCPeerConnection(ICE);
     pc.onicecandidate = (e) => { if (e.candidate) this.tell(s, { ice: e.candidate }).catch(() => {}); };
-    pc.onconnectionstatechange = () => { if (s === this.s && pc.connectionState === 'failed') this.drop(); };
+    pc.onconnectionstatechange = () => { if (this.has(s) && pc.connectionState === 'failed') this.drop(false, s.from); };
     return pc;
   }
-  async lines(s) { const pc = this.line(s); this.channel(pc.createDataChannel('sure'), s); this.channel(pc.createDataChannel('fast', { ordered: false, maxRetransmits: 0 }), s); await pc.setLocalDescription(await pc.createOffer()); }
-  async call() { const s = this.s; await this.lines(s); await this.tell(s, { sdp: s.pc.localDescription }); }
-  // the line counts as open once both channels are, and the host has said "in" and not "full"
+  async dial(s) { const pc = this.line(s); this.channel(pc.createDataChannel('sure'), s); this.channel(pc.createDataChannel('fast', { ordered: false, maxRetransmits: 0 }), s); await pc.setLocalDescription(await pc.createOffer()); }
+  async call() { const s = this.s; await this.dial(s); await this.tell(s, { sdp: s.pc.localDescription }); }
+  // a line counts as open once both channels are, and the host has said "in" and not "full"
   channel(c, s) {
-    s[c.label] = c;
-    c.onopen = () => { if (s === this.s && !this.up && (this.role === 'host' || s.in) && s.sure?.readyState === 'open' && s.fast?.readyState === 'open') { this.up = true; this.fails = 0; this.heard = Date.now(); if (this.role === 'host') this.send({ t: 'in' }); this.on.state('open'); for (const m of s.early?.splice(0) || []) this.on.message(m); } };
-    c.onmessage = (e) => { if (s !== this.s) return; this.heard = Date.now(); let m; try { m = JSON.parse(e.data); } catch { return; } if (m.t === 'full' && !s.in) { this.end(); this.hold = Date.now() + 6000; return this.on.state('full'); } s.in = true; if (!this.up) c.onopen(); if (m.t === 'in') return; if (!this.up) return (s.early ||= []).push(m); if (m.t === 'ping') this.send({ t: 'pong', at: m.at }); else if (m.t === 'pong') this.delay = performance.now() - m.at; else this.on.message(m); };
-    c.onclose = () => { if (s === this.s && this.up) this.drop(); };
+    const host = this.role === 'host', id = host ? s.from : undefined; s[c.label] = c;
+    c.onopen = () => { if (this.has(s) && !s.up && (host || s.in) && s.sure?.readyState === 'open' && s.fast?.readyState === 'open') { s.up = true; this.fails = 0; s.heard = Date.now(); if (host) this.put(s, '{"t":"in"}'); this.on.state('open', id); for (const m of s.early?.splice(0) || []) this.on.message(m, id); } };
+    c.onmessage = (e) => {
+      if (!this.has(s)) return; s.heard = Date.now(); let m; try { m = JSON.parse(e.data); } catch { return; } if (!m || typeof m !== 'object') return;
+      if (!host && m.t === 'full' && !s.in) { this.end(); this.hold = Date.now() + 6000; return this.on.state('full'); }
+      s.in = true; if (!s.up) c.onopen(); if (m.t === 'in') return; if (!s.up) { if ((s.early ||= []).length < 99) s.early.push(m); return; }
+      if (m.t === 'ping') this.put(s, JSON.stringify({ t: 'pong', at: m.at })); else if (m.t === 'pong') s.delay = this.delay = performance.now() - m.at; else this.on.message(m, id);
+    };
+    c.onclose = () => { if (this.has(s) && s.up) this.drop(false, s.from); };
     if (c.readyState === 'open') c.onopen();
   }
   check() {
-    const t = Date.now(); if (t - this.checked > 3000) this.heard = t; this.checked = t; // this page was asleep, so the silence says nothing
-    if (this.up) { this.send({ t: 'ping', at: performance.now() }); if (Date.now() - this.heard > (this.away ? 90000 : 12000)) this.drop(); return; }
-    if (this.s?.pc && Date.now() - this.s.t > 15000) this.drop(); // the two browsers met but could not connect
+    const t = Date.now(), slept = t - this.checked > 3000; this.checked = t;
+    for (const s of this.lines) {
+      if (slept) s.heard = t; // this page was asleep, so the silence says nothing
+      if (s.up) { this.put(s, JSON.stringify({ t: 'ping', at: performance.now() })); if (t - s.heard > (s.away ? 90000 : 12000)) this.drop(false, s.from); }
+      else if ((s.pc || this.role === 'host') && t - s.t > 15000) this.drop(false, s.from); // the two browsers met but could not connect: the seat is free again
+    }
   }
-  // sure: must arrive, in order. Otherwise a late one is worthless and may be lost.
-  send(m, sure = true) { const c = sure ? this.s?.sure : this.s?.fast; if (this.up && c?.readyState === 'open' && (sure || c.bufferedAmount < 48000)) c.send(JSON.stringify(m)); }
-  end() { const s = this.s, p = this.p; this.s = this.p = null; this.up = false; this.away = false; for (const c of [s?.sure, s?.fast, s?.pc, p?.pc]) try { c?.close(); } catch {} }
-  drop(quiet) { // this line is gone. The room stays open, and a guest starts asking again
+  put(s, text, sure = true) { const c = sure ? s.sure : s.fast; if (s.up && c?.readyState === 'open' && (sure || c.bufferedAmount < 48000)) try { c.send(text); } catch { /* it closed just now */ } }
+  // sure: must arrive, in order. Otherwise a late one is worthless and may be lost. The host writes to everyone, or only to the guest `to`
+  send(m, sure = true, to) { const text = JSON.stringify(m); for (const s of this.lines) if (to === undefined || s.from === to) this.put(s, text, sure); }
+  shut(s) { if (s) { s.up = false; for (const c of [s.sure, s.fast, s.pc]) try { c?.close(); } catch {} } }
+  end() { const all = [...this.guests.values(), this.s, this.p]; this.guests.clear(); this.s = this.p = null; all.forEach((s) => this.shut(s)); }
+  // a line is gone. The room stays open, and a guest starts asking again. The host drops one guest, or without an id all of them
+  drop(quiet, id) {
+    if (this.role === 'host') { for (const s of id === undefined ? this.lines : [this.guests.get(id)]) if (s) { const was = s.up; this.guests.delete(s.from); this.shut(s); if (this.dead) continue; if (!was) this.fails++; else if (!quiet) this.on.state('lost', s.from); } return; }
     const was = this.up; this.end(); if (this.dead) return; if (!was) this.fails++;
-    if (was && !quiet) this.on.state('lost'); else if (this.role === 'guest') this.on.state('trying', this.fails); if (this.role === 'guest') this.knock();
+    if (was && !quiet) this.on.state('lost'); else this.on.state('trying', this.fails); this.knock();
   }
   // a goodbye needs a moment to get out. Leaving is silent here, and a guest who left does not ask to come back
   leave(m) { this.send(m); this.left = true; this.on = { state() {}, message() {} }; setTimeout(() => this.close(), 150); }
-  close() { this.dead = true; clearInterval(this.timer); clearInterval(this.pulse); this.end(); this.extra?.pc.close(); for (const d of this.doors) d.close(); }
+  close() { this.dead = true; clearInterval(this.timer); clearInterval(this.pulse); this.end(); for (const s of this.extras) this.unextra(s); for (const d of this.doors) d.close(); }
 }

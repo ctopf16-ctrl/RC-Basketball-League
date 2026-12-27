@@ -8,7 +8,7 @@ export class MqttDoor {
   open() {
     if (this.shut) return; let ws; try { ws = this.ws = new WebSocket(this.url, 'mqtt'); } catch { return; } ws.binaryType = 'arraybuffer'; this.buf = new Uint8Array();
     ws.onopen = () => ws.send(packet(0x10, [...str('MQTT'), 4, 2, 0, 40, ...str('rc' + Math.random().toString(36).slice(2, 14))]));
-    ws.onmessage = (e) => { if (ws === this.ws) this.read(new Uint8Array(e.data)); };
+    ws.onmessage = (e) => { if (ws === this.ws && !this.shut) this.read(new Uint8Array(e.data)); };
     ws.onclose = () => { if (ws !== this.ws || this.shut) return; this.ready = false; clearInterval(this.beat); this.again = setTimeout(() => this.open(), this.wait); this.wait = Math.min(15000, this.wait * 2); };
   }
   read(add) {

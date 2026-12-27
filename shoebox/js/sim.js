@@ -94,6 +94,8 @@ export class Match {
   startOvertime() { this.overtime = true; this.double = false; this.clock = 0; this.emit('overtime'); this.faceOff(); }
   finish() { this.phase = 'over'; this.winner = this.score[0] > this.score[1] ? 0 : 1; this.emit('over', { winner: this.winner }); }
   predict() { this.pathT = 0.12; this.path.length = 0; if (this.ball.holder) return; const p = { ...this.ball.p }, v = { ...this.ball.v }; for (let i = 0; i < 80; i++) { moveBall(p, v, 1 / 40); if (i % 4 === 3) this.path.push({ ...p, t: (i + 1) / 40 }); } }
+  // online: a computer driver takes over a car whose person dropped out, and hands it back when they return
+  hand(c, toBot) { c.bot = toBot ? {} : null; c.loading = false; c.buf = 0; c.was = !toBot; c.tell = 0; } // a button already held counts from its next press
   carrierOf(team) { const h = this.ball.holder; return h && h.team === team ? h : null; }
 
   // ── shooting ──

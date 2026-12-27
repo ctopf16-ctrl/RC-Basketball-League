@@ -7,7 +7,7 @@ import { pop } from '../night/pop.js';
 
 export const VERSIONS = {
   aim: {
-    night: roof, name: 'Rooftop', title: 'RC Basketball League', lead: 'Hold Shoot, aim the ball up or down, let go. Flip to go faster and to take the ball.',
+    night: roof, name: 'Rooftop', lead: 'Hold Shoot, aim the ball up or down, let go. Flip to go faster and to take the ball.',
     pads: ['L', 'Shoot', 'R'],
     how: [['Shoot', 'With the ball, hold Shoot and the tyres come up. Aim up to send the ball higher and further, aim down to keep it flat and short, then let go. Nothing charges, so take your time.'],
       ['Steer it and fake', 'On a phone, slide sideways along Shoot and the ball bends that way. Slide off the bottom to keep the ball.'],
@@ -23,7 +23,7 @@ export const VERSIONS = {
     },
   },
   flip: {
-    night: flip, name: 'Flip Shot', title: 'Flip Shot', lead: 'Your flip is your shot. Drive until the ring is under the hoop, then flip and the ball flies off the roof.',
+    night: flip, name: 'Flip Shot', lead: 'Your flip is your shot. Drive until the ring is under the hoop, then flip and the ball flies off the roof.',
     pads: ['L', 'Flip shot', 'R'],
     how: [['Shoot', 'With the ball, just flip. It is the same flip as always, and the ball flies off the roof. No holding, no aiming. It always goes straight, whichever tyres you flip with.'],
       ['Set the distance', 'The ring and the see-through ball show where it will come down. Drive faster and it moves away, slow down and it comes closer. They turn gold on the hoop.'],
@@ -38,7 +38,7 @@ export const VERSIONS = {
     },
   },
   pop: {
-    night: pop, name: 'Pop Shot', title: 'Pop Shot', lead: 'Tap to pop the ball up, tap again to flip up and hit it. Hit it high to go long, low to go short.',
+    night: pop, name: 'Pop Shot', lead: 'Tap to pop the ball up, tap again to flip up and hit it. Hit it high to go long, low to go short.',
     pads: ['Roll', 'Pop', 'Roll'],
     how: [['Shoot', 'With the ball, tap once and it pops up over your car. Tap again and you flip up and hit it at the hoop.'],
       ['Set the distance', 'The higher the ball is when you hit it, the further it goes. The ring runs out and comes back with it, so you get two chances. It turns gold on the hoop.'],

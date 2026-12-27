@@ -24,16 +24,20 @@ Locally: `npm start`, then open the address it prints.
 | Camera | C | Cam | Y |
 | Pause | P / Esc | Pause | Start |
 
-## The four games
+## The eight games
 
-The four big buttons at the top of the menu. The first three share a court, cars and driving, with a different way to shoot and a different time of day. `?v=flip` or `?v=pop` on the address opens one directly.
+The eight big buttons at the top of the menu. The first three share a court, cars and driving, with a different way to shoot and a different time of day. `?v=flip` or `?v=pop` on the address opens one directly.
 
 | | Look | How you play |
 |---|---|---|
 | **Rooftop** | Dusk, turquoise and hot pink | Hold Shoot, aim the ball up or down, let go |
 | **Flip Shot** | Midnight, lime and violet neon | Just flip. The flip throws the ball, and your speed sets the distance |
 | **Pop Shot** | Sunny morning, blue and red | Tap to pop the ball up, tap again to flip up and hit it. Its height sets the distance |
+| **Quick Flick** (`/twinstick/`) | Rooftop at sunrise, teal and orange | A stick for the wheels on each side. Let go of a stick and that side flips, let go of both and the flip throws the ball |
+| **Slingshot** (`/twinstick/?v=sling`) | Rooftop on a hot red evening | The same two sticks. Pull both back to aim, let go to shoot |
 | **Shoebox** (`/shoebox/`) | Handmade cardboard diorama, seen from above | Point and go, one button. Zip into a rival to take the ball, hold and let go to shoot, drive up a ramp to slam. Play never stops |
+| **Shoebox Blocks** (`/shoebox/?v=blocks`) | Same cardboard box | Shoebox with an easier defence: zips take the ball from further away, and a ramp throws you up to block shots and slams |
+| **Junkyard** (`/junkyard/`) | Tow trucks in a scrapyard, late afternoon | Shoebox rules with a hook. The boom on the back throws the ball, and when a rival's shot goes over you the button throws the hook up to knock it down |
 
 In Flip Shot and Pop Shot a ring on the floor and a see-through ball show where the shot comes down. They turn gold on the hoop, and so does the button on a phone. A flip toward a team-mate is a pass. In Flip Shot, the left or right tyre curves the ball a little to that side: two faint lines beside the main one show where, and turn gold when that one drops in. Back up and flip to throw it over your shoulder. In Pop Shot, a roll (one tyre) sends the ball round that side and back to the same spot. Leave the ball alone and it drops back onto the car.
 
@@ -51,9 +55,6 @@ The **Other games** button. New games to try out go here: add a line to `js/othe
 
 | | Look | How it plays |
 |---|---|---|
-| **Twin Stick** (`?v=quick`, `?v=sling`, `?v=onetwo`) | Rooftop at sunrise | A stick for the wheels on each side. Letting go of a pushed stick flips that side. Three ways to shoot |
-| **Junkyard** (`/junkyard/`) | Tow trucks in a scrapyard, late afternoon | Shoebox rules with a hook. The boom on the back throws the ball, and when a rival's shot goes over you the button throws the hook up to knock it down |
-| **Shoebox Blocks** (`/shoebox/?v=blocks`) | Same cardboard box | Shoebox with an easier defence: zips take the ball from further away, and a ramp throws you up to block shots and slams |
 | **Big Air** (`/bigair/`) | Flat sports-poster shapes and stripes, side on | Jump, jet and flip through the air. The ball is never carried, only hit. A flip is your shot |
 
 In Rooftop:
@@ -78,17 +79,16 @@ In Shoebox:
 | Drive | WASD / arrows | left thumb | point | stick |
 | Zip, shoot | Space | the big button | click | A |
 
-In Twin Stick:
+In Twin Stick (Quick Flick and Slingshot), which has its own page, numbers and settings:
 
 - **Left stick, left wheels. Right stick, right wheels.** Both up goes straight, uneven turns, one up and one down spins on the spot.
-- **Let go while pushing and that side flips.** One side rolls you over sideways. Both together is a full flip: faster, and it takes the ball off a rival. Both let go while pulling back flips you round to face the other way.
+- **Let go while pushing and that side flips.** One side rolls you over sideways. Both together is a full flip: faster, and it takes the ball off a rival. Both let go while pulling back flips you round to face the other way (in Slingshot, with the ball, it shoots).
 - **Slide back to the middle before you lift** and nothing flips.
 
 | | How the flicks shoot |
 |---|---|
-| **Quick Flick** (`?v=quick`) | Flick both sticks to throw the ball. Your speed sets the distance. One side is a dodge that keeps the ball |
-| **Slingshot** (`?v=sling`) | Pull both sticks back to aim, further back goes further, and let go to shoot. Push back up to keep the ball |
-| **One-Two** (`?v=onetwo`) | One flick pops the ball up, the next one hits it. Its height sets the distance |
+| **Quick Flick** | Flick both sticks to throw the ball. Your speed sets the distance. One side is a dodge that keeps the ball |
+| **Slingshot** | Pull both sticks back to aim, further back goes further, and let go to shoot. Push back up to keep the ball |
 
 | | Keyboard | Phone | Gamepad |
 |---|---|---|---|
@@ -124,15 +124,15 @@ Every game has its own `js/config.js` tuning sheet (Junkyard shares Shoebox's). 
 ## Make it yours
 
 - `js/config.js`: every tuning number (speed, turning, flips, ball pick-up, aiming, Flip Shot, Pop Shot, hoop size, court size), with comments
-- `js/versions.js`: the three rooftop versions and the three Twin Stick ones: words, team names, colours, sky, floor and lights
+- `js/versions.js`: the three rooftop versions: words, team names, colours, sky, floor and lights
 - `js/carmodel.js`: the car's shape, built from code
 - `js/sim.js`: physics and rules
 - `js/bots.js`: computer drivers
 - `js/render.js`: court, crowd, effects, camera
 - `js/main.js`, `js/input.js`, `js/audio.js`: menus and HUD, controls, sound
-- `js/twin.js`: the two sticks of Twin Stick, on a touch screen, keyboard or gamepad
-- `tools/person.mjs`: a pretend player with slow eyes and clumsy thumbs, for trying out Twin Stick numbers: `node tools/person.mjs aim twin 6`
 - `js/other.js`: the games in the Other category
+- `twinstick/`: Twin Stick, with its own copy of all of the above, so changing one never changes the other. `twinstick/js/twin.js` is the two sticks, and the numbers are under `TWIN` in `twinstick/js/config.js`
+- `tools/person.mjs`: a pretend player with slow eyes and clumsy thumbs, for trying out Twin Stick numbers: `node tools/person.mjs aim 6`
 - `net/`: online play. `link.js` finds the friend and connects, `sync.js` keeps the two copies of a match together, `state.js` turns a match into data
 - `online/`: the lobby. It holds the connection and runs the games in a frame inside it
 

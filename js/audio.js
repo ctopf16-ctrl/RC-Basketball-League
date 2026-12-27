@@ -25,7 +25,7 @@ export function sound(e, me) {
     case 'shoot': hiss(600, 0.3, { to: 2600, vol: 0.3 * near }); tone(180, 0.16, { type: 'square', to: 420, vol: 0.1 * near }); break;
     case 'fake': tone(260, 0.12, { type: 'triangle', to: 130, vol: 0.18 * near }); hiss(900, 0.1, { to: 400, vol: 0.12 * near }); break;
     case 'pass': case 'throw': hiss(500, 0.2, { to: 1500, vol: 0.22 * near }); break;
-    case 'flip': hiss(500 + e.chain * 180, 0.36, { to: 2300 + e.chain * 500, vol: 0.4 * near, q: 0.8 }); tone(150 + e.chain * 45, 0.26, { type: 'triangle', to: 420 + e.chain * 110, vol: 0.2 * near }); break;
+    case 'flip': if (e.shot) break; hiss(500 + e.chain * 180, 0.36, { to: 2300 + e.chain * 500, vol: 0.4 * near, q: 0.8 }); tone(150 + e.chain * 45, 0.26, { type: 'triangle', to: 420 + e.chain * 110, vol: 0.2 * near }); break;
     case 'bat': tone(210, 0.18, { to: 80, vol: 0.45 * near }); hiss(1400, 0.1, { vol: 0.35 * near }); break;
     case 'pop': tone(260, 0.22, { type: 'triangle', to: 620, vol: 0.25 * near }); hiss(900, 0.1, { to: 2200, vol: 0.18 * near }); break;
     case 'smack': tone(170, 0.16, { to: 60, vol: 0.5 * near }); hiss(1800, 0.09, { vol: 0.4 * near }); break;
@@ -42,7 +42,7 @@ export function sound(e, me) {
   }
 }
 export function hum(me, cheer, active) {
-  if (!ctx) return; const t = now(), s = Math.abs(me.speed), f = 70 + s * 8 + (me.flip.t < 0.5 ? 70 : 0);
+  if (!ctx) return; const t = now(), s = Math.abs(me.speed), f = 70 + s * 8 + (me.flip.t < 0.5 && !me.flip.shot ? 70 : 0);
   motor.a.frequency.setTargetAtTime(f, t, 0.05); motor.b.frequency.setTargetAtTime(f * 1.51, t, 0.05); motor.f.frequency.setTargetAtTime(400 + s * 40, t, 0.08);
   motor.v.gain.setTargetAtTime(active ? 0.018 + s * 0.0008 : 0, t, 0.08); rush.g.gain.setTargetAtTime(active ? Math.max(0, Math.min(1, (s - 30) / 14)) * 0.15 : 0, t, 0.05); crowd.g.gain.setTargetAtTime(active ? 0.035 + cheer * 0.3 : 0.012, t, 0.15);
 }

@@ -112,6 +112,7 @@ export const POPSHOT = {
   top: 13,               // ball height above the car that counts as the very top
   yaw: 0.42,
   wait: 0.25,
+  after: 0.3, afterFor: 1.2, // the flip that hits it is the shot, not a boost: the car keeps its speed, and for this many seconds it only builds up again this fast (1 = as usual)
 };
 
 export const BALL = {

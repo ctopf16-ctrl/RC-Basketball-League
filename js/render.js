@@ -245,7 +245,7 @@ export class Stage {
       case 'smack': S.burst(this.ballBox.position, 34, [0xffffff, 0xffd166, TEAMS[e.car.team].color], 15, 0.42, 0.5, 6); this.squash = 1; this.shake = max(this.shake, 0.24); break;
       case 'bat': S.burst(this.ballBox.position, 22, [0xffffff, TEAMS[e.car.team].color], 11, 0.4, 0.5, 8); this.shake = max(this.shake, 0.2); break;
       case 'thru': this.kick[e.end] = 1; break;
-      case 'flip': { const c = e.car, u = c.u; for (let i = 0; i < 18 + e.chain * 6; i++) { const a = Math.random() * 7, k = 3 + Math.random() * 5; S.add(c.p.x - u.x * 0.8, c.p.y - u.y * 0.8, c.p.z - u.z * 0.8, cos(a) * k - c.f.x * 9, 1 + Math.random() * 3 - c.f.y * 9, sin(a) * k - c.f.z * 9, i % 3 ? 0xffe3c0 : TEAMS[c.team].color, 0.6, 0.45, 0, 3); } break; }
+      case 'flip': { if (e.shot) break; const c = e.car, u = c.u; for (let i = 0; i < 18 + e.chain * 6; i++) { const a = Math.random() * 7, k = 3 + Math.random() * 5; S.add(c.p.x - u.x * 0.8, c.p.y - u.y * 0.8, c.p.z - u.z * 0.8, cos(a) * k - c.f.x * 9, 1 + Math.random() * 3 - c.f.y * 9, sin(a) * k - c.f.z * 9, i % 3 ? 0xffe3c0 : TEAMS[c.team].color, 0.6, 0.45, 0, 3); } break; }
       case 'overtime': case 'over': this.cheer = 1; break;
     }
   }
@@ -255,7 +255,7 @@ export class Stage {
     m.cars.forEach((c, i) => {
       const o = this.cars[i], S = this.sparks; o.root.position.set(L(c.prev.p.x, c.p.x), L(c.prev.p.y, c.p.y), L(c.prev.p.z, c.p.z));
       Y.set(L(c.prev.u.x, c.u.x), L(c.prev.u.y, c.u.y), L(c.prev.u.z, c.u.z)).normalize(); Z.set(L(c.prev.f.x, c.f.x), L(c.prev.f.y, c.f.y), L(c.prev.f.z, c.f.z)).normalize(); X.crossVectors(Y, Z).normalize(); M.makeBasis(X, Y, Z); o.root.quaternion.setFromRotationMatrix(M);
-      for (const w of o.spin) w.rotation.x += (c.speed + (c.flip.t < FLIP.time ? 14 : 0)) * dt / ARM.tyre;
+      for (const w of o.spin) w.rotation.x += (c.speed + (c.flip.t < FLIP.time && !c.flip.shot ? 14 : 0)) * dt / ARM.tyre;
       // each arm swings on its own; the car stands up on whichever tyres are left on the ground
       const th = c.arms.map(a => a.prev - a.th > 2 ? L(a.prev, a.th + PI) : L(a.prev, a.th)), h = th.map(t => sin(t) * ARM.length);
       th.forEach((t, k) => { o.arm[k].rotation.x = t; }); o.tilt.position.y = (h[0] + h[1]) / 2 - (m.ball.holder === c && m.ball.holdT < 0.36 ? 0.3 * sin(m.ball.holdT / 0.36 * PI) : 0) - (c.flip.t > FLIP.time && c.flip.t < FLIP.time + 0.16 ? 0.24 * sin((c.flip.t - FLIP.time) / 0.16 * PI) : 0); // sags as it takes the weight or lands a flip
@@ -268,7 +268,7 @@ export class Stage {
       // in a Pop Shot it leaps up to the ball first (F.leap)
       // a flip turns the whole car over: nose over tail, sideways, or half a turn backwards
       const F = c.flip, p = F.t / FLIP.time, fl = p < 1; if (fl) { const e = p - sin(p * 2 * PI) * 0.09; o.root.position.addScaledVector(Y, sin(p * PI) * 2.1 + F.leap * (p < 0.22 ? sin(p / 0.22 * PI / 2) : cos((p - 0.22) / 0.78 * PI / 2) ** 1.5)); if (F.back) o.root.rotateX((e - 1) * PI); else if (F.side) o.root.rotateZ(F.side * e * 2 * PI); else o.root.rotateX(e * 2 * PI); }
-      const quick = fl || abs(c.speed) > CAR.maxSpeed + 3; o.under.visible = w === 0 && c.grounded && !fl;
+      const quick = (fl && !F.shot) || abs(c.speed) > CAR.maxSpeed + 3; o.under.visible = w === 0 && c.grounded && !fl;
       const lateral = c.w * c.speed * 0.0025; o.body.rotation.z += (max(-0.16, min(0.16, lateral)) - o.body.rotation.z) * min(1, dt * 9);
       for (const q of o.flames) { q.visible = quick; if (quick) q.scale.set(1, 1, 0.5 + F.chain * 0.25 + Math.random() * 0.6); }
       if (quick && dt) for (const s of [-1.5, 1.5]) S.add(c.p.x + X.x * s, c.p.y + X.y * s, c.p.z + X.z * s, 0, 0.4, 0, F.chain > 1 ? 0xffd166 : TEAMS[c.team].color, 0.75, 0.3 + F.chain * 0.05); // tyre streaks

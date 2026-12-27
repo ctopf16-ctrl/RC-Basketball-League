@@ -113,6 +113,13 @@ test('Pop Shot: hit it higher and it goes further', () => {
   const far = [2.6, 5, 9, 12].map((h) => { const { m, c } = trick('pop', -45); m.step(B2); while (m.ball.p.y - c.p.y < h && m.ball.v.y > 0) m.step(idle); const x = m.ball.p.x; m.step(B2); assert.ok(m.flipping(c) && !m.owner); return m.landing(m.ball.p, m.ball.v).x - x; });
   console.log('pop shot range', far.map(v => v.toFixed(0)).join(' ')); for (let i = 1; i < far.length; i++) assert.ok(far[i] > far[i - 1] + 2);
 });
+test('Pop Shot: the flip that hits the ball is the shot, not a boost', () => {
+  for (const throttle of [0, 1]) for (const tyres of [B2, { ...idle, left: true }]) for (const lead of [0.15, 0.5]) { // held ball, popped, hit
+    const { m, c } = trick('pop', -50), go = { ...idle, throttle }; run(m, 0.8, go); m.step({ ...B2, throttle }); run(m, lead, go); const v = Math.hypot(c.v.x, c.v.z); let top = 0;
+    m.step({ ...tyres, throttle }); assert.ok(m.flipping(c) && !m.owner); run(m, 0.42, go, () => { top = Math.max(top, Math.hypot(c.v.x, c.v.z)); }); assert.ok(top < v + 0.5, `${v.toFixed(1)} to ${top.toFixed(1)} during the shot`);
+    run(m, 0.5, go, () => { top = Math.max(top, Math.hypot(c.v.x, c.v.z)); }); assert.ok(top < Math.max(v + 7, 22), `${v.toFixed(1)} to ${top.toFixed(1)} after it`);
+    c.noCatch = 9; run(m, 0.4, idle); const w = c.speed; m.step(B2); assert.ok(c.speed > w + 10 && !c.flip.chain); } // the next flip, without the ball, is quick as ever
+});
 test('Pop Shot: a rival can flip into a low popped ball, but popping it under the hoop never scores from below', () => {
   const m = new Match({ size: 1, seed: 3, shot: 'pop' }), [c, o] = m.cars; m.phase = 'play'; Object.assign(c.p, { x: 0, y: CAR.rideHeight, z: 0 }); Object.assign(o.p, { x: 4, y: CAR.rideHeight, z: 0 }); Object.assign(m.ball.p, { x: 0, y: 3.2, z: 0 }); m.grab(c); m.popUp(c); c.safe = 0; m.startFlip(o, 0, 0); m.stepBall(STEP); assert.ok(!m.owner && o.stats.blocks === 1);
   const { m: n } = trick('pop', H.x - 3); n.step(B2); run(n, 2.5, idle); assert.equal(n.score[0], 0);

@@ -108,7 +108,7 @@ export class Match {
         prev: { p: V(), f: V(), u: V() }, drifting: false, stun: 0,
         noCatch: 0, safe: 0, was: false, fire: -1, aim: 0.5, back: false, bend: null, // bend: thumb steering, -1 left to 1 right, null if the tyres are worked one by one
          shotT: 9, tumble: 9, bumpT: 9, driftT: 9,
-        flip: { t: 9, side: 0, back: false, chain: 0, buf: 0, turn: 0, hit: false, leap: 0 }, // side: -1 left, 0 both, 1 right
+        flip: { t: 9, side: 0, back: false, chain: 0, buf: 0, turn: 0, hit: false, leap: 0, shot: false }, // side: -1 left, 0 both, 1 right. shot: this flip hit the ball in Pop Shot
         arms: [0, 1].map(() => ({ th: 0, prev: 0, state: 'down', q: 0, om: 0, press: 0, rest: 0, t: 9, was: false, buf: 0, thrown: false })), // left, right
         stats: { pts: 0, shots: 0, makes: 0, threes: 0, steals: 0, blocks: 0, assists: 0, dunks: 0 },
       });
@@ -295,7 +295,7 @@ export class Match {
   popUp(c) { const b = this.ball, safe = c.safe; this.drop(0); b.pop = c; b.last = c; b.v.y = POPSHOT.up + max(0, c.v.y); b.v.k = 0; c.safe = safe; this.emit('pop', { car: c }); }
   popShot(c, side, inp) {
     const b = this.ball, v = this.popThrow(c, side), mate = this.mateAhead(c, v, inp), h = b.p.y - c.p.y;
-    this.startFlip(c, side, 0); c.flip.hit = true; c.flip.leap = max(0, h - 3);
+    this.startFlip(c, side, 0, true); c.flip.hit = true; c.flip.leap = max(0, h - 3);
     if (mate) this.pass(c, mate); else this.launch(c, v, { hook: !!side, pop: true });
     this.emit('smack', { car: c, h });
   }
@@ -351,14 +351,14 @@ export class Match {
   lift(c, i) { return ARM.length * sin(c.arms[i].th); }
 
   flipping(c) { return c.flip.t < FLIP.time; }
-  startFlip(c, side, thr) {
+  startFlip(c, side, thr, shot = false) { // shot: the car turns over but gets no speed from it, and it doesn't count toward a chain
     const F = c.flip, vf = dot(c.v, c.f), late = F.t - FLIP.time;
-    Object.assign(F, { chain: late < FLIP.chain ? min(3, F.chain + 1) : 0, t: 0, side, back: false, hit: false, buf: 0, leap: 0, turn: side * FLIP.turn });
+    Object.assign(F, { chain: late < FLIP.chain && !shot && !F.shot ? min(3, F.chain + 1) : 0, t: 0, side, shot, back: false, hit: false, buf: 0, leap: 0, turn: side * FLIP.turn });
     // pulling back: a half flip. The car is the same both ways up, so it lands facing the other way.
     if (thr < -0.3) { F.back = true; for (const v of [c.f, c.prev.f]) { v.x *= -1; v.y *= -1; v.z *= -1; } c.w = 0; F.turn = 0; F.side = 0; }
     const v = F.back ? -vf : vf, top = FLIP.top + FLIP.chainTop * F.chain, go = max(v, min(top, max(FLIP.min, v + FLIP.kick)));
-    add(c.v, c.f, go - v);
-    this.whipFor(c); this.emit('flip', { car: c, chain: F.chain, side: F.side, back: F.back });
+    if (!shot) add(c.v, c.f, go - v);
+    this.whipFor(c); this.emit('flip', { car: c, chain: F.chain, side: F.side, back: F.back, shot });
   }
   whipFor(c) { c.arms.forEach((a, i) => { if (a.state !== 'whip' && (!c.flip.side || (i ? 1 : -1) === c.flip.side)) Object.assign(a, { state: 'whip', t: 0, om: PI / 0.34, thrown: false }); }); }
 
@@ -458,7 +458,8 @@ export class Match {
       } else if (thr * v < -0.5) v += sign(thr) * min(CAR.brake * dt, abs(v) + 0.5);
       else if (abs(thr) > 0.05) {
         const lim = (thr > 0 ? top : CAR.reverseSpeed) * abs(thr);
-        if (abs(v) < lim) v += thr * CAR.accel * (1.15 - abs(v) / top) * climb * dt;
+        const soft = F.shot && c.shotT < POPSHOT.afterFor && abs(v) > CAR.maxSpeed / 2 ? POPSHOT.after : 1; // after a Pop Shot it eases back up to speed
+        if (abs(v) < lim) v += thr * CAR.accel * soft * (1.15 - abs(v) / top) * climb * dt;
         else v -= sign(v) * min(abs(v) - lim, FLIP.fade * dt);
       } else v -= sign(v) * min(abs(v), (abs(v) > top ? FLIP.fade : CAR.coast) * (c.drifting ? 0.3 : 1) * dt);
       // slow cars can't cling to a wall: they peel off and drop

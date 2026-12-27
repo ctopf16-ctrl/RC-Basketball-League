@@ -43,8 +43,8 @@ export class Mirror {
     material.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vWet; varying vec3 vWetAt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWet = uv; vWetAt = (modelMatrix * vec4(position, 1.)).xyz;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vWet; varying vec3 vWetAt; uniform sampler2D mirror, wetMask; uniform vec2 mirrorSize; uniform float mirrorOn;').replace('#include <opaque_fragment>', `
-        { float w = texture2D(wetMask, vWet).r; vec2 q = vWetAt.xz; vec2 n = vec2(sin(q.x * 3.1 + sin(q.y * 2.3) * 2.) + sin(q.x * 7.7 - q.y * 5.1), sin(q.y * 2.7 + sin(q.x * 1.9) * 2.) + sin(q.y * 8.3 + q.x * 4.7)) * ${(0.0022 * ripple).toFixed(5)} * (1.4 - w);
-          vec2 uvm = gl_FragCoord.xy / mirrorSize + n; vec3 m = mix(texture2D(mirror, uvm, 3.2).rgb, texture2D(mirror, uvm, .4).rgb, w); outgoingLight = mix(outgoingLight, outgoingLight * .55, w * mirrorOn) + min(m, vec3(3.)) * mix(${dry.toFixed(3)}, ${wet.toFixed(3)}, w) * mirrorOn; }
+        { float w = texture2D(wetMask, vWet).r; vec2 q = vWetAt.xz; vec2 n = vec2(sin(q.x * .9 + sin(q.y * .7) * 1.3) + .5 * sin(q.y * 1.7 - q.x * .6), sin(q.y * .8 + sin(q.x * .6) * 1.4) + .5 * sin(q.x * 1.5 + q.y * .9)) * ${(0.0035 * ripple).toFixed(5)} * (1.3 - w);
+          vec2 uvm = gl_FragCoord.xy / mirrorSize + n; vec3 m = vec3(0.); for (int i = -2; i <= 2; i++) m += texture2D(mirror, uvm + vec2(0., float(i) * .012 * (1.4 - w)), 1.6 + (1. - w) * 2.).rgb * .2; outgoingLight = mix(outgoingLight, outgoingLight * .55, w * mirrorOn) + min(m, vec3(3.)) * mix(${dry.toFixed(3)}, ${wet.toFixed(3)}, w) * mirrorOn; }
         #include <opaque_fragment>`);
     };
     return material;

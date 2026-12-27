@@ -37,12 +37,12 @@ export class Night extends Stage {
   get tags() { return this.setting.teams.map((t) => t.color); }
   get look() { return this.palette || (this.palette = { ...NIGHT, bits: [0xffc23a, 0xfff3d8, 0x8a90b8], ...this.setting.look }); }
   get steps() { return 60; }
-  get tilt() { return { flat: 0.76, up: 0.98, crowd: 13, short: 11 }; }
+  get tilt() { return { flat: 0.68, up: 0.94, crowd: 13, short: 9, aim: -0.12, aimShort: -0.09 }; }
   constructor(el, mobile) {
     super(el, mobile, { antialias: false }); this.bits.m.material = new T.MeshBasicMaterial({ side: T.DoubleSide, toneMapped: false }); this.bits.rate = 0; this.swoop = 1; this.slow = 0; this.shine = new T.Vector3(); this.aim = new T.Quaternion();
   }
   lights() {
-    const s = this.scene, k = this.setting; this.mirror = new Mirror(this.r); this.glow = new Glow(this.r, this.mobile); s.background = new T.Color(k.sky.low); this.sky(); const q = { sky: 0x8fa4e8, ground: 0x3a3558, amount: 1.5, lamp: 0xffe2b8, power: 2.6, ...k.light }; s.add(new T.HemisphereLight(q.sky, q.ground, q.amount)); const lamp = new T.DirectionalLight(q.lamp, q.power); lamp.position.set(-34, 84, 34); return lamp;
+    const s = this.scene, k = this.setting; this.mirror = new Mirror(this.r); this.glow = new Glow(this.r, this.mobile); s.background = new T.Color(k.sky.low); this.sky(); const q = { sky: 0x8fa4e8, ground: 0x3a3558, amount: 1.9, lamp: 0xffe2b8, power: 2.9, ...k.light }; s.add(new T.HemisphereLight(q.sky, q.ground, q.amount)); const lamp = new T.DirectionalLight(q.lamp, q.power); lamp.position.set(-34, 84, 34); return lamp;
   }
   sky() { // a dome, with stars and a moon
     const k = { top: 0x070a1e, mid: 0x1a2050, low: 0x4a2f5a, moon: [-0.55, 0.32, -0.75], moonSize: 0.035, moonColor: 0xfff0d0, stars: 1, ...this.setting.sky }, m = new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, uniforms: { top: { value: new T.Color(k.top) }, mid: { value: new T.Color(k.mid) }, low: { value: new T.Color(k.low) }, moon: { value: new T.Vector3(...k.moon).normalize() }, mc: { value: hot(k.moonColor, 1.9) }, ms: { value: k.moonSize }, stars: { value: k.stars }, t: { value: 0 } },
@@ -114,8 +114,14 @@ export class Night extends Stage {
     const fly = !m.ball.holder && hypot(m.ball.v.x, m.ball.v.y, m.ball.v.z) > 16 && !calm; this.tail.visible = fly; if (fly) { for (let i = 0; i < 12; i++) { const q = this.past[min(i + 1, this.past.length - 1)] || p; O.position.copy(q); O.scale.setScalar(BALL.radius * 0.9 * (1 - i / 12)); O.updateMatrix(); this.tail.setMatrixAt(i, O.matrix); } this.tail.instanceMatrix.needsUpdate = true; }
     super.draw(m, alpha, dt, opt); this.pace(dt);
   }
-  // Slow phone? Draw fewer dots first, then give up the reflections, then the bloom.
-  pace(dt) { const now = performance.now(), ms = now - (this.then || now); this.then = now; if (dt <= 0 || ms > 250) return; this.ms = (this.ms || 16) + (ms - (this.ms || 16)) * 0.04; this.slow = this.ms > 24 ? this.slow + ms : 0; if (this.slow < 2500 || navigator.webdriver) return; this.slow = 0; this.ms = 16; if (this.scale > 1.05) { this.scale = max(1, this.scale * 0.78); this.resize(); } else if (this.mirror.on) this.mirror.on = false; else this.glow.on = false; }
+  // Slow phone? Draw fewer dots first, then give up the reflections, then the bloom. If a step doesn't help, the phone is just
+  // holding itself to 30 frames (low power mode does), so put it back and leave it alone.
+  pace(dt) {
+    const now = performance.now(), ms = now - (this.then || now); this.then = now; if (dt <= 0 || ms > 250 || this.settled || navigator.webdriver) return; this.ms = (this.ms || 16) + (ms - (this.ms || 16)) * 0.04; this.slow = this.ms > 24 ? this.slow + ms : 0; if (this.slow < 2500) return;
+    if (this.undo && this.ms > this.was * 0.9) { this.undo(); this.settled = true; return; } this.was = this.ms; this.slow = 0;
+    if (this.scale > 1.05) { const old = this.scale; this.undo = () => { this.scale = old; this.resize(); }; this.scale = max(1, old * 0.75); this.resize(); }
+    else if (this.mirror.on) { this.mirror.on = false; this.undo = () => { this.mirror.on = true; }; } else if (this.glow.on) { this.glow.on = false; this.undo = () => { this.glow.on = true; }; } else this.settled = true;
+  }
   paint() { this.mirror.render(this.camera); this.glow.render(this.scene, this.camera); }
   view(m, dt, opt) { // the menu drifts round the court at street level, then the camera swings up over it when you play
     super.view(m, dt, opt); const C = this.camera, want = opt.menu ? 1 : 0; if (this.seen === undefined) { this.seen = 1; this.swoop = want; } this.swoop = opt.calm ? want : want > this.swoop ? min(want, this.swoop + dt / 1.4) : max(want, this.swoop - dt / 1.3); if (this.swoop <= 0) return;

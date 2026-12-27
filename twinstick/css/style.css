@@ -79,3 +79,4 @@ body:not([data-input=touch]) .rail{visibility:hidden}
 @media(max-aspect-ratio:1/1){[data-input=touch] #hint{bottom:calc(206px + var(--B));max-width:92%}.rail{left:calc(70px + var(--L))}#twin>div+div .rail{left:calc(100% - 70px - var(--R))}}
 @media(max-aspect-ratio:1/1){ #dial{top:calc(96px + var(--T,0px));width:92px;height:92px} #needle{width:86px}}
 @media(max-height:430px) and (min-aspect-ratio:1/1){.friend{white-space:nowrap}}
+nav a{text-align:center}

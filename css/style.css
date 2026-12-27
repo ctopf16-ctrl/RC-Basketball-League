@@ -89,3 +89,4 @@ header b{min-width:66px;padding:8px 10px;color:#141236;transform:skewX(-9deg)}he
 /* eight games: three across on an upright phone, two rows of four with names only on a small phone held sideways */
 @media(max-aspect-ratio:1/1){#mains{grid-template-columns:repeat(3,minmax(0,1fr))}#mains :is(a,button){padding:7px 6px 8px}#mains b{font-size:clamp(14px,4.3vw,18px);white-space:nowrap}#mains span{font-size:12px}}
 @media(max-height:430px) and (min-aspect-ratio:1/1){main[data-screen=menu]{gap:8px}main[data-screen=menu] h1{font-size:clamp(34px,10vh,44px)}main[data-screen=menu] .rows{gap:5px}#mains{display:grid;grid-template-columns:repeat(4,auto)}#mains span{display:none}#mains :is(a,button){align-content:center;padding:3px 14px;min-height:38px}#mains b{font-size:19px;white-space:nowrap}}
+@media(max-aspect-ratio:1/1) and (max-height:720px){#mains span{display:none}#mains :is(a,button){place-content:center;text-align:center;padding:8px 4px 7px;min-height:40px}}

@@ -27,7 +27,7 @@ export const BLINK = [
 export const fx = { blink: { value: BLINK.map(() => 1) }, hopT: { value: 0 }, cheer: { value: 0 } };
 export function tick(t, dt, cheer, calm) { BLINK.forEach((f, i) => { fx.blink.value[i] = calm ? (i === 6 ? 0.06 : i > 1 && i < 5 ? 0.6 : 1) : f(t, cheer); }); fx.hopT.value += dt * (3.2 + cheer * 8); fx.cheer.value = calm ? 0 : cheer; }
 const move = (s) => { Object.assign(s.uniforms, fx); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 fx; uniform float blink[8]; uniform float hopT; uniform float cheer; varying float vBlink;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBlink = blink[int(fx.y + .5)]; if (fx.x > 0.) transformed.y += max(0., sin(hopT + fx.x * 2.4)) * (.12 + cheer * 1.7);'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vBlink;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= vBlink;'); };
-export const painted = new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false }); painted.onBeforeCompile = move;
+export const paint = () => { const m = new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false }); m.onBeforeCompile = move; return m; }; export const painted = paint();
 export const lace = (map, o = {}) => { const m = new T.MeshBasicMaterial({ map, vertexColors: true, toneMapped: false, transparent: true, side: T.DoubleSide, depthWrite: false, ...o }); m.onBeforeCompile = move; return m; }; // see-through things: fences, posters
 
 const store = {}, prim = (k, f) => store[k] || (store[k] = (() => { const g = f(), q = g.index ? g.toNonIndexed() : g; q.computeBoundingBox(); return q; })());
@@ -40,7 +40,7 @@ const GLYPH = { A: '00 26 40,12 32', B: '00 06 36 45 44 33 03,33 42 41 30 00', C
 const THIN = "I1.!':";
 
 export class World {
-  constructor(skin = {}) { this.skin = { ambient: 0x2a3358, ground: 0x151a2c, moon: 0x4a5c94, moonAt: [-0.4, 0.8, 0.45], ...skin }; this.p = []; this.n = []; this.c = []; this.g = []; this.f = []; this.lamps = []; }
+  constructor(skin = {}) { this.skin = { ambient: 0x2a3358, ground: 0x151a2c, moon: 0x4a5c94, moonAt: [-0.4, 0.8, 0.45], ...skin }; this.p = []; this.n = []; this.c = []; this.g = []; this.f = []; this.lamps = []; this.m = painted; }
   // any geometry: size, middle, turn
   put(g, color, size = [1, 1, 1], at = [0, 0, 0], turn = [0, 0, 0], { glow = 0, blink = 0, hop = 0, within = null, shade = 0.15 } = {}) {
     if (g.index) g = g.toNonIndexed(); M.compose(P.set(...at), Q.setFromEuler(E.set(...turn)), S.set(...size)); if (within) M.premultiply(within); N3.getNormalMatrix(M); g.boundingBox || g.computeBoundingBox(); const p = g.attributes.position, n = g.attributes.normal, b = g.boundingBox, h = b.max.y - b.min.y || 1; C.set(color);
@@ -82,7 +82,7 @@ export class World {
   }
   geo() { const n = this.p.length / 3, c = new Float32Array(n * 3), l = [0, 0, 0], { p, n: q } = this; for (let i = 0; i < n; i++) { const a = i * 3; if (this.g[i]) l[0] = l[1] = l[2] = 1; else this.shine(p[a], p[a + 1], p[a + 2], q[a], q[a + 1], q[a + 2], l); for (let j = 0; j < 3; j++) c[a + j] = this.c[a + j] * l[j]; } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('color', new T.BufferAttribute(c, 3)); g.setAttribute('fx', new T.Float32BufferAttribute(this.f, 2)); return g; }
   // stage: pass it to have the floor mirror this too
-  mesh(parent, stage = null, m = painted) { const o = new T.Mesh(this.geo(), m); parent.add(o); if (stage) stage.mirror.add(o); this.p = []; this.n = []; this.c = []; this.g = []; this.f = []; return o; }
+  mesh(parent, stage = null, m = this.m) { const o = new T.Mesh(this.geo(), m); parent.add(o); if (stage) stage.mirror.add(o); this.p = []; this.n = []; this.c = []; this.g = []; this.f = []; return o; }
   // A flat floor lit by this world's lamps. rect: [x0, z0, x1, z1]. map is stretched over it once unless repeat is given. Call it after all the lamps are in
   ground(parent, [x0, z0, x1, z1], { y = -0.06, map = null, color = 0xffffff, step = 4, repeat = null, stage = null, mask = null, ...wet } = {}) {
     const w = x1 - x0, d = z1 - z0, g = new T.PlaneGeometry(w, d, max(1, Math.round(w / step)), max(1, Math.round(d / step))).rotateX(-PI / 2).translate((x0 + x1) / 2, y, (z0 + z1) / 2), p = g.attributes.position, c = new Float32Array(p.count * 3), l = [0, 0, 0]; for (let i = 0; i < p.count; i++) { this.shine(p.getX(i), p.getY(i), p.getZ(i), 0, 1, 0, l); c.set(l, i * 3); } g.setAttribute('color', new T.BufferAttribute(c, 3)); if (map && repeat) { map.wrapS = map.wrapT = T.RepeatWrapping; map.repeat.set(...repeat); }

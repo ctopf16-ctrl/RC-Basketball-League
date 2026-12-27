@@ -4,7 +4,7 @@
 // The glow, the mirror and the building set (World) are Night Court's own.
 import * as T from '../vendor/three.min.js';
 import { Glow, Mirror } from '../shoebox/js/glow.js';
-import { World, place, hot, tick } from '../shoebox/js/kit.js';
+import { World, place, hot, tick, paint } from '../shoebox/js/kit.js';
 export { T, World, place, hot };
 const { sin, cos, PI, max, min, abs, hypot } = Math;
 export const cv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
@@ -56,7 +56,28 @@ export function panes(sweep, low, high, color, opacity) {
   g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(0, 0, 256, 256); band(24, 44, 0.3); band(80, 14, 0.3); g.strokeStyle = '#fff'; g.lineWidth = 6; g.strokeRect(0, 0, 256, 256);
   const geo = sweep([[0, low], [0, high]], () => new T.Color(color)), uv = geo.attributes.uv; let far = 0; for (let i = 0; i < uv.count; i++) far = max(far, uv.getX(i)); const n = Math.round(far * 4 / 14); // whole panes, about 14 wide
   for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / far * n, i % 2);
-  const map = tex(c); map.wrapS = T.RepeatWrapping; const o = new T.Mesh(geo, new T.MeshBasicMaterial({ map, vertexColors: true, side: T.DoubleSide, transparent: true, opacity, depthWrite: false, fog: false })); o.renderOrder = 1; return o;
+  const map = tex(c); map.wrapS = T.RepeatWrapping; const o = new T.Mesh(geo, new T.MeshBasicMaterial({ map, vertexColors: true, transparent: true, opacity, depthWrite: false, fog: false })); o.renderOrder = 1; return o;
+}
+
+// ── seeing through the wall ──
+// The ball camera may go out past the wall. The wall itself is only drawn from the inside. Everything that stands behind it (posts, seats, crowd, backboard, lamps) is
+// passed through giveWay(), and on the side where the camera is, it is not drawn. Used by day too.
+const cut = { value: new T.Vector3(0, 0, 1) }; // which way is out (x, z), and how far out the cut is. 0, 0, 1 cuts nothing
+const bend = { value: new T.Vector3(0, 0, 1e6) }, eye = { value: new T.Vector2() }; // the middle of the court's corner and its radius, and where the camera is
+export const CUT_USES = 'varying vec2 vCut; uniform vec3 cut, bend; uniform vec2 eye;';
+// Past a flat cut in front of the camera nothing is drawn. The wall curves away from that cut at the corners, so what stands right against the wall also goes wherever the camera is on the outside of that bit of wall
+export const CUT = 'if (dot(vCut, cut.xy) > cut.z) discard; { vec2 a = abs(vCut) - bend.xy, n = a.x > 0. && a.y > 0. ? normalize(a) : a.x > a.y ? vec2(1., 0.) : vec2(0., 1.); float o = dot(a, n) - bend.z; n *= sign(vCut); if (o > -.3 && o < 2. && dot(eye - vCut, n) + o > -.3) discard; }';
+export function giveWay(m) {
+  if (m.uniforms) { Object.assign(m.uniforms, { cut, bend, eye }); return m; } // a shader of its own: it sets vCut, and puts CUT_USES and CUT in itself
+  const was = m.onBeforeCompile, key = 'cut ' + was; m.customProgramCacheKey = () => key;
+  m.onBeforeCompile = (s, r) => { was.call(m, s, r); Object.assign(s.uniforms, { cut, bend, eye }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vCut;').replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 q = vec4(transformed, 1.);\n#ifdef USE_INSTANCING\nq = instanceMatrix * q;\n#endif\nvCut = (modelMatrix * q).xz; }');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + CUT_USES).replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + CUT); };
+  return m;
+}
+// Call it whenever the camera has moved. shell: the game's own measure of how far a point is from the wall. Says whether the camera is outside
+export function seeThrough(at, shell, { halfL, halfW, corner }) {
+  const o = shell({ x: at.x, y: 30, z: at.z }, {}), out = o.d < 0.5 && !o.y; eye.value.set(at.x, at.z); bend.value.set(halfL - corner, halfW - corner, out ? corner : 1e6);
+  if (out) cut.value.set(-o.x, -o.z, -o.x * at.x - o.z * at.z + o.d - 0.3); else cut.value.set(0, 0, 1); return out;
 }
 
 export class Night {
@@ -84,7 +105,7 @@ export class Night {
     const l = k.light; s.add(new T.HemisphereLight(l.sky, l.ground, l.amount)); const sun = new T.DirectionalLight(l.lamp, l.power); sun.position.set(...l.from); return sun; // the game sets up its shadows, the same as by day
   }
 
-  build() { this.floor(); this.walls(); this.hoops(); const w = new World(this.k.skin); this.move = this.k.build?.(this, w) || null; if (w.p.length) w.mesh(this.scene, this); if (this.k.crowd) this.stage.crowd(); else this.stage.fans = []; }
+  build() { this.floor(); this.walls(); this.hoops(); const w = new World(this.k.skin); w.m = giveWay(paint()); this.move = this.k.build?.(this, w) || null; if (w.p.length) w.mesh(this.scene, this); if (this.k.crowd) this.stage.crowd(); else this.stage.fans = []; }
 
   // ── the court ──
   floorPaint() {
@@ -112,23 +133,23 @@ export class Night {
      this.put(g, m).receiveShadow = true;
   }
   walls() {
-    const { COURT: { halfL: L, halfW: W, corner: C, fillet: F, wall: H }, TEAMS, sweep, perimeter } = this, k = this.k.wall, q = new T.Color(), base = new T.Color(k.color), A = TEAMS.map((t) => new T.Color(t.color)), side = { side: T.DoubleSide, vertexColors: true };
+    const { COURT: { halfL: L, halfW: W, corner: C, fillet: F, wall: H }, TEAMS, sweep, perimeter } = this, k = this.k.wall, q = new T.Color(), base = new T.Color(k.color), A = TEAMS.map((t) => new T.Color(t.color)), side = { vertexColors: true }; // drawn from the inside only
     const ramp = []; for (let i = 0; i <= 8; i++) { const a = i / 8 * PI / 2; ramp.push([F - sin(a) * F, F - cos(a) * F]); }
     this.put(sweep(ramp, (x, t) => q.copy(base).lerp(A[x > 0 ? 1 : 0], k.tint * t * t)), new T.MeshStandardMaterial({ ...side, roughness: 0.6, envMapIntensity: 0.25 })).receiveShadow = true;
     const strip = (profile, c, glow, mirrored) => this.put(sweep(profile, (x) => q.set(this.colour(c, x > 0 ? 1 : 0)).multiplyScalar(glow)), new T.MeshBasicMaterial({ ...side, fog: false }), mirrored);
     if (k.edge !== null) strip([[0, F], [0, F + k.edgeHeight]], k.edge, k.edgeGlow, true); if (k.seam !== null) strip([[F + k.seamWidth / 2, 0.05], [F - k.seamWidth / 2, 0.06]], k.seam, k.seamGlow);
     if (k.rail !== null) strip([[0, H - 0.08], [0, H + 0.08]], k.rail, k.railGlow || 1); if (k.panes !== null) this.scene.add(panes(sweep, F + k.edgeHeight, H, k.panes, k.glass)); else if (k.glass) this.put(sweep([[0, F + 0.45], [0, H]], () => q.set(0xffffff)), new T.MeshBasicMaterial({ ...side, transparent: true, opacity: k.glass, depthWrite: false }));
-    if (k.posts !== null) { const posts = perimeter(3); for (let x = -(L - C) + 10; x < L - C; x += 9.5) posts.push([x, W, 0, 1], [x, -W, 0, -1]); for (const z of [-14, 14]) posts.push([L, z, 1, 0], [-L, z, -1, 0]); const im = new T.InstancedMesh(new T.BoxGeometry(0.22, H - F, 0.22), new T.MeshLambertMaterial({ color: k.posts }), posts.length), o = new T.Object3D(); posts.forEach((p, i) => { o.position.set(p[0] + p[2] * 0.25, (H + F) / 2, p[1] + p[3] * 0.25); o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); this.scene.add(im); }
+    if (k.posts !== null) { const posts = perimeter(3); for (let x = -(L - C) + 10; x < L - C; x += 9.5) posts.push([x, W, 0, 1], [x, -W, 0, -1]); for (const z of [-14, 14]) posts.push([L, z, 1, 0], [-L, z, -1, 0]); const im = new T.InstancedMesh(new T.BoxGeometry(0.22, H - F, 0.22), giveWay(new T.MeshLambertMaterial({ color: k.posts })), posts.length), o = new T.Object3D(); posts.forEach((p, i) => { o.position.set(p[0] + p[2] * 0.25, (H + F) / 2, p[1] + p[3] * 0.25); o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); this.scene.add(im); }
   }
   hoops() {
     const { HOOPS, HOOP: { S, R, y, tube }, COURT, TEAMS, stage, hoopLine, makeNet } = this, k = this.k.hoop; stage.nets = []; stage.rims = [];
     HOOPS.forEach((h, team) => {
-      const s = Math.sign(h.x), X = s * COURT.halfL, wx = X - s * 0.1, bar = (geo, m, x, y, z, mirrored) => { geo.translate(x, y, z); return this.put(geo, m, mirrored); }, lit = (c, g) => new T.MeshBasicMaterial({ color: hot(this.colour(c, 1 - team), g), fog: false });
-      if (k.board) bar(new T.BoxGeometry(0.08, 9, 15), new T.MeshStandardMaterial({ color: 0xbcd2ff, transparent: true, opacity: k.board, roughness: 0.2, depthWrite: false }), wx, y + 4.4, 0);
+      const s = Math.sign(h.x), X = s * COURT.halfL, wx = X - s * 0.1, bar = (geo, m, x, y, z, mirrored) => { geo.translate(x, y, z); return this.put(geo, m, mirrored); }, lit = (c, g) => giveWay(new T.MeshBasicMaterial({ color: hot(this.colour(c, 1 - team), g), fog: false }));
+      if (k.board) bar(new T.BoxGeometry(0.08, 9, 15), giveWay(new T.MeshStandardMaterial({ color: 0xbcd2ff, transparent: true, opacity: k.board, roughness: 0.2, depthWrite: false })), wx, y + 4.4, 0);
       const f = lit(k.frame, k.frameGlow), n = lit(k.inner, k.innerGlow); for (const q of [-1, 1]) { bar(new T.BoxGeometry(0.24, 0.32, 15.32), f, wx, y + 4.4 + q * 4.5, 0, true); bar(new T.BoxGeometry(0.24, 9, 0.32), f, wx, y + 4.4, q * 7.5, true); bar(new T.BoxGeometry(0.2, 0.2, 5.2), n, wx, y + 3.3 + q * 1.8, 0, true); bar(new T.BoxGeometry(0.2, 3.6, 0.2), n, wx, y + 3.3, q * 2.5, true); }
       const pts = hoopLine(40).map(([a, z]) => new T.Vector3(-s * a, 0, z)), path = new T.CurvePath(); pts.push(pts[0]); for (let i = 1; i < pts.length; i++) path.add(new T.LineCurve3(pts[i - 1], pts[i]));
       const rim = bar(new T.TubeGeometry(path, 150, tube, 8, false), new T.MeshStandardMaterial({ color: k.rim, emissive: hot(k.rim, k.rimGlow), roughness: 0.4 }), X, y, 0, true); rim.castShadow = true;
-      const steel = new T.MeshStandardMaterial({ color: k.steel, roughness: 0.5, metalness: 0.3 }); bar(new T.BoxGeometry(0.5, 0.9, 2 * R + 1.6), steel, X + s * 0.05, y - 0.1, 0); for (const q of [-1, 1]) bar(new T.BoxGeometry(S + 2.4, 0.26, 0.3).rotateZ(s * 0.52), steel, X - s * (S + 1.4) / 2, y - 1.1, q * (R + 0.15));
+      const steel = giveWay(new T.MeshStandardMaterial({ color: k.steel, roughness: 0.5, metalness: 0.3 })); bar(new T.BoxGeometry(0.5, 0.9, 2 * R + 1.6), steel, X + s * 0.05, y - 0.1, 0); for (const q of [-1, 1]) bar(new T.BoxGeometry(S + 2.4, 0.26, 0.3).rotateZ(s * 0.52), steel, X - s * (S + 1.4) / 2, y - 1.1, q * (R + 0.15));
       const net = makeNet(s); net.position.set(X, y - 0.1, 0); net.material.opacity = k.net; this.scene.add(net); stage.nets.push(net); stage.rims.push(rim);
     });
   }

@@ -1,6 +1,6 @@
 // Pop Shot at night: a court sunk into the sand by the sea. A big soft moon and its path on the water, a small Ferris wheel turning far
 // away, lanterns along the edge, a few palms. The tyres glow a quiet blue-green on every car. Everything past the wall is dim on purpose.
-import { T, World, place, hot, cv, tex, dice } from './stage.js';
+import { T, World, place, hot, cv, tex, dice, giveWay, CUT, CUT_USES } from './stage.js';
 const { sin, cos, PI, max, min, abs, hypot } = Math;
 const FAR = 0x3f3a52, TIDE = 0x2fe0c6, MOON = [1, 0.27, -0.34]; // FAR: the haze where the sea meets the sky
 const WHEEL = [372, 55, 82], SLOPE = 0.055, up = (d) => 5 + d * SLOPE; // the shore climbs a little with distance, so it shows over the wall
@@ -21,14 +21,14 @@ function steps(g, { L, W, rnd }) { // over the lines: footprints wandering acros
 function shore(night) {
   const line = night.perimeter(10), D = [2, 8, 20, 45, 90, 170, 300, 470], pos = [], idx = [], n = D.length; line.forEach(([x, z, a, b], i) => D.forEach((d, j) => { pos.push(x + a * d, up(d), z + b * d); if (i && j) { const q = i * n + j; idx.push(q, q - 1, q - n, q - 1, q - n - 1, q - n); } }));
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); const l = hypot(MOON[0], MOON[2]);
-  const m = new T.ShaderMaterial({ side: T.DoubleSide, uniforms: { t: { value: 0 }, far: { value: new T.Color(FAR) }, sand: { value: new T.Color(0x4a4354) }, sea: { value: new T.Color(0x12263a) }, moon: { value: new T.Vector2(MOON[0] / l, MOON[2] / l) } },
-    vertexShader: 'varying vec3 w; void main() { w = (modelMatrix * vec4(position, 1.)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }',
-    fragmentShader: `varying vec3 w; uniform float t; uniform vec3 far, sand, sea; uniform vec2 moon; float h(vec2 p) { return fract(sin(dot(p, vec2(12.99, 78.23))) * 43758.55); } float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1., 0.)), f.x), mix(h(i + vec2(0., 1.)), h(i + 1.), f.x), f.y); }
-      void main() { vec2 p = w.xz, v = p - cameraPosition.xz; float d = length(v); vec2 u = v / d; float s = max(-p.y - 88., p.x - 118.) + (n(p * .03) - .5) * 26. + sin(t * .35 + p.x * .03) * 1.2, wet = smoothstep(-.6, .6, s);
+  const m = giveWay(new T.ShaderMaterial({ side: T.DoubleSide, uniforms: { t: { value: 0 }, far: { value: new T.Color(FAR) }, sand: { value: new T.Color(0x4a4354) }, sea: { value: new T.Color(0x12263a) }, moon: { value: new T.Vector2(MOON[0] / l, MOON[2] / l) } },
+    vertexShader: 'varying vec3 w; varying vec2 vCut; void main() { w = (modelMatrix * vec4(position, 1.)).xyz; vCut = w.xz; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }',
+    fragmentShader: `varying vec3 w; ${CUT_USES} uniform float t; uniform vec3 far, sand, sea; uniform vec2 moon; float h(vec2 p) { return fract(sin(dot(p, vec2(12.99, 78.23))) * 43758.55); } float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1., 0.)), f.x), mix(h(i + vec2(0., 1.)), h(i + 1.), f.x), f.y); }
+      void main() { ${CUT} vec2 p = w.xz, v = p - cameraPosition.xz; float d = length(v); vec2 u = v / d; float s = max(-p.y - 88., p.x - 118.) + (n(p * .03) - .5) * 26. + sin(t * .35 + p.x * .03) * 1.2, wet = smoothstep(-.6, .6, s);
         vec3 c = sand * (.82 + .36 * n(p * .16)); c *= 1. - .35 * smoothstep(-14., -1., s) * (1. - wet);
         float side = dot(u, vec2(-moon.y, moon.x)), ahead = step(0., dot(u, moon)), wave = n(vec2(side * 90., d * .11 - t * .5)) * n(vec2(side * 210. + 7., d * .3 + t * .8));
         vec3 q = sea * (.85 + .3 * n(vec2(p.x * .05 + t * .1, p.y * .12))); q += vec3(.95, .85, .72) * ahead * exp(-side * side * 90.) * (.09 + smoothstep(.24, .55, wave) * .6);
-        c = mix(c, q, wet); c += vec3(.24, .25, .3) * smoothstep(1.6, 0., abs(s - 1.)); c = mix(c, far, smoothstep(230., 560., d) * .8 * (1. - .35 * wet)); gl_FragColor = vec4(c, 1.); }` });
+        c = mix(c, q, wet); c += vec3(.24, .25, .3) * smoothstep(1.6, 0., abs(s - 1.)); c = mix(c, far, smoothstep(230., 560., d) * .8 * (1. - .35 * wet)); gl_FragColor = vec4(c, 1.); }` }));
   night.put(g, m); return m.uniforms.t;
 }
 // thin cloud, low down. It hangs on the sky so it never comes closer

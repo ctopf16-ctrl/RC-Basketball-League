@@ -1,6 +1,7 @@
 // Game simulation. No rendering in here, so it also runs in Node for tests.
-import { CAR, ARM, FLIP, SCOOP, THROW, FLIPSHOT, POPSHOT, BALL, WORLD, RESTART, COURT, HOOP } from './config.js';
+import { CAR, ARM, FLIP, SCOOP, THROW, FLIPSHOT, POPSHOT, DUNK, JUMP, RAMPS, BALL, WORLD, RESTART, COURT, HOOP } from './config.js';
 import { think } from './bots.js';
+import * as dunk from './dunk.js';
 
 export const STEP = 1 / 120;
 const G = WORLD.gravity, GB = BALL.gravity; // cars, ball
@@ -95,10 +96,10 @@ export function steerToward(c, dx, dz) {
 
 export class Match {
   constructor({ size = 1, skill = 1, minutes = 3, practice = false, allBots = false, seed = 0, shot = 'aim', humans = allBots ? [] : [0] } = {}) { // humans: which cars are driven by people
-    // shot: 'aim' the tyres, 'flip' to throw, or 'pop' it up and hit it
+    // shot: 'aim' the tyres, 'flip' to throw, or 'pop' it up and hit it. In the dunk games: 'jump' by yourself, off a 'ramp', or go up for an alley-'oop'
     this.rs = (seed || (Math.random() * 1e9) | 0) >>> 0; // on the match, so an online copy can carry on from the same place
     this.rand = () => { const s = this.rs = (this.rs + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-    Object.assign(this, { size, skill, practice, shot, clock: practice ? 0 : minutes * 60, score: [0, 0], time: 0, overtime: false, events: [], possession: null });
+    Object.assign(this, { size, skill, practice, shot, clock: practice ? 0 : minutes * 60, score: [0, 0], time: 0, overtime: false, events: [], possession: null, dunks: DUNK.games.includes(shot) });
     this.cars = [];
     for (let t = 0; t < (practice ? 1 : 2); t++) for (let i = 0; i < (practice ? 1 : size); i++) {
       const human = humans.includes(this.cars.length);
@@ -111,9 +112,10 @@ export class Match {
         flip: { t: 9, side: 0, back: false, chain: 0, buf: 0, turn: 0, hit: false, leap: 0, shot: false }, // side: -1 left, 0 both, 1 right. shot: this flip hit the ball in Pop Shot
         arms: [0, 1].map(() => ({ th: 0, prev: 0, state: 'down', q: 0, om: 0, press: 0, rest: 0, t: 9, was: false, buf: 0, thrown: false })), // left, right
         stats: { pts: 0, shots: 0, makes: 0, threes: 0, steals: 0, blocks: 0, assists: 0, dunks: 0 },
+        ...(this.dunks && { dunk: dunk.fresh() }),
       });
     }
-    this.ball = { p: V(0, 9), v: V(), prev: V(), holder: null, last: null, lastPass: null, shot: null, pop: null, holdT: 0, from: V(), stuck: 0, freeT: 9 }; // pop: popped up by this car and still its ball
+    this.ball = { ...(this.dunks && { oop: null }), p: V(0, 9), v: V(), prev: V(), holder: null, last: null, lastPass: null, shot: null, pop: null, holdT: 0, from: V(), stuck: 0, freeT: 9 }; // pop: popped up by this car and still its ball
     this.path = []; this.pathT = 0; this.turn = [0, 0]; // whose turn it is to start with the ball, per team
     this.faceOff();
   }
@@ -124,36 +126,36 @@ export class Match {
   park(c, x, z) {
     const s = c.team === 0 ? -1 : 1;
     set(c.p, V(s * x, CAR.rideHeight, z)); set(c.v, V()); set(c.f, V(-s)); set(c.u, V(0, 1));
-    Object.assign(c, { w: 0, speed: 0, noCatch: 0, safe: 0, fire: -1, stun: 0, tumble: 9, back: false, drifting: false, grounded: true }); Object.assign(c.flip, { t: 9, chain: 0, buf: 0, turn: 0 });
+    Object.assign(c, { w: 0, speed: 0, noCatch: 0, safe: 0, fire: -1, stun: 0, tumble: 9, back: false, drifting: false, grounded: true }); Object.assign(c.flip, { t: 9, chain: 0, buf: 0, turn: 0 }); if (c.dunk) Object.assign(c.dunk, dunk.fresh());
     for (const a of c.arms) Object.assign(a, { th: 0, prev: 0, state: 'down', q: 0, om: 0, rest: 0, buf: 0, thrown: false });
     set(c.prev.p, c.p); set(c.prev.f, c.f); set(c.prev.u, c.u);
   }
 
   // Both sides race for a ball in the middle: the start of the game and of overtime (and every ball in Free shoot).
   faceOff(again = false) {
-    const row = [0, 13, -13];
+    const row = this.shot === 'ramp' ? [11, -11, 27] : [0, 13, -13]; // clear of the ramps
     for (const c of this.cars) this.park(c, (again ? 32 : 22) + c.slot * 5, row[c.slot]);
     const b = this.ball;
     if (this.practice) set(b.p, V(-6, 4, 0)); else set(b.p, V(0, 11, 0));
     set(b.v, V()); b.v.k = 0; set(b.prev, b.p);
-    Object.assign(b, { holder: null, last: null, lastPass: null, shot: null, pop: null, stuck: 0 });
+    Object.assign(b, { holder: null, last: null, lastPass: null, shot: null, pop: null, stuck: 0 }); if (this.dunks) b.oop = null;
     this.phase = 'ready'; this.phaseT = this.practice ? 0.4 : 2.4; this.beep = 9;
   }
 
   // After a basket: the side that was scored on lines up at its own end with the ball. The scorers stay where they are.
   inbound() {
     const t = this.conceded, own = this.cars.filter(c => c.team === t), people = own.filter(c => !c.bot), pick = people.length ? people : own, who = pick[this.turn[t]++ % pick.length];
-    const s = t === 0 ? -1 : 1, x = COURT.halfL - RESTART.back, room = (z) => min(RESTART.clear, ...this.cars.map(c => c.team === t ? 99 : hypot(c.p.x - s * x, c.p.z - z)));
-    const z0 = [0, 13, -13].reduce((a, b) => room(b) > room(a) + 0.01 ? b : a); // never on top of a rival
+    const ramp = this.shot === 'ramp', s = t === 0 ? -1 : 1, x = COURT.halfL - RESTART.back - (ramp ? 4 : 0), room = (z) => min(RESTART.clear, ...this.cars.map(c => c.team === t ? 99 : hypot(c.p.x - s * x, c.p.z - z)));
+    const z0 = (ramp ? [16, -16, 27] : [0, 13, -13]).reduce((a, b) => room(b) > room(a) + 0.01 ? b : a); // never on top of a rival
     this.park(who, x, z0); let n = 0;
     for (const c of own) if (c !== who) { n++; this.park(c, x - 14 - 4 * n, n % 2 ? 17 : -17); }
-    const b = this.ball; Object.assign(b, { last: null, lastPass: null, shot: null, pop: null, stuck: 0 }); this.grab(who);
+    const b = this.ball; Object.assign(b, { last: null, lastPass: null, shot: null, pop: null, stuck: 0 }); if (this.dunks) b.oop = null; this.grab(who);
     this.phase = 'inbound'; this.phaseT = RESTART.wait; this.emit('inbound', { car: who });
   }
   waits(c) { return this.phase === 'inbound' && c.team === this.conceded; }
   // online: a computer driver takes over a car whose person dropped out, and hands it back when they return
   hand(c, toBot) {
-    c.bot = toBot ? { mode: '', t: 0, seed: this.rand() } : null; c.fire = -1; c.bend = null; c.flip.buf = 0; c.was = !toBot;
+    c.bot = toBot ? { mode: '', t: 0, seed: this.rand() } : null; c.fire = -1; c.bend = null; c.flip.buf = 0; c.was = !toBot; if (c.dunk) c.dunk.squat = 0;
     for (const a of c.arms) { a.was = !toBot; a.buf = 0; if (a.state === 'up') { a.state = 'lower'; a.q = 0; } } // the ball stays on board, and a button already held counts from its next press
   }
 
@@ -187,7 +189,7 @@ export class Match {
         if (this.clock <= 0) {
           this.away = (this.away || 0) + dt;
           if (was > 0) this.emit('buzzer');
-          const live = this.ball.shot && this.ball.p.y > 3 && this.away < 3; // a shot in the air still counts
+          const live = (this.ball.shot || (this.dunks && dunk.up(this))) && this.ball.p.y > 3 && this.away < 3; // a shot in the air still counts
           if (!live) { this.away = 0; if (this.score[0] === this.score[1]) this.startOvertime(); else this.finish(); return; }
         }
       }
@@ -211,15 +213,23 @@ export class Match {
   // One shared forecast of where the loose ball goes, used by every bot.
   predict() {
     this.pathT = 0.12; this.path.length = 0;
-    const b = this.ball; if (this.owner) return;
+    const b = this.ball; if (this.owner || b.oop) return;
     const p = { ...b.p }, v = { ...b.v };
-    for (let i = 0; i < 130; i++) { moveBall(p, v, 1 / 40); if (i % 4 === 3) this.path.push({ x: p.x, y: p.y, z: p.z, t: (i + 1) / 40 }); }
+    for (let i = 0; i < 130; i++) { moveBall(p, v, 1 / 40); this.rampBall(p, v); if (i % 4 === 3) this.path.push({ x: p.x, y: p.y, z: p.z, t: (i + 1) / 40 }); }
   }
 
   // Where the hoop is from this car's point of view.
   aim(c) {
     const h = HOOPS[c.team], D = flat(c.p, h);
     return { D, ang: steerToward(c, h.x - c.p.x, h.z - c.p.z), three: D > THROW.threeLine };
+  }
+
+  // Ramp Slam: the ramps are part of the ground, for cars and for the ball.
+  get ramps() { return this.shot === 'ramp' ? dunk.ramps : null; }
+  ground(p, out) { shell(p, out); if (this.ramps) dunk.onRamp(p, out); return out; }
+  rampBall(p, v) {
+    if (!this.ramps || p.y > 9) return null; const o = { d: 99 }; dunk.onRamp(p, o); if (o.d >= BALL.radius) return null;
+    add(p, o, BALL.radius - o.d); const vn = dot(v, o); if (vn < 0) add(v, o, -vn * (vn > -1.2 ? 1 : 1 + BALL.bounce)); return vn < 0 && { hit: 'ramp', power: -vn };
   }
 
   // Velocity the ball would leave with. `q` is how high each tyre is aiming (0..1), or null if unused.
@@ -329,7 +339,7 @@ export class Match {
 
   drop(noCatch) {
     const b = this.ball, c = this.owner; if (!c) return;
-    b.holder = b.pop = null; b.shot = null; b.freeT = 0; c.noCatch = noCatch; c.fire = -1;
+    b.holder = b.pop = null; b.shot = null; b.freeT = 0; if (this.dunks) { b.oop = null; Object.assign(c.dunk, { squat: 0, slam: -1, oop: 0 }); } c.noCatch = noCatch; c.fire = -1;
     this.pathT = 0;
   }
 
@@ -337,7 +347,7 @@ export class Match {
     const b = this.ball;
     if (b.last && b.last.team !== c.team && b.lastPass) b.lastPass = null;
     const turnover = this.possession !== null && this.possession !== c.team;
-    b.holder = c; b.pop = null; b.shot = null; b.v.k = 0; b.holdT = 0; set(b.from, b.p); b.last = c; c.safe = SCOOP.protect * (c.human ? SCOOP.human[this.skill] : 1);
+    b.holder = c; b.pop = null; b.shot = null; if (this.dunks) b.oop = null; b.v.k = 0; b.holdT = 0; set(b.from, b.p); b.last = c; c.safe = SCOOP.protect * (c.human ? SCOOP.human[this.skill] : 1);
     this.possession = c.team;
     this.emit('grab', { car: c, turnover });
   }
@@ -396,8 +406,9 @@ export class Match {
       else { F.buf = FLIP.buffer; F.want = edge === 3 ? 0 : edge === 1 ? -1 : 1; }
     }
     if (held || (trick && b.holder === c && b.holdT < FLIPSHOT.wait)) F.buf = 0; // mashing flip as you get the ball never throws it away
+    if (this.dunks) dunk.hold(this, c, inp, edge, dt);
     if (F.buf > 0 && F.t >= FLIP.time + FLIP.rest && live) {
-      if (!trick) this.startFlip(c, F.want, inp.throttle);
+      if (this.dunks) dunk.press(this, c, F.want, inp); else if (!trick) this.startFlip(c, F.want, inp.throttle);
       else if (this.shot === 'flip') this.flipShot(c, F.want, inp);
       else if (b.pop === c) this.popShot(c, F.want, inp);
       else { F.buf = 0; if (inp.pass) this.pass(c); else this.popUp(c); }
@@ -408,12 +419,13 @@ export class Match {
 
   // What a flip does to the ball: takes it off a rival, blocks a shot, or bats a high one forward.
   flipHits(c) {
-    const b = this.ball, h = b.holder; if (c.flip.hit || !this.flipping(c) || (h && (h.team === c.team || h.safe > 0)) || (b.pop && (b.pop.team === c.team || b.pop.safe > 0))) return false;
+    const b = this.ball, h = b.holder; if (b.oop?.team === c.team) return false; if (c.flip.hit || !(this.flipping(c) || c.dunk?.leap < 0.7) || (h && (h.team === c.team || h.safe > 0)) || (b.pop && (b.pop.team === c.team || b.pop.safe > 0))) return false;
     const o = h ? h.p : b.p, d = V(o.x - c.p.x, o.y - c.p.y, o.z - c.p.z), D = hypot(d.x, d.y, d.z);
+    if (this.dunks && c.dunk.leap < 0.7) { const at = V(b.p.x - c.p.x, b.p.y - c.p.y, b.p.z - c.p.z); if (min(D, hypot(at.x, at.y, at.z)) > (h?.dunk.slam >= 0 ? DUNK.late : DUNK.swat)) return false; dunk.swat(this, c); return true; }
     if (h) { if (D > FLIP.steal || dot(d, c.f) < -0.15 * D) return false; this.take(h, c); return true; }
-    const block = !!b.pop || (b.shot && b.shot.by.team !== c.team);
+    const block = !!b.pop || (b.oop && b.oop.team !== c.team) || (b.shot && b.shot.by.team !== c.team);
     if (D > FLIP.swat || (b.shot && !block) || c.noCatch > 0 || (!block && dot(d, c.u) < SCOOP.high)) return false;
-    c.flip.hit = true; set(b.v, V(c.f.x * 22 + c.v.x * 0.25, 16, c.f.z * 22 + c.v.z * 0.25)); b.v.k = 0; b.shot = b.pop = null; b.freeT = 0; b.last = c; this.pathT = 0; c.noCatch = 0.3;
+    c.flip.hit = true; set(b.v, V(c.f.x * 22 + c.v.x * 0.25, 16, c.f.z * 22 + c.v.z * 0.25)); b.v.k = 0; b.shot = b.pop = null; if (this.dunks) b.oop = null; b.freeT = 0; b.last = c; this.pathT = 0; c.noCatch = 0.3;
     if (block) { c.stats.blocks++; this.emit('block', { car: c }); return true; }
     if (this.isShot(c, b.v)) { const s = this.aim(c); b.shot = { by: c, value: s.three ? 3 : 2, D: s.D, volley: true }; c.stats.shots++; }
     this.emit('bat', { car: c, power: 20 }); return true;
@@ -427,11 +439,13 @@ export class Match {
     for (const k of ['noCatch', 'safe', 'stun']) c[k] = max(0, c[k] - dt);
     c.shotT += dt; c.tumble += dt; c.bumpT += dt;
     this.stepArms(c, inp, dt);
+    if (this.dunks && dunk.fly(this, c, dt)) return; // on its way over the rim, nothing else moves it
 
     // ── contact with the floor, ramps and walls ──
-    shell(c.p, sh);
+    this.ground(c.p, sh);
     const n = V(sh.x, sh.y, sh.z), ground = sh.d < CAR.rideHeight + 0.06 && n.y > -0.5, wall = 1 - clamp(n.y / 0.5, 0, 1);
     if (ground && !c.grounded && dot(c.v, n) < -8) this.emit('land', { car: c });
+    if (this.dunks) dunk.leave(this, c, ground);
     c.grounded = ground;
     const k = 1 - exp(-(ground ? 13 : 3.2) * dt);
     add(c.u, ground ? V(n.x - c.u.x, n.y - c.u.y, n.z - c.u.z) : V(-c.u.x, 1 - c.u.y, -c.u.z), k); norm(c.u);
@@ -454,7 +468,7 @@ export class Match {
     if (ground) {
       const vn = dot(c.v, n); if (vn < 0) add(c.v, n, -vn);
       const climb = n.y < 0.4 ? clamp((CAR.maxHeight - c.p.y) / 4, 0, 1) : 1; // wall-riding fades out near the top
-      const top = CAR.maxSpeed * (held ? CAR.carrySpeed * (aiming ? CAR.aimSpeed : 1) : 1) * (1 - CAR.cornerSlow * abs(steer) * (c.drifting ? 0 : 1));
+      const top = CAR.maxSpeed * (held ? CAR.carrySpeed * (aiming ? CAR.aimSpeed : 1) * (c.dunk?.squat ? JUMP.slow : 1) : 1) * (1 - CAR.cornerSlow * abs(steer) * (c.drifting ? 0 : 1));
       let v = dot(c.v, c.f), side = V(c.v.x - c.f.x * v, c.v.y - c.f.y * v, c.v.z - c.f.z * v);
       if (flip) { // committed: the flip carries you
       } else if (thr * v < -0.5) v += sign(thr) * min(CAR.brake * dt, abs(v) + 0.5);
@@ -462,7 +476,7 @@ export class Match {
         const lim = (thr > 0 ? top : CAR.reverseSpeed) * abs(thr);
         const soft = F.shot && c.shotT < POPSHOT.afterFor && abs(v) > CAR.maxSpeed / 2 ? POPSHOT.after : 1; // after a Pop Shot it eases back up to speed
         if (abs(v) < lim) v += thr * CAR.accel * soft * (1.15 - abs(v) / top) * climb * dt;
-        else v -= sign(v) * min(abs(v) - lim, FLIP.fade * dt);
+        else v -= sign(v) * min(abs(v) - lim, FLIP.fade * (held && this.ramps ? RAMPS.fade : 1) * dt);
       } else v -= sign(v) * min(abs(v), (abs(v) > top ? FLIP.fade : CAR.coast) * (c.drifting ? 0.3 : 1) * dt);
       // slow cars can't cling to a wall: they peel off and drop
       const cling = 1 - wall * (1 - clamp(abs(v) / 18, 0.06, 1));
@@ -471,7 +485,7 @@ export class Match {
       set(c.v, V(c.f.x * v + side.x * g, c.f.y * v + side.y * g, c.f.z * v + side.z * g));
       if (sh.d < CAR.rideHeight) add(c.p, n, (CAR.rideHeight - sh.d) * 0.35);
     } else {
-      c.v.x += c.f.x * thr * CAR.airPush * dt; c.v.z += c.f.z * thr * CAR.airPush * dt;
+      const push = thr * CAR.airPush * (this.dunks ? DUNK.push : 1) * dt; c.v.x += c.f.x * push; c.v.z += c.f.z * push;
     }
     // above the rim with the ball, off the throttle: lean toward the middle of the hoop, so a decent line is a dunk
     if (this.ball.holder === c && c.p.y > HOOP.y && (!ground || wall > 0.9) && thr < 0.3) {
@@ -489,7 +503,7 @@ export class Match {
       if (hit > 4) this.emit('bounce', { hit: 'rim', power: hit * 0.6, car: c });
       if (y >= HOOP.y - 0.5 && c.p.y < HOOP.y - 0.5 && inHoop(c.p.x, c.p.z)) this.emit('thru', { car: c, end: c.p.x > 0 ? 0 : 1 });
     }
-    shell(c.p, sh); if (sh.d < CAR.rideHeight * 0.8) add(c.p, sh, CAR.rideHeight * 0.8 - sh.d);
+    this.ground(c.p, sh); if (sh.d < CAR.rideHeight * 0.8) add(c.p, sh, CAR.rideHeight * 0.8 - sh.d);
   }
 
   bumpCars() {
@@ -524,14 +538,15 @@ export class Match {
       const [l, r] = [this.lift(c, 0), this.lift(c, 1)], up = 0.6 + BALL.radius + (l + r) / 2 + (this.flipping(c) ? 3 * sin(c.flip.t / FLIP.time * PI) : 0), bk = -0.35 * (l + r) / 2, sd = (r - l) * -0.25, k = min(1, b.holdT / 0.14), q = cross(c.f, c.u);
       const at = V(c.p.x + c.u.x * up + c.f.x * bk + q.x * sd, c.p.y + c.u.y * up + c.f.y * bk + q.y * sd, c.p.z + c.u.z * up + c.f.z * bk + q.z * sd), was = b.p.y;
       set(b.p, V(lerp(b.from.x, at.x, k), lerp(b.from.y, at.y, k), lerp(b.from.z, at.z, k)));
+      if (this.dunks && c.dunk.slam >= 0) dunk.swing(c, b.p); // the car turns over and brings the ball down under it
       set(b.v, c.v);
       // ride it down through the ring yourself: that's a dunk
-      if (was >= HOOP.y && b.p.y < HOOP.y && c.v.y < 0 && this.phase === 'play' && inHoop(b.p.x, b.p.z)) { this.drop(0.8); b.last = c; this.basket(b.p.x > 0 ? 0 : 1, c); return; }
+      if (was >= HOOP.y && b.p.y < HOOP.y && c.v.y < 0 && this.phase === 'play' && inHoop(b.p.x, b.p.z)) { const d = { ...c.dunk }; this.drop(0.8); if (this.dunks) Object.assign(c.dunk, d); b.last = c; this.basket(b.p.x > 0 ? 0 : 1, c); return; }
       if (this.phase === 'play') for (const o of this.cars) if (o !== c && flat(o.p, c.p) < 9 && this.flipHits(o)) return;
       return;
     }
     const y = b.p.y; b.freeT += dt; this.pull(dt);
-    const h = b.pop ? this.floatBall(dt) : moveBall(b.p, b.v, dt); if (b.holder) return;
+    const h = b.oop ? dunk.float(this, dt) : b.pop ? this.floatBall(dt) : moveBall(b.p, b.v, dt) || this.rampBall(b.p, b.v); if (b.holder) return;
     if (h) {
       if (h.power > 2) this.emit('bounce', h);
       if (h.hit === 'floor' && b.shot) { if (b.shot && this.phase === 'play') this.emit('miss', { car: b.shot.by }); b.shot = null; }
@@ -543,13 +558,13 @@ export class Match {
 
     // through the hoop?
     if (y >= HOOP.y && b.p.y < HOOP.y && b.v.y < 0 && this.phase === 'play') {
-      if (inHoop(b.p.x, b.p.z)) { const by = b.pop; if (by) this.drop(0.8); this.basket(b.p.x > 0 ? 0 : 1, by); return; }
+      if (!b.oop && inHoop(b.p.x, b.p.z)) { const by = b.pop; if (by) this.drop(0.8); this.basket(b.p.x > 0 ? 0 : 1, by); return; }
     }
     if (this.phase !== 'play') return;
     for (const c of this.cars) {
       const d = V(b.p.x - c.p.x, b.p.y - c.p.y, b.p.z - c.p.z);
       if (hypot(d.x, d.y, d.z) > 8) continue;
-      if (this.flipHits(c)) continue; if (b.pop) continue;
+      if (this.flipHits(c)) continue; if (b.pop || b.oop) continue;
       if (b.shot && b.shot.by === c && !b.shot.touched) continue; // your own shot flies past you: driving in after it never spoils it
       const l0 = (this.lift(c, 0) + this.lift(c, 1)) / 2, rr = cross(c.f, c.u), lf = dot(d, c.f), lu = dot(d, c.u) - l0, lr = dot(d, rr);
       // near is good enough: it hops into the cradle from any side. Only a ball that was just thrown is off limits.
@@ -584,7 +599,7 @@ export class Match {
 
   // A loose ball leans toward any car close to it, so a near miss still counts.
   pull(dt) {
-    const b = this.ball; if (this.phase !== 'play' || b.shot || b.pop || b.freeT < 0.35) return;
+    const b = this.ball; if (this.phase !== 'play' || b.shot || b.pop || b.oop || b.freeT < 0.35) return;
     for (const c of this.cars) {
       const x = c.p.x + c.f.x - b.p.x, z = c.p.z + c.f.z - b.p.z, D = hypot(x, z); if (D > SCOOP.pullFrom || D < 0.5 || c.noCatch > 0 || c.stun > 0 || abs(b.p.y - c.p.y) > 6) continue;
       const k = SCOOP.pull * (0.35 + 0.65 * (1 - D / SCOOP.pullFrom)) * dt / D; b.v.x += x * k; b.v.z += z * k;
@@ -593,16 +608,16 @@ export class Match {
 
   basket(team, dunker = null) {
     const b = this.ball, s = b.shot && b.shot.by.team === team ? b.shot : null;
-    const pts = s ? s.value : 2;
+    const pts = s ? s.value : dunker?.dunk ? dunk.worth(dunker) : 2, slam = !!dunker?.dunk && dunker.dunk.slam >= 0, tricks = dunker?.dunk ? min(DUNK.most, dunker.dunk.tricks) : 0, oop = !!dunker?.dunk?.oop;
     const by = s ? s.by : dunker && dunker.team === team ? dunker : b.last && b.last.team === team ? b.last : null;
     this.score[team] += pts;
-    if (by) { by.stats.pts += pts; if (s) { by.stats.makes++; if (pts === 3) by.stats.threes++; } else if (by === dunker) { by.stats.shots++; by.stats.makes++; by.stats.dunks++; } }
+    if (by) { by.stats.pts += pts; if (s) { by.stats.makes++; if (pts === 3) by.stats.threes++; } else if (by === dunker) { if (!slam) by.stats.shots++; by.stats.makes++; by.stats.dunks++; } }
     let assist = null;
     if (by && b.lastPass && b.lastPass.from !== by && b.lastPass.from.team === team && this.time - b.lastPass.t < 7) { assist = b.lastPass.from; assist.stats.assists++; }
-    b.v.x *= 0.2; b.v.z *= 0.2; b.v.y = max(b.v.y, -9);
+    b.v.x *= 0.2; b.v.z *= 0.2; b.v.y = slam ? -30 : max(b.v.y, -9);
     this.conceded = 1 - team; this.possession = null;
     this.phase = 'goal'; this.phaseT = this.practice ? 1.1 : RESTART.cheer;
-    this.emit('basket', { team, pts, by, assist, swish: s && !s.touched, dunk: !!dunker, hook: !!s?.hook, volley: !!s?.volley, flip: !!s?.flip, back: !!s?.back, pop: !!s?.pop, hoop: HOOPS[team] });
+    this.emit('basket', { team, pts, by, assist, swish: s && !s.touched, dunk: !!dunker, hook: !!s?.hook, volley: !!s?.volley, flip: !!s?.flip, back: !!s?.back, pop: !!s?.pop, hoop: HOOPS[team], ...(this.dunks && { slam, tricks, oop }) });
     b.shot = null; b.lastPass = null;
   }
 }

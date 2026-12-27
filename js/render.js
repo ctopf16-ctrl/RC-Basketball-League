@@ -4,6 +4,8 @@ import { COURT, HOOP, TEAMS, BALL, PAINTS, THROW, ARM, CAR, FLIP } from './confi
 import { shell, HOOPS, moveBall, inHoop } from './sim.js';
 import { makeCar, glow } from './carmodel.js';
 import { Night, nightLook, panes, giveWay, seeThrough } from '../night/stage.js';
+import { Props } from './props.js';
+import { button, flight, ahead } from './dunk.js';
 
 const { sin, cos, PI, max, min, abs, hypot, exp } = Math;
 const mix = (a, b, t) => a + (b - a) * t;
@@ -19,8 +21,8 @@ function floorTexture(k) {
     for (let y = 0; y < H; y += 42) for (let x = (y / 42 % 2) * -60; x < W; x += 120) { g.fillStyle = `hsl(${229 + rnd() * 8} 52% ${13 + rnd() * 4}%)`; g.fillRect(x, y, 118, 40); }
     g.lineWidth = 3; for (const [a, c] of [[-1, TEAMS[0].css], [1, TEAMS[1].css]]) { g.strokeStyle = c; g.globalAlpha = 0.2; for (let i = 0; i < 12; i++) { const x = W / 2 + a * (110 + i * 104); g.beginPath(); g.moveTo(x, 0); g.lineTo(x + a * 130, H / 2); g.lineTo(x, H); g.stroke(); } } g.globalAlpha = 1;
   } else if (k.floor === 'paint') { // sunny painted concrete: a sunburst out of the middle
-    g.fillStyle = '#f4cf86'; g.fillRect(0, 0, W, H); g.save(); g.translate(W / 2, H / 2);
-    for (let i = 0; i < 24; i++) { const a = i / 24 * 2 * PI; g.fillStyle = i % 2 ? '#f6d791' : '#57bfae'; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, W, a, a + PI / 12); g.fill(); } g.restore();
+    const B = k.burst || ['#f4cf86', '#f6d791', '#57bfae']; g.fillStyle = B[0]; g.fillRect(0, 0, W, H); g.save(); g.translate(W / 2, H / 2);
+    for (let i = 0; i < 24; i++) { const a = i / 24 * 2 * PI; g.fillStyle = B[i % 2 ? 1 : 2]; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, W, a, a + PI / 12); g.fill(); } g.restore();
     for (let i = 0; i < 9000; i++) { g.fillStyle = i % 2 ? 'rgba(80,70,50,.07)' : 'rgba(255,255,255,.12)'; g.fillRect(rnd() * W, rnd() * H, 3, 3); }
   } else { g.fillStyle = '#d99a5b'; g.fillRect(0, 0, W, H); }
   if (k.floor === 'wood') for (let y = 0; y < H; y += 17) { let x = -rnd() * 200; while (x < W) { const l = 120 + rnd() * 160; g.fillStyle = `hsl(${27 + rnd() * 6} ${52 + rnd() * 12}% ${54 + rnd() * 9}%)`; g.fillRect(x, y, l - 1, 16); x += l; } }
@@ -128,6 +130,7 @@ export class Stage {
     const N = this.night = k.night ? new Night(this, k = nightLook(k), { COURT, HOOP, HOOPS, THROW, TEAMS, ARM, sweep, perimeter, hoopLine, makeNet }) : null; this.k = k;
     const sun = this.sun = N ? N.sky() : this.day(k); sun.castShadow = true; const q = 2048; sun.shadow.mapSize.set(q, q); Object.assign(sun.shadow.camera, { left: -72, right: 72, top: 54, bottom: -54, near: 5, far: 160 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; s.add(sun, sun.target);
     if (N) N.build(); else { this.court(); this.outside(); this.crowd(); this.hoops(); }
+    this.props = new Props(this, k, N); // the ramps, and what lights up in the dunk games
     const ball = this.ball = new T.Mesh(new T.SphereGeometry(BALL.radius, 28, 20), new T.MeshStandardMaterial({ map: ballTexture(k), roughness: 0.7 })); ball.castShadow = true; if (N) ball.material.emissive.set(k.ball).multiplyScalar(k.ballGlow); this.ballBox = new T.Group(); this.ballBox.add(ball); s.add(this.ballBox);
     this.mark = new T.Mesh(new T.RingGeometry(1.5, 1.85, 32).rotateX(-PI / 2), new T.MeshBasicMaterial({ color: 0xfff3c4, transparent: true, opacity: 0.8, depthWrite: false })); s.add(this.mark);
     this.sparks = new Sparks(s); if (N) this.sparks.m.uniforms.hot.value = k.sparks;
@@ -239,9 +242,9 @@ export class Stage {
   }
 
   event(e) {
-    const S = this.sparks;
+    const S = this.sparks; this.props.event(e, S);
     switch (e.type) {
-      case 'basket': { const p = e.hoop, t = TEAMS[e.team].color; this.kick[e.team] = 1; this.cheer = 1; this.shake = max(this.shake, e.pts === 3 ? 0.5 : 0.3); S.burst(p, e.pts === 3 ? 150 : 100, [t, 0xffd166, 0xffffff], 15, 0.5, 1.7, 14); break; }
+      case 'basket': { const p = e.hoop, t = TEAMS[e.team].color; this.kick[e.team] = 1; this.cheer = 1; this.shake = max(this.shake, e.slam ? 0.75 : e.pts === 3 ? 0.5 : 0.3); S.burst(p, e.pts > 2 ? 150 : 100, [t, 0xffd166, 0xffffff], 15, 0.5, 1.7, 14); break; }
       case 'bounce': { const b = this.ballBox.position; // the ball is heavy: it squashes, thumps and kicks up dust
         if (!e.car && e.power > 6) this.squash = max(this.squash, min(1, e.power / 34));
         if (e.hit === 'rim') this.shake = max(this.shake, 0.14); else if (e.hit === 'floor' && e.power > 14) { this.shake = max(this.shake, min(0.34, e.power * 0.011) * max(0, 1 - this.cam.distanceTo(b) / 60)); for (let i = 0; i < 14; i++) { const a = i / 14 * 2 * PI; S.add(b.x + cos(a) * 1.3, 0.25, b.z + sin(a) * 1.3, cos(a) * e.power * 0.32, 1.2, sin(a) * e.power * 0.32, 0xffe3c0, 0.8, 0.5, 0, 3); } } break; }
@@ -276,8 +279,9 @@ export class Stage {
       const w = c.tumble < 0.75 ? ease(c.tumble, 0.75) : 0; o.root.rotateZ(w * PI * 2);
       // in a Pop Shot it leaps up to the ball first (F.leap)
       // a flip turns the whole car over: nose over tail, sideways, or half a turn backwards
-      const F = c.flip, p = F.t / FLIP.time, fl = p < 1; if (fl) { const e = p - sin(p * 2 * PI) * 0.09; o.root.position.addScaledVector(Y, sin(p * PI) * 2.1 + F.leap * (p < 0.22 ? sin(p / 0.22 * PI / 2) : cos((p - 0.22) / 0.78 * PI / 2) ** 1.5)); if (F.back) o.root.rotateX((e - 1) * PI); else if (F.side) o.root.rotateZ(F.side * e * 2 * PI); else o.root.rotateX(e * 2 * PI); }
-      const quick = (fl && !F.shot) || abs(c.speed) > CAR.maxSpeed + 3; o.under.visible = w === 0 && c.grounded && !fl && !(this.outside && c.u.y < 0.97); // seen from behind the wall, the light under a climbing car would stick out through it
+      const F = c.flip, p = F.t / FLIP.time, fl = p < 1; if (fl) { const e = p - sin(p * 2 * PI) * 0.09; o.root.position.addScaledVector(Y, sin(p * PI) * (c.dunk?.slam >= 0 ? 0 : 2.1) + F.leap * (p < 0.22 ? sin(p / 0.22 * PI / 2) : cos((p - 0.22) / 0.78 * PI / 2) ** 1.5)); if (F.back) o.root.rotateX((e - 1) * PI); else if (F.side) o.root.rotateZ(F.side * e * 2 * PI); else o.root.rotateX(e * 2 * PI); }
+      if (c.dunk) { const q = c.dunk.squat; o.sink = (o.sink || 0) + (q - (o.sink || 0)) * min(1, dt * 20); o.body.position.y = -0.5 * o.sink + (q === 1 ? sin(this.t * 70) * 0.035 : 0); } // down on its tyres before a jump, trembling when it is all the way
+      const quick = (fl && (!F.shot || m.dunks)) || abs(c.speed) > CAR.maxSpeed + 3; o.under.visible = w === 0 && c.grounded && !fl && !(this.outside && c.u.y < 0.97); // seen from behind the wall, the light under a climbing car would stick out through it
       const lateral = c.w * c.speed * 0.0025; o.body.rotation.z += (max(-0.16, min(0.16, lateral)) - o.body.rotation.z) * min(1, dt * 9);
       for (const q of o.flames) { q.visible = quick; if (quick) q.scale.set(1, 1, 0.5 + F.chain * 0.25 + Math.random() * 0.6); }
       if (quick && dt) for (const s of [-1.5, 1.5]) S.add(c.p.x + X.x * s, c.p.y + X.y * s, c.p.z + X.z * s, 0, 0.4, 0, F.chain > 1 ? 0xffd166 : TEAMS[c.team].color, 0.75, 0.3 + F.chain * 0.05); // tyre streaks
@@ -293,10 +297,11 @@ export class Stage {
     // aiming arc
     // only the first part of the flight is drawn: judging the rest is the skill
     // a steered shot also marks the floor under it, so the bend shows even when the arc leaves the screen
-    const D = this.dots, up = m.raised(me), fly = opt.aim && !opt.menu && m.phase === 'play' ? m.preview(me) : null, trick = m.shot !== 'aim', aiming = !!fly && !(trick && b.holder === me && b.holdT < 0.2); D.visible = aiming;
+    const way = m.dunks ? this.jumping(m, me, opt) : null;
+    const D = this.dots, up = m.raised(me), fly = m.dunks ? null : opt.aim && !opt.menu && m.phase === 'play' ? m.preview(me) : null, trick = m.shot !== 'aim', aiming = !!fly && !(trick && b.holder === me && b.holdT < 0.2); D.visible = aiming || !!way;
     if (aiming) { const v = { ...fly }, bend = !trick && me.bend !== null, p = { x: bx, y: by, z: bz }, o = new T.Object3D(), n = opt.line ? 36 : 26; D.count = bend ? n * 2 : n; D.material.color.set(trick || (up[0] !== null && up[1] !== null) ? this.k.dot : 0xffd166); for (let i = 0; i < n; i++) { for (let q = 0; q < 4; q++) moveBall(p, v, 1 / 60); o.position.set(p.x, p.y, p.z); o.scale.setScalar(opt.line ? 1.3 : 1.7 - i * 0.04); o.updateMatrix(); D.setMatrixAt(i, o.matrix); D.setColorAt(i, this.dotUp); if (bend) { o.position.y = 0.12; o.scale.set(3, 0.12, 3); o.updateMatrix(); D.setMatrixAt(n + i, o.matrix); D.setColorAt(n + i, this.dotFloor); } } D.instanceColor.needsUpdate = true; D.instanceMatrix.needsUpdate = true; }
     // the ring where it comes back down to the rim: always in Flip Shot and Pop Shot, and in Rooftop while learning
-    const G = this.land, l = aiming && (trick || opt.line || opt.ring) ? m.landing(b.p, fly) : null; G.visible = !!l; this.good = false;
+    const G = this.land, l = aiming && (trick || opt.line || opt.ring) ? m.landing(b.p, fly) : null; G.visible = !!l; this.good = !!way?.good;
     if (l) { const x = max(1 - COURT.halfL, min(COURT.halfL - 1, l.x)), z = max(1 - COURT.halfW, min(COURT.halfW - 1, l.z)), good = this.scores(l, me); this.good = good; G.position.set(x, 0.14, z); this.landM.color.set(good ? 0xffc21a : this.k.dot); this.ghost.material.color.copy(this.landM.color); this.ghost.material.opacity = good ? 0.8 : 0.38; this.beam.material.color.copy(this.landM.color); this.beam.scale.y = HOOP.y; const far = 1 + max(0, hypot(x - bx, z - bz) - 15) * 0.012; G.children[0].scale.setScalar(far * (good ? 1.3 + sin(this.t * 24) * 0.12 : 1)); }
     // a marker over whoever has the ball
     const h = m.owner; this.arrow.visible = !!h && h !== me && !opt.menu; if (h) { this.arrow.position.set(h.p.x, h.p.y + 4.4 + sin(this.t * 6) * 0.2, h.p.z); this.arrow.rotation.y = this.t * 3; this.arrow.material.color.set(TEAMS[h.team].color);
@@ -305,6 +310,14 @@ export class Stage {
     const W = this.way, q = h === me ? HOOPS[me.team] : b.p, mx = L(me.prev.p.x, me.p.x), mz = L(me.prev.p.z, me.p.z), wd = hypot(q.x - mx, q.z - mz); W.visible = !opt.menu && m.phase === 'play' && !(aiming && !trick) && wd > 9 && me.p.y < 3;
     if (opt.followBall) this.nose(me, L, !opt.menu && m.phase !== 'over'); else if (W.visible) { const wx = (q.x - mx) / wd, wz = (q.z - mz) / wd, r = 5.6 + sin(this.t * 7) * 0.25; W.position.set(mx + wx * r, 0.12, mz + wz * r); W.rotation.set(0, Math.atan2(wx, wz), 0); W.scale.setScalar(1.35); W.material.color.set(h === me ? 0xff8a3c : h ? TEAMS[h.team].color : 0xffd166); }
     this.sparks.step(dt); this.view(m, me, dt, opt, bx, by, bz); if (this.night) { this.night.step(this.t, dt, this.cheer, opt.calm); this.night.paint(this.camera); } else this.r.render(this.scene, this.camera);
+  }
+
+  // The dunk games: the dots show where you would fly, gold when that gets you to the rim. The rim itself lights up when a press slams it.
+  jumping(m, me, opt) {
+    const on = opt.aim && !opt.menu && m.phase === 'play', f = on ? flight(m, me) : null, now = on && button(m, me)[1], D = this.dots;
+    this.props.step(this.t, m, me, on && !me.grounded && now, f?.good ? ahead(me) : null); if (!f) { D.count = 0; return now ? { good: true } : null; }
+    const o = new T.Object3D(), n = D.count = min(72, f.points.length); D.material.color.set(f.good ? 0xffc21a : this.k.dot);
+    f.points.slice(0, n).forEach((p, i) => { o.position.set(p.x, p.y + 0.6, p.z); o.scale.setScalar(f.good ? 1.9 : 1.5 - i * 0.02); o.updateMatrix(); D.setMatrixAt(i, o.matrix); D.setColorAt(i, this.dotUp); }); D.instanceMatrix.needsUpdate = D.instanceColor.needsUpdate = true; return { good: f.good || now };
   }
 
   // Ball camera: the camera turns with the ball, not the car, so the chevron shows which way the car faces. It lies on whatever is under the nose: floor, ramp or wall
@@ -319,7 +332,7 @@ export class Stage {
 
   // Up a wall there is no room for the camera behind a car that points away from it. Then the view turns as far as looking along the wall, on the side it is already on, and no further.
   offWall(n, yaw, back, wall) {
-    if (wall < 0.01) return yaw;
+    if (wall < 0.01 || hypot(n.x, n.z) < 0.3) return yaw; // the second: high up, but in the middle of the court, with no wall near
     const to = Math.atan2(-n.z, -n.x), turn = (a) => Math.atan2(sin(a), cos(a)), lim = mix(PI, Math.acos((WALLCAM.gap + 0.5 - min(n.d, WALLCAM.gap)) / back), wall), a = turn(yaw - to), now = turn(this.yaw - to);
     return abs(a) <= lim ? yaw : to + lim * (abs(a) > 2.2 && abs(now) > 0.1 ? Math.sign(now) : Math.sign(a));
   }
@@ -337,13 +350,15 @@ export class Stage {
     const aiming = mine && me.arms.some(a => a.state === 'up'), nose = l0 < 0.35 ? this.yaw : Math.atan2(me.f.z, me.f.x), near = min(1, max(0, (d - 4) / 8)), off = turn(way - nose), level = min(1, max(0, (l0 - 0.35) / 0.4)); // level: 0 with the nose straight up or down a wall, when it points nowhere on the floor
     // backing up to a hoop in Flip Shot: look that way, to line up a shot over your shoulder
     const over = m.shot === 'flip' && m.ball.holder === me && me.back && me.speed < -3 && abs(off) > 2.2 ? PI : 0;
+    // a slam: the camera waits beside the hoop until it is over, and only then swings round with the car
+    const slam = me.dunk && me.dunk.show < (m.phase === 'goal' ? 1.25 : 0.45); if (slam && !(this.show > 0.02)) this.showSide = p.z < 0 ? -1 : 1; this.show = this.fresh ? 0 : (this.show || 0) + ((slam ? 1 : 0) - (this.show || 0)) * (1 - exp(-(slam ? 10 : 3.5) * dt));
     const thru = !!opt.followBall; // the ball camera goes straight through the wall, so the car and the ball always stay in one line
     const back = (tall ? 21 : 18.5) + this.air * 7 + (this.tip || 0) * 0.45;
     // how far up a wall we are, 0 to 1 (it starts a moment early if we are backing into one). The view still follows the nose there, but it doesn't lean toward the ball: that used to press it against the wall, right on top of the car
     const n = shell({ x: p.x, y: COURT.ceiling / 2, z: p.z }, {}), into = -me.v.x * n.x - me.v.z * n.z, soon = me.speed < 0 && !thru && into > 6 ? min(1, (into - 6) / 5) * min(1, max(0, (0.9 - (n.d - COURT.fillet) / into) / 0.3)) : 0, up = max(soon, min(1, max(0, (p.y - 1.2) / 5)));
     this.climb = this.fresh ? up : this.climb + (up - this.climb) * (1 - exp(-(up > this.climb ? 12 : 5) * dt)); const wall = this.climb;
     const aim = thru ? this.yaw + turn(way - this.yaw) * near : this.offWall(n, nose + over + (aiming ? 0 : 0.4 * sin(off - over) * near * level * (1 - wall)), back, wall);
-    const to = turn(aim - this.yaw), k = to * (1 - exp(-(opt.followBall ? 4.2 + 6 * wall : 7.5) * dt)), cap = 6.5 * dt;
+    const to = slam && !thru ? 0 : turn(aim - this.yaw), k = to * (1 - exp(-(opt.followBall ? 4.2 + 6 * wall : 7.5) * dt)), cap = 6.5 * dt;
     this.yaw += this.fresh ? 0 : max(-cap, min(cap, k)); this.dir.set(cos(this.yaw), 0, sin(this.yaw));
     // look up when the ball is high and ahead of us
     const ahead = max(0, cos(way - this.yaw)), rise = max(0, p.y - 1), ty = mix(2.2 + rise * (thru ? 0.65 : 0.5), min(q.y, 18), min(0.75, 8 / max(d, 5)) * ahead * (d < 6 && q.y < 4 ? 0 : 1) * (1 - wall * (thru ? 0.7 : 1))); // up a wall the view rises with the car, so it never stares at the floor
@@ -354,11 +369,13 @@ export class Stage {
     if (thru) { const o = shell({ x: want.x, y: COURT.ceiling / 2, z: want.z }, sh), by = max(0, -WALLCAM.out - o.d); want.x += o.x * by; want.z += o.z * by; }
     else { const gap = mix(0.8, WALLCAM.gap, wall); for (let i = 0; i < 3; i++) { shell(want, sh); if (sh.d < gap) { const by = gap - sh.d; want.x += sh.x * by; want.y += sh.y * by; want.z += sh.z * by; } } }
     if (wall && !thru) want.y = max(want.y, p.y + Math.sqrt(max(0, (WALLCAM.near * wall) ** 2 - (want.x - p.x) ** 2 - (want.z - p.z) ** 2))); // no room behind the car: go up instead of closer
+    const close = slam || this.show > 0.02 ? this.show * (opt.calm || thru ? 0 : 1) : 0; if (close) want.lerp(new T.Vector3(h.x - Math.sign(h.x) * (tall ? 24 : 17), 8.5, this.showSide * (tall ? 7 : 11)), close);
     this.cam.lerp(want, this.fresh ? 1 : 1 - exp(-10 * dt));
     // look past the car from where the camera ended up, so being moved off the wall doesn't slide the car out of the picture
-    const far = mix(7, WALLCAM.look, wall), rx = p.x - want.x, rz = p.z - want.z, rl = max(8, hypot(rx, rz)), lk = new T.Vector3(p.x + mix(this.dir.x, rx / rl, wall * 0.75) * far, ty + this.tip * 0.5, p.z + mix(this.dir.z, rz / rl, wall * 0.75) * far); this.look.lerp(lk, this.fresh ? 1 : 1 - exp(-(7 + 6 * wall) * dt)); this.fresh = false;
+    const far = mix(7, WALLCAM.look, wall), rx = p.x - want.x, rz = p.z - want.z, rl = max(8, hypot(rx, rz)), lk = new T.Vector3(p.x + mix(this.dir.x, rx / rl, wall * 0.75) * far, ty + this.tip * 0.5, p.z + mix(this.dir.z, rz / rl, wall * 0.75) * far); if (close) lk.lerp(new T.Vector3(h.x, HOOP.y - 1, 0), close); this.look.lerp(lk, this.fresh ? 1 : 1 - exp(-(7 + 6 * wall) * dt)); this.fresh = false;
     this.shake = max(0, this.shake - dt * 1.1); const s = opt.calm ? 0 : this.shake * this.shake * 1.6;
     C.position.set(this.cam.x + (Math.random() - 0.5) * s, this.cam.y + (Math.random() - 0.5) * s, this.cam.z + (Math.random() - 0.5) * s); C.lookAt(this.look); this.outside = seeThrough(C.position, shell, COURT);
     const fov = (tall ? 78 : 66) + this.air * 6 + (opt.calm ? 0 : max(0, min(1, (abs(me.speed) - CAR.maxSpeed) / 12)) * 11); C.fov += (fov - C.fov) * min(1, dt * 5); C.updateProjectionMatrix();
+    this.cars.forEach((o, i) => { if (i !== (opt.me || 0)) o.root.visible = !(close > 0.1 && o.root.position.distanceTo(C.position) < 9); }); // nobody drives through the picture of your slam
   }
 }

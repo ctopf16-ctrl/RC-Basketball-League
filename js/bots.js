@@ -1,6 +1,7 @@
 // Computer drivers. They use the same controls a player has.
-import { COURT, HOOP, THROW, CAR } from './config.js';
+import { COURT, HOOP, THROW, CAR, FLIP } from './config.js';
 import { HOOPS, flat, clamp, steerToward } from './sim.js';
+import { ramps, inReach, canBlock, meets, toward } from './dunk.js';
 
 //                    rookie  pro   all-star
 const MISS  = [10, 5.8, 3.4];          // how far long or short their shots drift
@@ -55,8 +56,46 @@ function trick(m, c, hoop, a, front, foe, fd) {
   return true;
 }
 
+// The dunk games: how to get up there with the ball. WILD: how far off they take off. LATE: how long they need to see the rim, a lob or a rival in the air. SHOW: how often they add a flip
+const WILD = [9, 5, 2.5], LATE = [0.42, 0.24, 0.12], SHOW = [0.12, 0.3, 0.5];
+const dunkPlan = (m, c) => {
+  const k = c.bot, S = m.skill, r = () => m.rand() * 2 - 1, mine = ramps.filter((q) => q.end === c.team), far = m.rand() < [0.25, 0.4, 0.5][S];
+  Object.assign(k, { mode: 'ball', since: m.time, seen: 0, show: m.rand() < SHOW[S] ? 1 + (m.rand() < 0.3) : 0, go: (m.shot === 'oop' ? far ? 36 + 8 * m.rand() : 27 + 6 * m.rand() : far ? 34 : 17 + 9 * m.rand()) + r() * WILD[S] * (m.shot === 'oop' ? 0.4 : 1) });
+  if (m.shot === 'ramp') { const way = (q) => { const b = q.long + 12, x = q.x - q.dx * b, z = q.z - q.dz * b, D = hypot(x - c.p.x, z - c.p.z); return D * (1.6 - 0.6 * ((x - c.p.x) * q.dx + (z - c.p.z) * q.dz) / (D || 1)) + m.rand() * 25; }; k.ramp = ramps.indexOf(mine.map((q) => [way(q), q]).sort((a, b) => a[0] - b[0])[0][1]); } // the one that is easiest to get to, more or less
+  k.wide = r() * WILD[S] * 0.35; k.slip = m.rand() * LATE[S] + (m.shot === 'oop' && m.rand() < [0.4, 0.35, 0.15][S] ? 0.4 : 0); // now and then they are late for a lob
+};
+function carry(m, c, dt) { // with the ball
+  const k = c.bot, h = HOOPS[c.team], D = flat(c.p, h), front = (COURT.halfL - 9 - abs(c.p.x) * sign(c.p.x * h.x)) > 0; if (k.mode !== 'ball') dunkPlan(m, c);
+  if (!c.grounded) { // up there: a flip if there is time, then down through the rim
+    drive(m, c, h.x, h.z); out.throttle = 1; k.up = true; const calm = !c.was && c.flip.t > FLIP.time + 0.06;
+    if (c.dunk.slam >= 0 || c.p.y < 2.6) return;
+    if (inReach(m, c)) { k.seen += dt; if (k.seen > k.slip && calm) out.action = true; } else if (k.show > 0 && calm && c.v.y > 7 && c.p.y > 4) { k.show--; out.action = true; }
+    return;
+  }
+  if (k.up) { k.up = false; dunkPlan(m, c); } // that didn't work: again
+  if (D < (m.shot === 'ramp' ? 9 : 13) && !c.dunk.squat) k.out = true; if (k.out) { k.out = D < 32; drive(m, c, h.x - sign(h.x) * 46, c.p.z > 0 ? 17 : -17); return; }
+  if (m.shot === 'ramp') { // line up behind a ramp, then straight up it
+    const r = ramps[k.ramp], x = c.p.x - r.x, z = c.p.z - r.z, u = x * r.dx + z * r.dz, w = z * r.dx - x * r.dz, on = u < -r.long * 0.3 && abs(w) < (-u - r.long) * 0.3 + 3 && u > -r.long - 42, back = r.long + 13;
+    if (u > -r.long * 0.3 && u < r.down) { drive(m, c, r.x + r.dx * 30, r.z + r.dz * 30); return; }
+    if (!on) { const s = w < 0 ? -1 : 1; if (u > -back) drive(m, c, r.x - r.dx * back - r.dz * s * 11, r.z - r.dz * back + r.dx * s * 11); else drive(m, c, r.x - r.dx * back, r.z - r.dz * back); if (m.time - k.since > 9) dunkPlan(m, c); return; }
+    drive(m, c, r.x - r.dz * k.wide, r.z + r.dx * k.wide); out.throttle = 1; if (!c.was && c.dunk.wait <= 0 && u < -r.long - 2 && u > -r.long - 26 && abs(out.steer) < 0.2 && (m.skill || k.seed > 0.3)) out.action = true; return;
+  }
+  drive(m, c, h.x, h.z); const ang = abs(toward(c, h)), ready = front && ang * D < 7 && c.speed > 18;
+  if (m.shot === 'oop') { if (ready && D < k.go && D > 20) out.action = !c.was; else if (D <= 20) k.out = true; return; }
+  if (c.dunk.squat) out.action = D > k.go && D < 60 && ang < 1; else if (ready && D < k.go + 20 && D > k.go - 4) out.action = !c.was; else if (D < k.go - 4) k.out = true; // hold to squat, let go at the spot
+}
+function fetch(m, c, dt) { // our lob is up: whoever is nearest goes and gets it. False: somebody else does
+  const k = c.bot, o = m.ball.oop, d = (q) => flat(q.p, o) - (q === o.by ? 6 : 0); if (m.cars.some((q) => q !== c && q.team === c.team && d(q) < d(c))) return false;
+  drive(m, c, o.x, o.z); if (!c.grounded) return true; if (o.t < dt * 2) k.seen = 0;
+  if (meets(m, c, [4, 3.4, 3][m.skill]) >= 0) { k.seen += dt; if (k.seen > (k.slip || 0) * 1.7 && !c.was) out.action = true; } else if (flat(c.p, o) < 14 && o.t < o.T) out.throttle = 0.4; return true;
+}
+
 export function think(m, c, dt) { // bots work both tyres together
   decide(m, c, dt); out.left = out.right = out.action; return out;
+}
+function passes(m, c) { // under pressure, to a team-mate who is free
+  const k = c.bot, hoop = HOOPS[c.team], D = flat(c.p, hoop); if (c.was || c.safe > 0 || k.wait > 0 || c.dunk.squat || !m.cars.some((o) => o.team !== c.team && flat(o.p, c.p) < 7)) return false; k.wait = 0.5;
+  if (m.rand() > 0.3 || !m.cars.some((o) => o !== c && o.team === c.team && flat(o.p, hoop) < D + 8 && m.cars.every((e) => e.team === c.team || flat(e.p, o.p) > 8))) return false; drive(m, c, hoop.x, hoop.z); return out.action = out.pass = true;
 }
 function decide(m, c, dt) {
   const b = m.ball, k = c.bot, S = m.skill, h = m.owner;
@@ -68,6 +107,11 @@ function decide(m, c, dt) {
     return out;
   }
 
+  if (m.dunks) { // the ones without a shot
+    if (canBlock(m, c) && (c.grounded || c.p.y < 3) && m.cars.every((o) => o === c || o.team !== c.team || flat(o.p, b.p) > flat(c.p, b.p))) { k.near = (k.near || 0) + dt; drive(m, c, b.p.x, b.p.z); if (k.near > LATE[S] + k.seed * 0.12 && !c.was) { k.near = 0; if (m.rand() < [0.35, 0.45, 0.6][S]) out.action = true; else k.near = -1; } return out; }
+    if (h === c && !(m.size > 1 && c.grounded && passes(m, c, dt))) { carry(m, c, dt); return out; } if (h === c) return out;
+    if (b.oop?.team === c.team && fetch(m, c, dt)) return out;
+  }
   if (h === c) {
     if (k.mode !== 'ball') { k.mode = 'ball'; plan(m, c); }
     const hoop = HOOPS[c.team], a = m.aim(c), front = (COURT.halfL - 11 - abs(c.p.x) * sign(c.p.x * hoop.x)) > 0;

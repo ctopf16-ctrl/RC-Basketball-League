@@ -6,7 +6,7 @@ import { Link, newCode, cleanCode, LETTERS } from '../../net/link.js';
 import { cleanName } from '../../net/people.js';
 
 const $ = (id) => document.getElementById(id), body = document.body, coarse = matchMedia('(pointer: coarse)').matches;
-const VERSION = 3; // change this when the messages between the pages change
+const VERSION = 4; // change this when the messages between the pages change
 const FULL = 6;    // people in a room
 const PATIENCE = 8; // with three or more playing, seconds before the computer drives for somebody who has gone quiet
 const ROOF = '../index.html?net', TWIN = '../twinstick/index.html?net';
@@ -14,6 +14,9 @@ const GAMES = { // max: cars on each side
   aim: { name: 'Rooftop', type: 'classic', max: 3, page: ROOF, teams: ['Volts', 'Blaze'] },
   flip: { name: 'Flip Shot', type: 'classic', max: 3, page: ROOF, teams: ['Limes', 'Violets'] },
   pop: { name: 'Pop Shot', type: 'classic', max: 3, page: ROOF, teams: ['Splash', 'Punch'] },
+  jump: { name: 'Jump Slam', type: 'dunk', max: 3, page: ROOF, teams: ['Springs', 'Rockets'] },
+  ramp: { name: 'Ramp Slam', type: 'dunk', max: 3, page: ROOF, teams: ['Grinders', 'Rollers'] },
+  oop: { name: 'Alley-Oop', type: 'dunk', max: 3, page: ROOF, teams: ['Kings', 'Aces'] },
   quick: { name: 'Quick Flick', type: 'sticks', max: 3, page: TWIN, teams: ['Tangerines', 'Plums'] },
   sling: { name: 'Slingshot', type: 'sticks', max: 3, page: TWIN, teams: ['Cobalts', 'Jades'] },
   shoebox: { name: 'Night Court', type: 'street', max: 2, page: '../shoebox/index.html?net', teams: ['Coyotes', 'Rattlers'] },

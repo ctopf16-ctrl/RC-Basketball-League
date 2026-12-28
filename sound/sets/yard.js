@@ -1,9 +1,12 @@
 // Junkyard: a court in a scrapyard at night. Everything is old iron, chain, corrugated sheet, springs and steam, struck by toy cars with a rusty gearbox.
 import * as F from '../family.js';
-import { PI, TAU, LO, sin, exp, tanh, min, max, floor, rnd, hiss, clamp, hz, wave, Filt, ring, burst, drop, drive, breath, engine, whirr, voices, clapping, saw, low, high, peak, space, many } from '../draw.js';
+import { PI, TAU, LO, sin, exp, tanh, min, max, floor, rnd, hiss, clamp, hz, wave, Filt, burst, drop, drive, breath, engine, whirr, voices, clapping, saw, low, high, peak, space, many } from '../draw.js';
 import { songs, play, kit, loud } from './yard.songs.js';
 
 // ── the scrap ──
+// the same as draw.js's ring, worked out each step from the two before it: there is a lot of iron here and this is several times quicker
+const ring = (d, sr, modes, at = 0, vol = 1) => { const s = floor(at * sr + 0.5); for (const [f, a, t] of modes) { if (f > sr * 0.46) continue; const w = TAU * f / sr, k = exp(-1 / (t * sr)), c = 2 * Math.cos(w) * k, q = k * k, n = min(d.length, s + floor(t * 7 * sr)); let y = 0, was = -sin(w) * a * vol / k; for (let i = s; i < n; i++) { d[i] += y; const z = c * y - q * was; was = y; y = z; } } };
+const thump = (d, sr, f, to, bend, t, vol, at = 0) => drop(d.subarray(0, floor((at + t * 7) * sr)), sr, f, to, bend, t, vol, at); // stops working once it can't be heard
 // what a piece of iron rings like: [pitch, loudness, how long] for each note in it. They never line up, which is why iron is not a bell
 const GIRDER = [[1, 0.8, 1], [1.62, 0.6, 0.8], [2.76, 0.8, 0.75], [3.91, 0.5, 0.5], [5.4, 0.45, 0.4], [7.1, 0.3, 0.25], [8.93, 0.25, 0.18], [11.3, 0.15, 0.1]];
 const PLATE = [[1, 0.8, 0.6], [1.47, 0.7, 0.7], [2.09, 0.7, 0.6], [2.56, 0.6, 0.5], [3.39, 0.5, 0.45], [4.08, 0.45, 0.35], [4.97, 0.35, 0.3], [6.2, 0.3, 0.2], [7.7, 0.2, 0.15], [9.4, 0.15, 0.1]];
@@ -11,7 +14,7 @@ const PIPE = [[1, 1, 1], [2, 0.16, 0.5], [2.756, 0.8, 0.5], [4.1, 0.14, 0.3], [5
 // hit it. Each note is a close pair that beats as it dies, and every blow lands somewhere else, so some notes jump out and others hide. top: where the brightness is rolled away, so a clang never hurts
 const iron = (d, sr, f, { set = PLATE, len = 0.35, top = 2000, at = 0, vol = 1, knock = 0.8, wild = 1, thud = 0 } = {}) => {
   const M = []; for (const [r, a, t] of set) { const q = f * r * (1 + hiss() * 0.013 * wild), v = a * (1 + hiss() * 0.7 * wild) / (1 + (q / top) ** 3); M.push([q, v, t * len], [q * (1.002 + rnd() * 0.005), v * 0.55, t * len * 0.8]); }
-  ring(d, sr, M, at, vol); if (knock) burst(d, sr, top * 1.1, top * 0.4, 0.006, knock * vol, { at, q: 0.6 }); if (thud) drop(d, sr, 175, 70, 0.022, 0.06, thud * vol, at);
+  ring(d, sr, M.filter((m) => m[1] > 0.02), at, vol); if (knock) burst(d, sr, top * 1.1, top * 0.4, 0.006, knock * vol, { at, q: 0.6 }); if (thud) thump(d, sr, 175, 70, 0.022, 0.06, thud * vol, at);
 };
 // chain: dozens of links knocking together, thick ones and thin ones. early: above 1 they fall in a heap and die away, 1 is an even drag
 const chain = (d, sr, { n = 40, sec = 0.5, f = 1350, early = 1.8, at = 0, vol = 1, fade = 3 } = {}) => { for (let i = 0; i < n; i++) { const u = rnd() ** early, q = f * (0.6 + rnd() * 1.1), v = (0.2 + rnd() * 0.8) * exp(-u * fade) * vol; ring(d, sr, [[q * 0.37, 0.22, 0.016], [q, 0.32, 0.012 + rnd() * 0.022], [q * 1.48, 0.17, 0.012], [q * 2.3, 0.05, 0.007]], at + u * sec, v); } };
@@ -26,7 +29,7 @@ const coil = (d, sr, f, { wob = 13, len = 0.16, at = 0, vol = 0.4, bend = 0.16 }
 const steam = (d, sr, { at = 0, sec = 0.2, from = 1900, to = 900, vol = 0.6, q = 0.6 } = {}) => breath(d, sr, (u) => to + (from - to) * exp(-max(0, u - at) / (sec * 0.5)), (u) => { const v = u - at; return v < 0 ? 0 : vol * min(1, v / 0.008) * (0.85 + 0.15 * sin(TAU * 31 * v)) * exp(-max(0, v - sec * 0.6) / (sec * 0.3)) * (v < sec ? 1 : 0.6); }, { q });
 // metal dragging on metal: it sticks and slips, over and over, and the whole frame groans with it. rate: slips a second
 const creak = (d, sr, rate, loud, body, { q = 9, rough = 0.5 } = {}) => { const B = body.map(([f, a]) => [new Filt(q, sr), f, a]); let p = 0, e = 0, j = 1; for (let i = 0; i < d.length; i++) { const u = i / sr; p += rate(u) * j / sr; if (p >= 1) { p -= 1; j = 1 + hiss() * rough * 0.4; e = 0.6 + rnd() * 0.6; } e *= exp(-1 / (0.0012 * sr)); const x = e * (1 + hiss() * rough); let y = 0; for (const [F, f, a] of B) y += F.run(x, f).band * a; d[i] += tanh(y * 1.5) * loud(u); } };
-const barrel = (d, sr, at, f, v) => { drop(d, sr, f * 1.5, f, 0.02, 0.11, v, at); ring(d, sr, [[f * 1.72, 0.3, 0.16], [f * 2.41, 0.24, 0.12], [f * 3.3, 0.16, 0.08], [f * 5.2, 0.07, 0.04]].map(([q, a, t]) => [q * (1 + hiss() * 0.02), a, t]), at, v); burst(d, sr, 1300, 500, 0.008, 0.8 * v, { at }); }; // a fist on an oil drum
+const barrel = (d, sr, at, f, v) => { thump(d, sr, f * 1.5, f, 0.02, 0.11, v, at); ring(d, sr, [[f * 1.72, 0.3, 0.16], [f * 2.41, 0.24, 0.12], [f * 3.3, 0.16, 0.08], [f * 5.2, 0.07, 0.04]].map(([q, a, t]) => [q * (1 + hiss() * 0.02), a, t]), at, v); burst(d, sr, 1300, 500, 0.008, 0.8 * v, { at }); }; // a fist on an oil drum
 const bark = (d, sr, at, f, v, sec = 0.17) => { const A = new Filt(2, sr), B = new Filt(3, sr); let p = 0; for (let i = floor(at * sr), n = min(d.length, i + floor(sec * sr)); i < n; i++) { const u = max(0, i / sr - at) / sec, s = f * (0.8 + 0.6 * sin(PI * u ** 0.7)) / sr; p = (p + s) % 1; const x = saw(p, s) * 0.8 + hiss() * 0.5; d[i] += (A.run(x, 620 + 350 * sin(PI * u)).band + 0.5 * B.run(x, 1450).band) * sin(PI * u ** 0.6) ** 0.8 * v; } };
 
 // ── the rams: how each lurch goes. a to b: how fast the little diesel turns. up: seconds to get there, cut: when the foot comes off. again: a second bite after a gear change. cough: it misses first. pipe: the length of its exhaust
@@ -50,7 +53,7 @@ export default {
     // ball and hoop
     bounce: many(5, (k) => F.ball({ k, ground: 'tarmac', pitch: 0.94, air: 0.7 })), grit: many(3, () => wave(0.3, ([d], n, sr) => { for (let i = 0; i < 16; i++) burst(d, sr, 900 + rnd() * 2000, 900, 0.002 + rnd() * 0.003, 0.2 + rnd() * 0.6, { at: 0.01 + rnd() ** 1.6 * 0.18, q: 2 }); })),
     rim: many(4, (k) => F.rim({ k, pitch: 0.8 + k * 0.05, long: 0.8 + (k % 3) * 0.2, rattle: 1.5 })), board: many(3, (k) => wave(0.7, ([d], n, sr) => { iron(d, sr, 128 + k * 17, { len: 0.3, top: 1100, thud: 0.9 }); sheet(d, sr, { f: 240 + k * 40, slaps: 2, vol: 0.35, at: 0.01 }); }, { sr: LO })), // an old car bonnet
-    net: many(4, (k) => F.net({ k, kind: 'chain', pitch: 0.62 + k * 0.05 })), swish: many(3, (k) => wave(0.95, (c, n, sr) => c.forEach((d) => { chain(d, sr, { n: 44 + k * 14, sec: 0.42 + k * 0.12, f: 1150 + k * 330, early: 1.6 - k * 0.2, vol: 0.8 }); breath(d, sr, (u) => 1100 + k * 250 + 2300 * exp(-u / 0.12), (u) => 0.9 * min(1, u / 0.012) * exp(-max(0, u - 0.05) / 0.09)); chain(d, sr, { n: 14, sec: 0.2, f: 1000, at: 0.3, vol: 0.45 }); }), { ch: 2 })),
+    net: many(4, (k) => wave(0.8, (c, n, sr) => c.forEach((d) => { chain(d, sr, { n: 38 + k * 6, sec: 0.38 + k * 0.07, f: [1500, 1250, 1750, 1050][k], early: 1.7 - k * 0.15 }); breath(d, sr, (u) => 900 + 1700 * exp(-u / 0.1), (u) => 0.75 * min(1, u / 0.015) * exp(-max(0, u - 0.04) / 0.07)); burst(d, sr, 560, 240, 0.07, 0.6, { at: 0.02, rise: 0.02 }); }), { sr: LO, ch: 2 })), swish: many(3, (k) => wave(0.95, (c, n, sr) => c.forEach((d) => { chain(d, sr, { n: 44 + k * 14, sec: 0.42 + k * 0.12, f: 1150 + k * 330, early: 1.6 - k * 0.2, vol: 0.8 }); breath(d, sr, (u) => 1100 + k * 250 + 2300 * exp(-u / 0.12), (u) => 0.9 * min(1, u / 0.012) * exp(-max(0, u - 0.05) / 0.09)); chain(d, sr, { n: 14, sec: 0.2, f: 1000, at: 0.3, vol: 0.45 }); }), { sr: LO, ch: 2 })),
     slam: many(2, (k) => wave(1.3, ([d], n, sr) => { drop(d, sr, 150, 46, 0.045, 0.2, 1.5); iron(d, sr, 138 + k * 27, { set: GIRDER, len: 0.36, top: 1600, vol: 1.1 }); burst(d, sr, 1900, 400, 0.03, 1.3); chain(d, sr, { n: 34, sec: 0.7, f: 1200, at: 0.05, vol: 0.6 }); drive(d, 1.1); }, { sr: LO })),
     // hands and arms
     grab: many(5, (k) => wave(0.3, ([d], n, sr) => { const p = 0.9 + rnd() * 0.22; drop(d, sr, 250 * p, 150 * p, 0.012, 0.024, 0.9); burst(d, sr, 1300 * p, 700, 0.009, 0.9); iron(d, sr, 330 + k * 47, { len: 0.045, top: 1700, vol: 0.38, at: 0.022 + rnd() * 0.02 }); if (k % 2) iron(d, sr, 520 + k * 30, { len: 0.03, top: 1600, vol: 0.2, at: 0.075 + rnd() * 0.02 }); if (k > 2) coil(d, sr, 210 + k * 25, { len: 0.05, vol: 0.2, at: 0.03 }); })), // the ball in its cradle, and the clamp shuts
@@ -72,8 +75,8 @@ export default {
     // struck pipes: the yard's own notes
     pipe: many(4, (k) => wave(1.5, ([d], n, sr) => { iron(d, sr, hz(72), { set: PIPE, len: 0.42, top: 3800, wild: 0, knock: 0.25 + k * 0.08 }); ring(d, sr, [[hz(72) * (1.63 + k * 0.07), 0.09, 0.03], [hz(72) / 2, 0.16, 0.12]]); })), tap: many(3, (k) => wave(0.3, ([d], n, sr) => { iron(d, sr, hz(72), { set: PIPE, len: 0.05 + k * 0.008, top: 2600, wild: 0, knock: 0.5 }); ring(d, sr, [[hz(72) * 0.41, 0.4, 0.02]]); })),
     // the yard hands: a dozen of them, gruff, and they bang on whatever is next to them
-    roar: many(3, (k) => F.roar({ k, n: 8 + k, sec: 2.1 + k * 0.25, hold: 0.35 + k * 0.2, girls: [-0.14, -0.08, -0.2][k] })), shout: many(3, (k) => wave(0.6, ([d], n, sr) => voices(d, sr, 4 + k, ['eh', 'oh', 'ah'][k], 0.5, (u) => [1.12, 0.95, 1.25][k] - 0.5 * max(0, u - 0.1), (u, q) => { const t = u - q.late * 0.05; return t < 0 ? 0 : min(1, t / 0.03) * exp(-max(0, t - 0.12) / 0.07); }), { sr: LO })),
-    drums: many(4, (k) => wave(1.7, (c, n, sr) => { const T = [[0, 0.11, 0.21, 0.3, 0.38, 0.45, 0.51, 0.57, 0.63, 0.82], [0, 0.02, 0.24, 0.27, 0.48, 0.5, 0.6, 0.72, 0.74], [0, 0.17, 0.25, 0.42, 0.5, 0.58, 0.8, 0.83, 1.02], [0, 0.07, 0.13, 0.2, 0.26, 0.33, 0.4, 0.46, 0.53, 0.6, 0.67, 0.74, 0.8]][k]; T.forEach((t, i) => { const s = i % 2, f = [92, 118, 104, 138][(i * 3 + k) % 4], v = (0.45 + 0.5 * i / T.length) * (0.7 + rnd() * 0.4); barrel(c[s], sr, t + rnd() * 0.012, f, v); barrel(c[1 - s], sr, t + rnd() * 0.012, f, v * 0.4); }); }, { sr: LO, ch: 2 })),
+    roar: many(3, (k) => F.roar({ k, n: 6 + k, sec: 2 + k * 0.2, hold: 0.35 + k * 0.2, girls: [-0.14, -0.08, -0.2][k] })), shout: many(3, (k) => wave(0.6, ([d], n, sr) => voices(d, sr, 4 + k, ['eh', 'oh', 'ah'][k], 0.5, (u) => [1.12, 0.95, 1.25][k] - 0.5 * max(0, u - 0.1), (u, q) => { const t = u - q.late * 0.05; return t < 0 ? 0 : min(1, t / 0.03) * exp(-max(0, t - 0.12) / 0.07); }), { sr: LO })),
+    drums: many(4, (k) => wave(1.7, (c, n, sr) => { const T = [[0, 0.11, 0.21, 0.3, 0.38, 0.45, 0.51, 0.57, 0.63, 0.82], [0, 0.02, 0.24, 0.27, 0.48, 0.5, 0.6, 0.72, 0.74], [0, 0.17, 0.25, 0.42, 0.5, 0.58, 0.8, 0.83, 1.02], [0, 0.07, 0.13, 0.2, 0.26, 0.33, 0.4, 0.46, 0.53, 0.6, 0.67, 0.74, 0.8]][k]; T.forEach((t, i) => { const s = i % 2, f = [92, 118, 104, 138][(i * 3 + k) % 4], v = (0.45 + 0.5 * i / T.length) * (0.7 + rnd() * 0.4); barrel(c[s], sr, t + rnd() * 0.012, f, v); }); for (let i = 0; i < n; i++) { const a = c[0][i], b = c[1][i]; c[0][i] = a + b * 0.4; c[1][i] = b + a * 0.4; } }, { sr: LO, ch: 2 })),
     claps: many(2, () => wave(2.1, (c, n, sr) => clapping(c, sr, 56, () => 0.05 + (rnd() + rnd() * rnd()) * 0.85, { tone: 560, spread: 800 }), { sr: LO, ch: 2 })), groan: many(2, (k) => F.groan({ n: 7 + k * 3 })), ooh: many(2, (k) => F.ooh({ n: 7 + k * 3 })), whistler: many(2, (k) => F.whistler({ k })),
     // the officials
     whistle: () => F.whistle({ pitch: 0.9 }), toot: () => wave(0.75, ([d], n, sr) => { const P = [1, 1.5, 2.004].map((r) => [hz(60) * r, rnd()]), A = new Filt(1, sr); for (let i = 0; i < n; i++) { const u = i / sr, e = min(1, u / 0.03) * (u > 0.4 ? exp(-(u - 0.4) / 0.07) : 1), b = 1 - 0.07 * exp(-u / 0.05) - 0.12 * clamp((u - 0.4) / 0.3); let s = 0; for (const p of P) { p[1] += p[0] * b / sr; s += sin(TAU * p[1]) + 0.22 * sin(TAU * 2 * p[1]) + 0.1 * sin(TAU * 3 * p[1]); } d[i] = (s * 0.4 + A.run(hiss(), 1500).band * 0.5) * e; } }, { sr: LO }), // a little steam whistle on a boiler
@@ -96,8 +99,8 @@ export default {
     fizz: many(2, () => wave(1.1, ([d], n, sr) => { let on = 0; for (let i = 0; i < n; i++) { if (!(i % 700)) on = rnd() < 0.55 ? 0.3 + rnd() * 0.7 : 0; const p = (100 * i / sr) % 1; d[i] = (p < 0.12 ? 1 : -0.13) * on * (0.8 + hiss() * 0.4); } low(d, sr, 1900); high(d, sr, 260); }, { sr: LO })), // the neon sign
   },
   motor: [
-    { name: 'motor', rate: (s) => 0.6 + min(1.3, s.speed) * 0.75 + (s.air ? 0.3 : 0), vol: (s) => 0.03 + s.pull * 0.12 + min(1, s.speed) * 0.02, cut: (s) => 480 + min(1.2, s.speed) * 700 + s.pull * 1400 },
-    { name: 'cogs', rate: (s) => 0.45 + min(1.3, s.speed) * 0.7, vol: (s) => (s.air ? 0.01 : 0.012 + s.pull * 0.1), cut: (s) => 700 + s.pull * 2200 },
+    { name: 'motor', rate: (s) => 0.6 + min(1.3, s.speed) * 0.75 + (s.air ? 0.3 : 0), vol: (s) => 0.01 + s.pull * 0.13 + min(1, s.speed) * 0.014, cut: (s) => 480 + min(1.2, s.speed) * 700 + s.pull * 1400 },
+    { name: 'cogs', rate: (s) => 0.45 + min(1.3, s.speed) * 0.7, vol: (s) => (s.air ? 0.004 : 0.006 + s.pull * 0.1), cut: (s) => 700 + s.pull * 2200 },
     { name: 'chug', rate: (s) => 0.7 + min(1.4, s.speed) * 0.6, vol: (s) => s.pull * s.pull * 0.3 * (s.air ? 0.4 : 1), cut: () => 1500 },
   ],
   beds: { genny: { base: 0.05 }, night: { base: 0.05 }, hands: { base: 0.02, cheer: 0.12 } },
@@ -110,10 +113,10 @@ export default {
       const v = x.power, n = e.car ? x.near : 1;
       if (e.hit === 'rim') { d.hit('rim', 0.2 + v * 0.4, { wet: 0.6, vary: 0.07 }); if (some(0.6)) d.hit('links', 0.13, { at: 0.05, wet: 0.4, rate: 0.9 }); } else if (e.hit === 'board') d.hit('board', 0.15 + v * 0.55, { wet: 0.5, vary: 0.08 });
       else if (e.hit === 'card') { d.hit(some(0.5) ? 'plate' : 'clank', (0.1 + v * 0.3) * n, { wet: 0.3, vary: 0.12, rate: 0.85 }); d.hit('bump', (0.1 + v * 0.25) * n, { rate: 0.8 }); } // into the side of a ramp
-      else if (e.hit === 'wall') { d.hit('tin', (0.08 + v * 0.38) * n, { wet: 0.4, vary: 0.12, rate: e.car ? 0.85 : 1.1 }); if (e.car) { d.hit('bump', (0.1 + v * 0.2) * n, { rate: 0.85 }); if (v > 0.65 && some(0.12)) d.hit('hubcap', 0.12 * n, { at: 0.16, wet: 0.4, vary: 0.12 }); } } // the corrugated fence
+      else if (e.hit === 'wall') { d.hit('tin', (0.1 + v * 0.55) * n, { wet: 0.4, vary: 0.12, rate: e.car ? 0.85 : 1.1 }); if (e.car) { d.hit('bump', (0.1 + v * 0.2) * n, { rate: 0.85 }); if (v > 0.65 && some(0.12)) d.hit('hubcap', 0.12 * n, { at: 0.16, wet: 0.4, vary: 0.12 }); } } // the corrugated fence
       else if (e.hit === 'car') d.hit('bump', 0.06 + v * 0.35, { rate: 1.25 }); else { d.hit('bounce', 0.06 + v * 0.62, { rate: 0.95 + v * 0.1, wet: 0.15 }); if (v > 0.6 && some(0.45)) d.hit('grit', 0.12, { at: 0.012, vary: 0.15 }); }
     },
-    ready(d) { d.hit('crank', 0.34, { vary: 0.02 }); d.bell([d.key + 60], 0.26, { len: 0.2 }); d.bell([d.key + 60], 0.26, { at: 0.55, len: 0.2 }); for (const at of [0, 0.55]) strike(d, [d.key + 60], 0.3, { at, name: 'tap' }); },
+    ready(d) { d.hit('crank', 0.34, { vary: 0.02 }); d.bell([d.key + 60], 0.18, { len: 0.2 }); d.bell([d.key + 60], 0.18, { at: 0.55, len: 0.2 }); for (const at of [0, 0.55]) strike(d, [d.key + 60], 0.22, { at, name: 'tap' }); },
     go(d, e) {
       if (!e.start) { d.hit('tap', 0.12, { rate: 0.8, vary: 0.1 }); return; }
       d.hit('girder', 0.42, { wet: 0.6 }); strike(d, [d.key + 67, d.key + 72], 0.34, { gap: 0.02 }); d.bell([d.key + 67, d.key + 72], 0.26, { gap: 0.02, last: 0.6 }); d.hit('toot', 0.24, { rate: hz(d.key) / hz(d.key > 6 ? 12 : 0), vary: 0, wet: 0.6 }); d.hit('whistle', 0.1, { wet: 0.8 }); d.hit('roar', 0.3, { at: 0.1, wet: 0.6 }); d.hit('drums', 0.16, { at: 0.15, wet: 0.6 }); d.swell(0.7, 1.4);
@@ -129,7 +132,7 @@ export default {
     jump(d, e, x) { d.hit('up', 0.26 * x.near, { vary: 0.1 }); }, leap(d, e, x) { d.hit('up', 0.42 * x.near, { rate: 0.85, wet: 0.3 }); d.hit('ram', 0.34 * x.near, { at: 0.03, rate: 1.15 }); d.hit('ooh', 0.16, { at: 0.12, wet: 0.7 }); d.swell(0.7, 1.1); },
     land(d, e, x) { d.hit('land', 0.34 * x.near, { vary: 0.09 }); if (some(0.3)) d.hit('links', 0.07 * x.near, { at: 0.04 }); },
     bump(d, e, x) { // tin on tin nearly always, iron when it is hard, a wheel trim rolling away once in a while
-      const v = clamp((x.raw - 12) / 45); d.hit('bump', 0.09 + v * 0.3, { vary: 0.11, rate: 1.1 - v * 0.2 }); if (v > 0.4 && some(0.55)) d.hit(some(0.6) ? 'plate' : 'tin', 0.05 + v * 0.13, { at: 0.008, wet: 0.25, vary: 0.14 }); else if (v > 0.25 && some(0.3)) d.hit('links', 0.09, { at: 0.03, vary: 0.12 }); if (v > 0.6 && some(0.1)) d.hit('hubcap', 0.1, { at: 0.2, wet: 0.4, vary: 0.15 });
+      const v = clamp((x.raw - 12) / 45); d.hit('bump', 0.12 + v * 0.42, { vary: 0.11, rate: 1.1 - v * 0.2 }); if (v > 0.4 && some(0.55)) d.hit(some(0.6) ? 'plate' : 'tin', 0.07 + v * 0.16, { at: 0.008, wet: 0.25, vary: 0.14 }); else if (v > 0.25 && some(0.3)) d.hit('links', 0.09, { at: 0.03, vary: 0.12 }); if (v > 0.6 && some(0.1)) d.hit('hubcap', 0.1, { at: 0.2, wet: 0.4, vary: 0.15 });
     },
     steal(d, e, x) {
       const v = max(0.6, x.near), w = deal(d, 'steal', 3); d.took = d.now; d.hit('smack', 0.42 * v, { rate: 0.95 }); d.hit(w ? 'clank' : 'plate', 0.42 * v, { wet: 0.5, vary: 0.12, rate: x.lost ? 0.85 : 1 }); if (w === 2) d.hit('links', 0.24 * v, { at: 0.05 }); if (w === 1) d.hit('shout', 0.18, { at: 0.12, wet: 0.7, vary: 0.08 });
@@ -137,21 +140,21 @@ export default {
     },
     hook(d, e, x) { d.hit('hook', 0.5 * x.near, { vary: 0.07, wet: 0.35 }); if (x.near > 0.5) d.hit('fold', 0.075 * x.near, { at: 0.58, vary: 0.02 }); },
     swat(d, e, x) { // a girder swung at a ball
-      const w = deal(d, 'swat', 3), v = max(0.75, x.near); d.dip(0.6, 0.5); d.hit('girder', 0.62 * v, { wet: 0.6, vary: 0.13 }); d.hit('smack', 0.4 * v); d.hit('links', 0.34 * v, { at: 0.06, wet: 0.4 }); if (w < 2) d.hit(w ? 'shout' : 'ooh', 0.3, { at: 0.1, wet: 0.7 }); if (w) d.hit('drums', 0.13, { at: 0.26, wet: 0.7 }); if (x.own) strike(d, d.tones(2, 69), 0.18, { at: 0.08, gap: 0.09 }); d.swell(0.85, 1.3);
+      const w = deal(d, 'swat', 3), v = x.own ? 1 : max(0.68, x.near * 0.85); d.dip(0.6, 0.5); d.hit('girder', 0.33 * v, { wet: 0.6, vary: 0.13 }); d.hit('smack', 0.28 * v); d.hit('links', 0.3 * v, { at: 0.06, wet: 0.4 }); if (w < 2) d.hit(w ? 'shout' : 'ooh', 0.24 * v, { at: 0.1, wet: 0.7 }); if (w) d.hit('drums', 0.13 * v, { at: 0.26, wet: 0.7 }); if (x.own) strike(d, d.tones(2, 69), 0.18, { at: 0.08, gap: 0.09 }); d.swell(0.85, 1.3);
     },
     miss(d, e, x) { if (some(0.7)) d.hit('groan', x.own ? 0.2 : 0.1, { at: 0.06, wet: 0.5, vary: 0.08 }); else d.hit('links', 0.1); },
     cool(d) { d.hit('quench', 0.24, { wet: 0.3 }); },
     basket(d, e, x) {
       const big = x.big || e.pts > 2, w = deal(d, 'basket', 3), at = e.dunk ? 0.24 : 0.16; d.dip(0.5, x.us && big ? 1 : 0.7);
-      d.hit(e.swish ? 'swish' : 'net', e.swish ? 0.8 : 0.62, { wet: 0.5, vary: 0.08, cut: 5200 }); if (e.dunk) d.hit('slam', 0.8, { wet: 0.6, vary: 0.08 }); else if (!e.swish && w === 1) d.hit('rim', 0.16, { wet: 0.5, rate: 0.9 }); if (e.lit) d.hit('furnace', 0.5, { at: 0.12, wet: 0.4 });
+      d.hit(e.swish ? 'swish' : 'net', e.swish ? 0.8 : 0.56, { wet: 0.5, vary: 0.08, cut: 5200 }); if (e.dunk) d.hit('slam', x.us ? 0.46 : 0.4, { wet: 0.6, vary: 0.08 }); else if (!e.swish && w === 1) d.hit('rim', 0.16, { wet: 0.5, rate: 0.9 }); if (e.lit) d.hit('furnace', 0.36, { at: 0.12, wet: 0.4 });
       if (x.us) {
-        const n = d.tones(e.pts > 2 ? 4 : 3, 67); d.bell(n, 0.24, { at }); strike(d, e.pts > 2 ? n.slice(-2).map((q) => q + 12) : [n[2] + 12], 0.13, { at: at + 0.08 * n.length, gap: 0.09 }); d.hit('roar', big ? 0.46 : 0.32, { at, wet: 0.6 });
-        if (big || w === 0) d.hit('drums', big ? 0.3 : 0.2, { at: at + 0.2, wet: 0.6, vary: 0.07 }); if (big || w === 1) d.hit('claps', big ? 0.36 : 0.26, { at: at + 0.15 }); if (w === 2) d.hit(big ? 'whistler' : 'shout', big ? 0.09 : 0.24, { at: at + 0.35, wet: 1 }); d.swell(big ? 1 : 0.7, big ? 2.4 : 1.6);
-      } else { d.chime(2, 0.17, { from: 55, down: true, at, gap: 0.14 }); d.hit(w ? 'groan' : 'roar', w ? 0.2 : 0.16, { at, wet: 0.8 }); if (big || w === 2) d.hit('roar', 0.14, { at: at + 0.15, wet: 0.9, rate: 0.95 }); d.swell(0.4, 1.2); }
+        const n = d.tones(e.pts > 2 ? 4 : 3, 67); d.bell(n, 0.24, { at }); strike(d, e.pts > 2 ? n.slice(-2).map((q) => q + 12) : [n[2] + 12], 0.13, { at: at + 0.08 * n.length, gap: 0.09 }); d.hit('roar', big ? 0.33 : 0.27, { at, wet: 0.6 });
+        if (big || w === 0) d.hit('drums', big ? 0.24 : 0.18, { at: at + 0.2, wet: 0.6, vary: 0.07 }); if (big || w === 1) d.hit('claps', big ? 0.36 : 0.26, { at: at + 0.15 }); if (w === 2) d.hit(big ? 'whistler' : 'shout', big ? 0.09 : 0.24, { at: at + 0.35, wet: 1 }); d.swell(big ? 1 : 0.7, big ? 2.4 : 1.6);
+      } else { d.chime(2, 0.18, { from: 55, down: true, at, gap: 0.14 }); d.hit(w ? 'groan' : 'roar', w ? 0.15 : 0.13, { at, wet: 0.8 }); if (big || w === 2) d.hit('roar', 0.14, { at: at + 0.15, wet: 0.9, rate: 0.95 }); d.swell(0.4, 1.2); }
     },
     double(d) { d.dip(0.45, 1.6); d.hit('siren', 0.3, { vary: 0, wet: 0.6 }); strike(d, [d.key + 67, d.key + 72], 0.3, { at: 0.1, gap: 0.34 }); d.hit('girder', 0.3, { at: 0.02, wet: 0.6 }); d.hit('drums', 0.24, { at: 0.75, wet: 0.6 }); d.swell(0.9, 2.5); },
-    tick(d, e) { const n = e.n, k = d.key + (d.key > 6 ? 60 : 72); strike(d, [k + (n > 3 ? (n % 2 ? -5 : 0) : [0, 12, 7, 5][n])], n > 3 ? 0.3 : 0.44, { name: 'tap', wet: 0.3 }); if (n < 4) d.hit('clank', 0.16, { wet: 0.3, vary: 0.05 }); }, // a spanner on a pipe, tick and tock, then up for the last three
-    buzzer(d) { d.dip(0.3, 1.2); d.hit('horn', 0.46, { vary: 0, wet: 0.6 }); }, overtime(d) { d.hit('ooh', 0.34, { wet: 0.5 }); d.hit('girder', 0.36, { wet: 0.7 }); d.hit('drums', 0.3, { at: 0.35, wet: 0.5 }); d.swell(1, 1.8); },
+    tick(d, e) { const n = e.n, k = d.key + (d.key > 6 ? 60 : 72); strike(d, [k + (n > 3 ? (n % 2 ? -5 : 0) : [0, 12, 7, 5][n])], n > 3 ? 0.21 : 0.58, { name: 'tap', wet: 0.3 }); if (n < 4) d.hit('clank', 0.16, { wet: 0.3, vary: 0.05 }); }, // a spanner on a pipe, tick and tock, then up for the last three
+    buzzer(d) { d.dip(0.3, 1.2); d.hit('horn', 0.46, { vary: 0, wet: 0.6 }); }, overtime(d) { d.hit('whistle', 0.1, { wet: 0.8 }); d.hit('ooh', 0.34, { wet: 0.5 }); d.hit('girder', 0.36, { wet: 0.7 }); d.hit('drums', 0.3, { at: 0.35, wet: 0.5 }); d.swell(1, 1.8); },
     over(d, e, x) {
       const won = e.winner === undefined || e.winner === x.me.team; d.dip(0.12, 3); if (!e.quiet) d.hit('horn', 0.46, { vary: 0, wet: 0.6 }); const at = e.quiet ? 0.35 : 0.8;
       d.motif(won, 0.36, { at, inst: d.set.bells.inst });

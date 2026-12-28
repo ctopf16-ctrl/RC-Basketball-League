@@ -54,6 +54,7 @@ song({
 - **A drum line** is one character a step: `1` to `9` how hard, `.` nothing, `?` a ghost note now and then, `r` two quick ones, `f` a flam.
 - A line shorter than the part repeats. **A list of lines is versions**: one is picked each time the part comes round, never the last one again.
 - **Heat** runs from about 0.3 (a quiet spell) to 1 (baskets, steals, the last 20 seconds). `from: 0.5` keeps a player out until it is that hot, `upto: 0.6` sends one home. On a player or on one line. `chance: 0.7` on a line leaves it out now and then.
+- `level` on a song evens it out against the others: every song should measure about the same.
 - Settings for a player: `vol pan wet echo`, `cut` and `low` (filters, hz), `eq: [hz, db, width]`, `trem: [steps, depth]`, `vib: [hz, depth, after]`, `mono`, `choke: 'hat'` (players in a group cut each other off), `gate` (how much of a note's length sounds), `ease`, `tail`, `strum`, `human`, `oct`, `rate`, `glide`, `scoop`, `range`, `pump: true`.
 - `final` is played over and over for the last 20 seconds and overtime. The match starts on `order[0]`, on the word Go, so it has to hit from its first beat.
 - `play` must have an instrument called `bells`: baskets and the four notes are played on it. Names in `kit` start with a capital.

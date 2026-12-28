@@ -32,7 +32,7 @@ const touch = (k) => wave(0.5, ([d], n, sr) => { const p = near(k, 0.12); drop(d
 // over it goes: shell and wheels knocking on the boards, closer and closer together, then the wheels run down
 const tumble = (k) => wave(1.05, ([d], n, sr) => { let t = 0, gap = 0.17 * near(k, 0.2), v = 1; for (let i = 0; i < 6; i++) { const p = near(1, 0.25); drop(d, sr, 170 * p, 84 * p, 0.02, 0.05, v, t); ring(d, sr, [[233 * p, 0.45, 0.05], [371 * p, 0.35, 0.045], [640 * p, 0.2, 0.03]], t, v); burst(d, sr, 1500 * p, 600, 0.012, v, { at: t }); t += gap; gap *= 0.74; v *= 0.7; } whirr(d, sr, (u) => 150 - 95 * min(1, u), (u) => 0.12 * clamp((u - 0.1) / 0.1) * exp(-max(0, u - 0.4) / 0.25), { cogs: 5, whine: 0.1, body: 600 }); }, { sr: LO });
 // a flip is a coat being swung round: the cloth beats the air, slower or faster
-const cloth = (k) => wave(0.5, (c, n, sr) => { const p = [1, 0.74, 1.3, 0.88, 1.12, 0.64][k], sec = [0.4, 0.44, 0.3, 0.36, 0.42, 0.34][k], top = [0.4, 0.28, 0.55, 0.35, 0.5, 0.2][k], beat = [17, 12, 24, 20, 14, 27][k], thick = [0.8, 1.2, 0.5, 1, 0.7, 1.4][k], ph = rnd(); c.forEach((d, s) => { const A = new Filt(1.1, sr), B = new Filt(0.9, sr), C = new Filt(0.7, sr); let g = 0; for (let i = 0; i < n; i++) { const u = i / sr, v = clamp(u / sec), e = (v < top ? (v / top) ** 1.6 : exp(-(v - top) / 0.24)), w = (beat * u * (1 + 0.5 * v) + ph + s * 0.08) % 1, flap = 0.3 + 0.7 * exp(-w * 3.4) * min(1, w * 14), x = hiss(); g += (flap - g) * 0.02; const side = s ? 0.55 + 0.45 * v : 1 - 0.45 * v; d[i] = (A.run(x, p * (330 + 820 * sin(min(1, v) * PI * 0.8) ** 1.3)).band * g * 1.6 + B.run(x, 2100 * p).band * g * g * 0.16 + C.run(x, 260).low * thick) * e * side; } low(d, sr, 3600); }); }, { ch: 2, sr: LO });
+const cloth = (k) => wave(0.5, (c, n, sr) => { const p = [1, 0.74, 1.3, 0.88, 1.12, 0.64][k], sec = [0.4, 0.44, 0.3, 0.36, 0.42, 0.34][k], top = [0.4, 0.28, 0.55, 0.35, 0.5, 0.2][k], beat = [17, 12, 24, 20, 14, 27][k], thick = [0.8, 1.2, 0.5, 1, 0.7, 1.4][k], ph = rnd(); c.forEach((d, s) => { const A = new Filt(1.1, sr), B = new Filt(0.9, sr), C = new Filt(0.7, sr); let g = 0; for (let i = 0; i < n; i++) { const u = i / sr, v = clamp(u / sec), e = (v < top ? (v / top) ** 1.6 : exp(-(v - top) / 0.24)), w = (beat * u * (1 + 0.5 * v) + ph + s * 0.08) % 1, flap = 0.3 + 0.7 * exp(-w * 3.4) * min(1, w * 14), x = hiss(); g += (flap - g) * 0.02; const side = s ? 0.55 + 0.45 * v : 1 - 0.45 * v; d[i] = (A.run(x, p * (330 + 820 * sin(min(1, v) * PI * 0.8) ** 1.3)).band * g * 1.6 + B.run(x, 2100 * p).band * g * g * 0.16 + C.run(x, 260).low * thick) * e * side; } low(d, sr, 3600); let sum = 0; for (const x of d) sum += x * x; const lift = 0.42 / Math.sqrt(sum / n); for (let i = 0; i < n; i++) d[i] = Math.tanh(d[i] * lift); }); }, { ch: 2, sr: LO });
 // the springs under the car letting go. Low, loose and short, more a creaky chair than a cartoon
 const spring = (k) => wave(0.42, ([d], n, sr) => { const p = near(k, 0.16), up = [1, -0.6, 1.4, 0.5, -1][k % 5], shake = 27 * near(k, 0.25); let a = 0; const N = new Filt(3, sr); for (let i = 0; i < n; i++) { const u = i / sr, f = p * (212 + 60 * up * min(1, u / 0.16)) * (1 + 0.085 * sin(TAU * (shake * u - 24 * u * u)) * exp(-u / 0.14)); a += TAU * f / sr; const e = min(1, u / 0.004) * exp(-u / 0.085); d[i] = (sin(a) + 0.55 * sin(a * 2.32) * exp(-u / 0.06) + 0.3 * sin(a * 3.87) * exp(-u / 0.035)) * e + N.run(hiss(), f * 4).band * 0.25 * e; } burst(d, sr, 1300, 700, 0.006, 0.4); }, { sr: LO });
 // up on the back wheels to shoot
@@ -104,8 +104,8 @@ export default {
     city, night, neon, murmur: () => F.murmur({ n: 6, sec: 7 }), siren: many(2, siren), pigeon: many(3, pigeon), beep: many(3, beep), bus, hammer: many(3, hammer), train, dog: many(3, dog), telly: many(2, telly),
   },
   motor: [
-    { name: 'roll', rate: (s) => 0.45 + s.speed * 0.8, vol: (s) => (s.air ? 0 : min(1, s.speed) * (0.03 + s.pull * 0.14)), cut: (s) => 380 + s.speed * 900 },
-    { name: 'hum', rate: (s) => 0.6 + s.speed * 1.1 + s.pull * 0.5 + (s.flip ? 0.5 : 0) + (s.air ? 0.4 : 0), vol: (s) => 0.012 + s.pull * 0.12 + (s.flip ? 0.03 : 0) + (s.air ? 0.02 : 0), cut: (s) => 450 + s.speed * 900 + s.pull * 1500 },
+    { name: 'roll', rate: (s) => 0.45 + s.speed * 0.8, vol: (s) => (s.air ? 0 : min(1, s.speed) * (0.04 + s.pull * 0.17)), cut: (s) => 380 + s.speed * 900 },
+    { name: 'hum', rate: (s) => 0.6 + s.speed * 1.1 + s.pull * 0.5 + (s.flip ? 0.5 : 0) + (s.air ? 0.4 : 0), vol: (s) => 0.016 + s.pull * 0.15 + (s.flip ? 0.03 : 0) + (s.air ? 0.02 : 0), cut: (s) => 450 + s.speed * 900 + s.pull * 1500 },
     { name: 'skid', rate: (s) => 0.8 + s.speed * 0.3 + s.pull * 0.25, vol: (s) => (s.drift && !s.air && s.speed > 0.25 ? 0.035 + min(1, s.speed) * 0.055 + s.pull * 0.04 : 0), cut: (s) => 1400 + s.speed * 1500 }],
   beds: { city: { base: 0.062, look: 'day' }, night: { base: 0.085, look: 'night' }, neon: { base: 0.012, look: 'night' }, murmur: { base: 0.017, cheer: 0.11 } },
   idle: [
@@ -117,47 +117,47 @@ export default {
       if (e.hit === 'rim') { d.hit('rim', (0.13 + v * 0.42) * w, { rate: v < 0.25 ? 1.08 : 1, wet: 0.45, cut: 2600 + v * 9000 }); if (v > 0.45) d.hit('post', 0.4 * v, { wet: 0.3 }); }
       else if (e.hit === 'board') { d.hit('board', 0.16 + v * 0.5, { wet: 0.4 }); if (v > 0.4) d.hit('post', 0.35 * v, { at: 0.01 }); }
       else if (e.hit === 'wall') { if (v < 0.25 || odds(0.35)) d.hit('ledge', 0.12 + v * 0.5, { wet: 0.4 }); if (v >= 0.25 || odds(0.4)) d.hit('fence', (0.08 + v * 0.42) * w, { wet: 0.4, cut: 2200 + v * 6000 }); }
-      else if (e.hit === 'car') { d.hit('nudge', 0.1 + v * 0.5, { rate: 1.25 }); if (v > 0.4) d.hit('pat', 0.4 * v); }
-      else if (v < 0.22) d.hit('pat', (0.14 + v * 1.3) * w, { rate: 0.95 + v * 0.4, vary: 0.07 });
+      else if (e.hit === 'car') { d.hit('nudge', 0.14 + v * 0.5, { rate: 1.25 }); if (v > 0.4) d.hit('pat', 0.4 * v); }
+      else if (v < 0.22) d.hit('pat', (0.2 + v * 1.4) * w, { rate: 0.95 + v * 0.4, vary: 0.07 });
       else { d.hit('bounce', 0.14 + v * 0.6, { rate: 0.94 + v * 0.1, wet: 0.1 + v * 0.25 }); if (v > 0.5) d.hit('boards', v * 0.4, { wet: 0.2 }); }
     },
     grab(d, e, x) { d.hit('grab', 0.4 * x.near, { vary: 0.08, ...off(x) }); if (odds(0.4)) d.hit('pat', 0.2 * x.near, { at: 0.055, rate: 1.25 }); if (x.own && odds(0.6)) d.bell(d.tones(1, pick(72, 76, 79)), 0.06, { len: 0.1 }); }, inbound(d) { d.hit('pat', 0.08, { at: 0.12, rate: 1.1 }); },
     // one flip is cloth. A second and a third straight after are higher, springier, and climb the band's chord
     flip(d, e, x) {
       const c = min(3, e.chain || 0), n = x.near * (fresh(d, 'shot', 0.12) < 1 ? 0.6 : 1), rate = (1 + c * 0.13) * (e.back ? 0.88 : 1), how = { rate, vary: 0.07, ...off(x), pan: clamp((e.side || 0) * 0.3 + d.at, -0.8, 0.8) }; times.get(d).shot = -99;
-      d.hit('flip', (0.38 + c * 0.07) * n, how); if (c || odds(0.65)) d.hit('spring', (0.1 + c * 0.05) * n, { ...how, at: 0.015 }); if (!c && odds(0.3)) d.hit('chirp', 0.1 * n, how); if (c && x.own) { const q = d.tones(c + 2, 67); d.bell(q.slice(-2), 0.055 + c * 0.012, { gap: 0.06, len: 0.12, at: 0.05 }); }
+      d.hit('flip', (0.2 + c * 0.022) * n, how); if (c || odds(0.65)) d.hit('spring', (0.14 + c * 0.037) * n, { ...how, at: 0.015 }); if (!c && odds(0.3)) d.hit('chirp', 0.1 * n, how); if (c && x.own) { const q = d.tones(c + 2, 67); d.bell(q.slice(-2), 0.055 + c * 0.012, { gap: 0.06, len: 0.12, at: 0.05 }); }
     },
     land(d, e, x) { d.hit('land', 0.42 * x.near, off(x)); d.hit('spring', 0.12 * x.near, { at: 0.05, rate: 0.8, ...off(x) }); },
     shoot(d, e, x) { fresh(d, 'shot', 1); d.hit('rear', 0.26 * x.near, off(x)); d.hit('shoot', 0.55 * x.near, { at: 0.035, ...off(x) }); if (e.three && x.own) d.hit('ooh', 0.1, { at: 0.25, wet: 0.6 }); d.swell(x.own ? 0.35 : 0.2, 0.9); },
     fake(d, e, x) { d.hit('chirp', 0.2 * x.near, off(x)); d.hit('grab', 0.3 * x.near, { at: 0.06, rate: 1.15, ...off(x) }); }, throw(d, e, x) { d.hit('shoot', 0.42 * x.near, off(x)); }, pass(d, e, x) { d.hit('shoot', 0.4 * x.near, { rate: 1.2, ...off(x) }); d.hit('grab', 0.2 * x.near, { rate: 1.2 }); },
     bat(d, e, x) { d.hit('smack', 0.42 * x.near, off(x)); if (odds(0.5)) d.hit('chirp', 0.1 * x.near); },
-    block(d, e, x) { d.hit('smack', 0.8, { wet: 0.5 }); d.hit('boards', 0.35, { at: 0.02 }); d.hit('ooh', 0.32, { at: 0.08, wet: 0.5 }); if (x.own) d.hit('scratch', 0.2, { at: 0.16 }); else d.hit('one', 0.2, { at: 0.3, wet: 0.6 }); d.swell(0.8, 1.2); },
+    block(d, e, x) { d.hit('smack', 1.05, { wet: 0.5 }); d.hit('boards', 0.4, { at: 0.02 }); d.hit('ooh', 0.6, { at: 0.08, wet: 0.5 }); if (x.own) d.hit('scratch', 0.45, { at: 0.16 }); else d.hit('one', 0.3, { at: 0.3, wet: 0.6 }); d.swell(0.8, 1.2); },
     thru(d, e, x) { d.hit('net', 0.5 * x.near); d.hit('flip', 0.3 * x.near, { rate: 0.8 }); d.hit('ooh', 0.2, { at: 0.15, wet: 0.6 }); },
     steal(d, e, x) {
-      d.hit('smack', 0.62 * max(0.6, x.near), { rate: 0.92, wet: 0.2 }); d.hit(pick('nudge', 'bump', 'chirp'), 0.25, { at: 0.025 });
-      if (x.won) { d.chime(2, 0.24, { from: 74, at: 0.06 }); if (odds(0.6)) d.hit('scratch', 0.18, { at: 0.24, wet: 0.2 }); else d.hit('one', 0.22, { at: 0.2, pan: 0.4, wet: 0.5 }); } if (x.lost) { d.chime(2, 0.2, { from: 60, down: true, at: 0.06 }); if (odds(0.5)) d.hit('groan', 0.12, { at: 0.2, wet: 0.5 }); } d.swell(0.4, 0.8);
+      d.hit('smack', (x.won ? 0.82 : 0.7) * max(0.6, x.near), { rate: 0.92, wet: 0.2 }); d.hit(pick('nudge', 'bump', 'chirp'), 0.25, { at: 0.025 });
+      if (x.won) { d.chime(2, 0.33, { from: 74, at: 0.06 }); if (odds(0.6)) d.hit('scratch', 0.18, { at: 0.24, wet: 0.2 }); else d.hit('one', 0.22, { at: 0.2, pan: 0.4, wet: 0.5 }); } if (x.lost) { d.chime(2, 0.24, { from: 60, down: true, at: 0.06 }); if (odds(0.5)) d.hit('groan', 0.12, { at: 0.2, wet: 0.5 }); } d.swell(0.4, 0.8);
     },
     // cars lean on each other all match long: a brush of rubber mostly, a proper knock now and then
     bump(d, e, x) {
       const q = x.me?.p, far = q && e.p ? clamp(1.1 - Math.hypot(e.p.x - q.x, (e.p.z || 0) - (q.z || 0)) / 60, 0.3, 1) : 1, v = x.power, w = far * fresh(d, 'bump', 0.5), cut = 2000 + far * 5000;
-      if (v < 0.3) { d.hit('nudge', (0.12 + v * 0.35) * w, { vary: 0.1, cut }); if (odds(0.15)) d.hit('chirp', 0.06 * w, { cut }); }
-      else if (v < 0.7) { d.hit('bump', (0.08 + v * 0.3) * w, { vary: 0.09, cut }); if (odds(0.5)) d.hit('nudge', 0.18 * w, { at: 0.03 }); if (odds(0.3)) d.hit('chirp', 0.1 * w, { at: 0.03, cut }); }
+      if (v < 0.3) { d.hit('nudge', (0.17 + v * 0.45) * w, { vary: 0.1, cut }); if (odds(0.15)) d.hit('chirp', 0.06 * w, { cut }); }
+      else if (v < 0.7) { d.hit('bump', (0.11 + v * 0.34) * w, { vary: 0.09, cut }); if (odds(0.5)) d.hit('nudge', 0.18 * w, { at: 0.03 }); if (odds(0.3)) d.hit('chirp', 0.1 * w, { at: 0.03, cut }); }
       else { d.hit('bump', (0.1 + v * 0.34) * w, { rate: 0.88, wet: 0.2 }); d.hit('boards', 0.3 * w, { at: 0.01 }); if (odds(0.6)) d.hit('chirp', 0.15 * w, { at: 0.04 }); }
     },
     wreck(d, e, x) { d.hit('bump', 0.4 * x.near, { rate: 0.75, ...off(x) }); d.hit('tumble', 0.45 * x.near, { at: 0.07, wet: 0.2 }); if (odds(0.5)) d.hit('ooh', 0.14, { at: 0.2, wet: 0.6 }); },
     miss(d, e, x) { d.hit(pick('groan', 'ooh'), x.own ? 0.18 : 0.09, { at: 0.05, wet: 0.5 }); },
     basket(d, e, x) {
       const three = e.pts === 3, big = x.big || three || e.hook || e.volley || e.back, v = (x.us ? 1 : 0.5) * (big ? 1.05 : 0.8) * (e.swish ? 1.08 : 1); d.dip(0.5, big ? 1.1 : 0.8);
-      if (e.swish) d.hit('swish', 0.95, { wet: 0.5 }); else { d.hit('net', 0.75, { wet: 0.4 }); if (!e.dunk && odds(0.5)) d.hit('rim', 0.12, { cut: 3000 }); }
+      if (e.swish) d.hit('swish', x.us ? 0.95 : 0.65, { wet: 0.5 }); else { d.hit('net', x.us ? 0.75 : 0.52, { wet: 0.4 }); if (!e.dunk && odds(0.5)) d.hit('rim', 0.12, { cut: 3000 }); }
       if (e.dunk) { d.hit('slam', 0.72, { wet: 0.4 }); d.hit('boards', 0.5, { at: 0.02 }); d.hit('post', 0.3, { at: 0.03 }); }
       if (x.us) { if (e.swish && !e.dunk) d.hit('ooh', 0.24, { at: 0.06, wet: 0.5 }); joy(d, v, e.swish ? 0.36 : 0.16); if (big) { d.hit(pick('scratch', 'whistler'), 0.13, { at: 0.62, wet: 0.6 }); } d.chime(three ? 4 : 3, 0.2, { from: pick(65, 67, 70), at: 0.14 }); }
-      else { pick(() => d.hit('groan', 0.24 * v, { at: 0.12, wet: 0.5 }), () => d.hit('claps', 0.4 * v, { at: 0.3 }), () => { d.hit('one', 0.24 * v, { at: 0.2, pan: 0.5, wet: 0.7 }); d.hit('claps', 0.25 * v, { at: 0.35 }); })(); if (big) d.hit('ooh', 0.18, { at: 0.1, wet: 0.5 }); d.chime(2, 0.15, { from: 55, down: true, at: 0.16 }); }
+      else { pick(() => d.hit('groan', 0.24 * v, { at: 0.12, wet: 0.5 }), () => d.hit('claps', 0.4 * v, { at: 0.3 }), () => { d.hit('one', 0.24 * v, { at: 0.2, pan: 0.5, wet: 0.7 }); d.hit('claps', 0.25 * v, { at: 0.35 }); })(); if (big) d.hit('ooh', 0.18, { at: 0.1, wet: 0.5 }); d.chime(2, 0.115, { from: 55, down: true, at: 0.16 }); }
       d.swell(x.us ? 0.8 : 0.4, big ? 2.4 : 1.6);
     },
     // two sticks and the piano count you in. On Go somebody drops the record
     count(d, e) { d.hit('stick', 0.5, { vary: 0.01, wet: 0.3 }); if (e.n < 3) d.hit('stick', 0.2, { at: 0.4, vary: 0.02, wet: 0.3 }); d.bell([d.key + 60], 0.26, { len: 0.2 }); },
     go(d, e) { if (!e.start) return d.hit('stick', 0.1, { rate: 0.9, wet: 0.3 }); d.hit('scratch', 0.3, { wet: 0.2 }); d.bell([d.key + 60, d.key + 67, d.key + 72], 0.26, { gap: 0.02, last: 0.6 }); d.hit('whistle', 0.12, { wet: 0.7 }); d.hit('one', 0.3, { at: 0.12, pan: -0.4, wet: 0.5 }); d.hit('claps', 0.35, { at: 0.2 }); d.swell(0.7, 1.4); },
-    tick(d, e) { const last = e.n < 4; d.hit('stick', last ? 0.5 : 0.24 + (e.n & 1) * 0.04, { rate: (last ? 1.1 + (3 - e.n) * 0.12 : e.n & 1 ? 0.84 : 0.94), vary: 0, wet: 0.2 }); if (last) d.bell([d.tones(4, 67)[4 - e.n]], 0.16, { len: 0.12 }); },
+    tick(d, e) { const last = e.n < 4; d.hit('stick', last ? 0.68 : 0.31 + (e.n & 1) * 0.05, { rate: (last ? 1.1 + (3 - e.n) * 0.12 : e.n & 1 ? 0.84 : 0.94), vary: 0, wet: 0.2 }); if (last) d.bell([d.tones(4, 67)[4 - e.n]], 0.24, { len: 0.12 }); },
     buzzer(d) { d.dip(0.3, 1.2); d.hit('horn', 0.36, { vary: 0, wet: 0.6 }); },
     overtime(d) { d.hit('scratch', 0.3, { at: 0.05 }); d.hit('ooh', 0.34, { at: 0.25, wet: 0.5 }); for (const at of [0.62, 0.92, 1.22]) { d.hit('boards', 0.34, { at }); d.hit('stick', 0.16, { at }); } d.swell(1, 1.8); }, // feet on the floor
     over(d, e, x) {

@@ -52,7 +52,7 @@ export const kit = {
 
 // ── side one: sundown, F minor and A flat ──
 const shadows = song({
-  name: 'Long Shadows', key: 'F', bpm: 88, swing: 0.31, echo: { steps: 3, back: 0.32, top: 2300, wide: 0.5 },
+  name: 'Long Shadows', key: 'F', bpm: 88, level: 0.92, swing: 0.31, echo: { steps: 3, back: 0.32, top: 2300, wide: 0.5 },
   chords: { Fm9: [41, 56, 60, 63, 67], Db: [37, 56, 60, 63, 65], Gdim: [43, 53, 58, 61, 65], C7: [36, 52, 58, 61, 67], Bbm: [34, 56, 60, 61, 65], Eb13: [39, 55, 60, 61, 65], Ebsus: [39, 56, 60, 61, 65], Ab: [44, 55, 58, 60, 63], Cm: [36, 55, 58, 63, 65], F7: [41, 57, 60, 63, 66], Gb: [42, 58, 61, 65, 68], E: [40, 56, 59, 63, 66] },
   mix: {
     lead: { inst: 'vibes', vol: 0.453, pan: 0.18, wet: 0.3, echo: 0.22, human: 0.012 }, horn: { inst: 'mute', vol: 0.2, pan: -0.15, wet: 0.32, echo: 0.25, mono: true, glide: 0.04, tail: 0.12, human: 0.014 }, gtr: { inst: 'gtr', vol: 0.3, pan: -0.34, wet: 0.2, human: 0.014 },
@@ -112,7 +112,7 @@ const shadows = song({
 
 // ── side two: after dark, D minor ──
 const neon = song({
-  name: 'Corner Light', key: 'D', bpm: 96, swing: 0.25, echo: { steps: 6, back: 0.26, top: 1900, wide: 0.7 },
+  name: 'Corner Light', key: 'D', bpm: 96, level: 0.91, swing: 0.25, echo: { steps: 6, back: 0.26, top: 1900, wide: 0.7 },
   chords: { Dm9: [38, 53, 57, 60, 64], G13: [43, 53, 57, 59, 64], F: [41, 55, 57, 60, 64], C13: [36, 52, 57, 58, 62], Bb: [34, 57, 60, 62, 65], Gm9: [43, 57, 58, 62, 65], Edim: [40, 55, 58, 62, 64], A7: [45, 55, 58, 61], Eb: [39, 55, 58, 62, 65], Cm9: [36, 58, 62, 63, 67], F13: [41, 57, 62, 63, 67], Bbm: [34, 56, 60, 61, 65], Eb13: [39, 55, 60, 61, 65], Ab: [44, 55, 58, 60, 63], Abm: [44, 54, 58, 59, 63], Db13: [37, 53, 58, 59, 63], Gb: [42, 53, 56, 58, 61] },
   mix: {
     horn: { inst: 'flugel', vol: 0.34, pan: -0.1, wet: 0.4, echo: 0.2, mono: true, glide: 0.05, tail: 0.14, human: 0.016 }, piano: { inst: 'piano', vol: 0.17, pan: 0.22, wet: 0.2, strum: 0.005, human: 0.01, tail: 0.1 }, tune: { inst: 'piano', vol: 0.34, pan: 0.12, wet: 0.24, echo: 0.2, human: 0.01, tail: 0.14 }, vibes: { inst: 'vibes', vol: 0.2, pan: -0.4, wet: 0.45, echo: 0.35, human: 0.012, from: 0.32 }, gtr: { inst: 'gtr', vol: 0.2, pan: 0.45, wet: 0.2, gate: 0.6, strum: 0.012, from: 0.64 },

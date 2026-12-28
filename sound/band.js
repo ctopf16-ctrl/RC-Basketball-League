@@ -55,7 +55,7 @@ export class Band {
     if (!s) this.hot = this.lift ? 1 : this.heat; if (edge && sound) { this.line.push([t, C]); if (this.line.length > 24) this.line.shift(); }
     for (const k in S.mix) {
       const M = S.mix[k], f = last && this.fill?.[k], p = P.play[k]; let take = f ? f.takes[0] : this.takes[k]; if (!take) continue;
-      const from = p?.from ?? M.from ?? 0, upto = p?.upto ?? M.upto ?? 2; if (!f && (this.hot < from || this.hot > upto)) continue; if (!sound) continue; const vol = M.vol * (p?.vol ?? 1);
+      const from = p?.from ?? M.from ?? 0, upto = p?.upto ?? M.upto ?? 2; if (!f && (this.hot < from || this.hot > upto)) continue; if (!sound) continue; const vol = M.vol * (p?.vol ?? 1) * (S.level ?? 1);
       if (M.hit) { const c = take[bar % take.length]?.[s]; if (!c || c === '.' || c === '0') continue; const v = c === '?' ? (Math.random() < 0.45 ? 0.3 : 0) : c === 'r' || c === 'f' ? 0.7 : +c / 9; if (!v) continue; const go = (at, w) => this.sound(k, M, M.hit, vol * w * (0.9 + Math.random() * 0.2), at, { rate: (M.rate || 1) * (1 + (Math.random() - 0.5) * 0.03) }); if (c === 'r') go(t + d / 2, v * 0.8); if (c === 'f') go(t - 0.022, v * 0.45); go(t + (s % S.beat ? Math.random() * (M.human ?? 0.004) : 0), v); if (S.pump && k === (S.pumpBy || 'kick')) this.duck(t, S.pump); continue; }
       const soft = 0.92 + Math.random() * 0.16, late = (M.human ?? 0.006) * Math.random();
       if (take === true) { if (edge) { const part = P.chords[bar % all].length, len = S.steps / part * d; C.slice(1).forEach((n) => this.note(k, M, n + (p.oct || 0) * 12, vol, t, len * 0.985, {})); } continue; } // holds the chord

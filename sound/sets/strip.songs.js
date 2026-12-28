@@ -41,13 +41,13 @@ export const kit = {
 
 // ── the slow one ──
 const lap = song({
-  name: 'Slow Lap', key: 'G', bpm: 96, swing: 0.16, echo: { steps: 3, back: 0.32, top: 2400, wide: 0.6 },
+  name: 'Slow Lap', key: 'G', bpm: 96, level: 0.72, swing: 0.16, echo: { steps: 3, back: 0.32, top: 2400, wide: 0.6 },
   chords: { Gm9: [31, 58, 62, 65, 69], C9: [36, 58, 62, 64, 67], EbM9: [39, 58, 62, 65, 67], F9: [41, 57, 60, 63, 67], BbM9: [34, 57, 60, 62, 65], Cm9: [36, 58, 62, 63, 67], 'D7#9': [38, 54, 60, 65, 69], AbM9: [32, 58, 60, 63, 67], Fm9: [41, 56, 60, 63, 67], DbM9: [37, 56, 60, 63, 65], Am7b5: [33, 55, 60, 63, 67], D7b9: [38, 54, 57, 60, 63] },
   mix: {
     lead: { inst: 'whine', vol: 0.273, pan: 0.06, wet: 0.35, echo: 0.3, mono: true, glide: 0.062, ease: 0.03, tail: 0.14, vib: [5.1, 0.007, 0.4] }, two: { inst: 'whine', vol: 0.09, pan: -0.35, wet: 0.4, echo: 0.2, mono: true, glide: 0.07, ease: 0.04, tail: 0.14, vib: [4.7, 0.006, 0.4] },
     glass: { inst: 'bells', vol: 0.2, pan: 0.3, wet: 0.45, echo: 0.35, gate: 1.3 }, duck: { inst: 'duck', vol: 0.24, pan: -0.25, wet: 0.2, echo: 0.12, glide: 0.04 }, ep: { inst: 'ep', vol: 0.15, pan: -0.12, wet: 0.2, trem: [4, 0.35], strum: 0.009, tail: 0.12 }, gtr: { inst: 'wah', vol: 0.3, pan: 0.45, wet: 0.12, from: 0.36, human: 0.01 }, pad: { inst: 'pad', vol: 0.05, wet: 0.45, ease: 0.25, tail: 0.4 },
-    bass: { inst: 'fat', vol: 0.46, range: [31, 50], mono: true, glide: 0.04 },
-    kick: { hit: 'Thump', vol: 0.62 }, snare: { hit: 'Slap', vol: 0.798, wet: 0.14, human: 0.01 }, clap: { hit: 'Hands', vol: 0.492, wet: 0.35, pan: -0.08, human: 0.008 }, rim: { hit: 'Click', vol: 0.24, wet: 0.35, pan: 0.2 }, hat: { hit: 'Hat', vol: 0.463, pan: 0.22, choke: 'hat' }, open: { hit: 'Open', vol: 0.344, pan: 0.22, choke: 'hat', from: 0.42 }, shake: { hit: 'Shake', vol: 0.26, pan: -0.4 }, jing: { hit: 'Jingle', vol: 0.179, pan: 0.5, from: 0.62 }, tom: { hit: 'Low', vol: 0.4, pan: -0.2, wet: 0.2 }, tom2: { hit: 'Mid', vol: 0.36, pan: 0.2, wet: 0.2 },
+    bass: { inst: 'fat', vol: 0.391, range: [31, 50], mono: true, glide: 0.04 },
+    kick: { hit: 'Thump', vol: 0.57 }, snare: { hit: 'Slap', vol: 0.798, wet: 0.14, human: 0.01 }, clap: { hit: 'Hands', vol: 0.492, wet: 0.35, pan: -0.08, human: 0.008 }, rim: { hit: 'Click', vol: 0.24, wet: 0.35, pan: 0.2 }, hat: { hit: 'Hat', vol: 0.463, pan: 0.22, choke: 'hat' }, open: { hit: 'Open', vol: 0.344, pan: 0.22, choke: 'hat', from: 0.42 }, shake: { hit: 'Shake', vol: 0.26, pan: -0.4 }, jing: { hit: 'Jingle', vol: 0.179, pan: 0.5, from: 0.62 }, tom: { hit: 'Low', vol: 0.4, pan: -0.2, wet: 0.2 }, tom2: { hit: 'Mid', vol: 0.36, pan: 0.2, wet: 0.2 },
   },
   parts: {
     // rolling past: the tune climbs to a long note and leans on it
@@ -98,13 +98,13 @@ const lap = song({
 
 // ── the quick one ──
 const kerb = song({
-  name: 'Kerb Talk', key: 'Bb', bpm: 105, swing: 0.09, echo: { steps: 3, back: 0.24, top: 3000, wide: 0.5 },
+  name: 'Kerb Talk', key: 'Bb', bpm: 105, level: 0.75, swing: 0.09, echo: { steps: 3, back: 0.24, top: 3000, wide: 0.5 },
   chords: { Bbm7: [34, 56, 61, 65, 68], Eb9: [39, 55, 61, 65, 70], GbM9: [42, 58, 61, 65, 68], Ab13: [32, 54, 60, 65, 70], 'F7#9': [41, 57, 60, 63, 68], Ebm9: [39, 54, 58, 61, 65], Cm7b5: [36, 58, 60, 63, 66], DM9: [38, 57, 61, 64, 66], E69: [40, 56, 59, 61, 66] },
   mix: {
     lead: { inst: 'talk', vol: 0.578, pan: 0.05, wet: 0.16, echo: 0.2, mono: true, glide: 0.035, ease: 0.008, tail: 0.09, vib: [5.4, 0.007, 0.32] }, yeah: { inst: 'yeah', vol: 0.22, pan: 0.38, wet: 0.2, echo: 0.25, mono: true, glide: 0.05, ease: 0.008, tail: 0.08 }, oohs: { inst: 'oohs', vol: 0.12, wet: 0.45, pan: -0.1, ease: 0.06, tail: 0.2 },
     clav: { inst: 'clav', vol: 0.2, pan: -0.42, wet: 0.08, gate: 0.8, tail: 0.04, from: 0.34 }, ep: { inst: 'ep', vol: 0.13, pan: 0.25, wet: 0.2, trem: [2, 0.25], strum: 0.004 }, glass: { inst: 'bells', vol: 0.17, pan: 0.35, wet: 0.45, echo: 0.3, gate: 1.2 }, duck: { inst: 'duck', vol: 0.13, pan: 0.5, wet: 0.15, echo: 0.2, from: 0.62 },
-    bass: { inst: 'snap', vol: 0.454, range: [32, 50], mono: true, glide: 0.025 },
-    kick: { hit: 'Boom', vol: 0.62 }, snare: { hit: 'Crack', vol: 0.459, wet: 0.1 }, clap: { hit: 'Hands', vol: 0.39, wet: 0.25, from: 0.45 }, snap: { hit: 'Finger', vol: 0.638, wet: 0.35, pan: 0.15 }, hat: { hit: 'Tin', vol: 0.433, pan: -0.2, choke: 'hat' }, open: { hit: 'Tss', vol: 0.328, pan: -0.2, choke: 'hat' }, shake: { hit: 'Shake', vol: 0.259, pan: 0.45, from: 0.5 }, jing: { hit: 'Jingle', vol: 0.19, pan: 0.5, from: 0.65 }, tom: { hit: 'Low', vol: 0.4, pan: 0.3, wet: 0.15 }, tom2: { hit: 'Mid', vol: 0.36, pan: -0.25, wet: 0.15 },
+    bass: { inst: 'snap', vol: 0.386, range: [32, 50], mono: true, glide: 0.025 },
+    kick: { hit: 'Boom', vol: 0.57 }, snare: { hit: 'Crack', vol: 0.459, wet: 0.1 }, clap: { hit: 'Hands', vol: 0.39, wet: 0.25, from: 0.45 }, snap: { hit: 'Finger', vol: 0.638, wet: 0.35, pan: 0.15 }, hat: { hit: 'Tin', vol: 0.433, pan: -0.2, choke: 'hat' }, open: { hit: 'Tss', vol: 0.328, pan: -0.2, choke: 'hat' }, shake: { hit: 'Shake', vol: 0.259, pan: 0.45, from: 0.5 }, jing: { hit: 'Jingle', vol: 0.19, pan: 0.5, from: 0.65 }, tom: { hit: 'Low', vol: 0.4, pan: 0.3, wet: 0.15 }, tom2: { hit: 'Mid', vol: 0.36, pan: -0.25, wet: 0.15 },
   },
   parts: {
     // two bars each: the tube says its line, the bass says something back
@@ -132,7 +132,7 @@ const kerb = song({
     D: { chords: 'Bbm7 % Eb9 Bbm7 Bbm7 % GbM9 F7#9', play: {
       bass: { notes: ['0Bb1.3! 6Db2.1 7Eb2.2 10F2.3~|4Ab2.1 5F2.1 6Eb2.2 12Db2.1 13Bb1.2|0Eb2.3! 6F2.1 7G2.2 10Bb2.3~|8Ab2.1 9F2.1 10Db2.2 14Ab1.1 15A1.1|0Bb1.9!||0Gb2.9 12Db2.3~|0F2.8 12A1.3', '0Bb1.2! 3Bb1.1 4Bb2.3~ 10Ab2.1 11F2.2|6Eb2.1 7E2.1 8F2.2 12Bb1.2|0Eb2.2! 3Eb2.1 4Db3.3~ 10Bb2.1 11G2.2|6Ab2.1 7F2.1 8Db2.2 10Bb1.4~|0Bb1.6 8F2.3||0Gb2.6 8Bb2.4~|0F2.4 6C2.2 8A1.4'], vol: 1.05 },
       oohs: { notes: ['|8F4+Ab4.2 11F4+Db5.4||2F4+Ab4.2 5F4+Bb4.2||||0Eb4+A4.7', '|10Ab4+Db5.5||12F4+Bb4.4|||0Bb4+Db5.7|0A4+C5.7'], from: 0 }, glass: { notes: '|||||4F4.1 6Bb4.1 8C5.1 10F5.6||', vol: 1.4 }, ep: ['||||0*.10,||0*.10,|0*.8', '||||0*.12,||4*.8,|0*.4 6*.5'], clav: { notes: '||||12v3.1 14v4.1|12v2.1, 13v3.1|11v3.1 14v2.1,|8v3+v4.1 10v3+v4.1 12v3+v4.1! 14v3+v4.1!', from: 0 },
-      kick: '9...............|................', snap: '....8.......8...|....8.......8.4.', hat: { notes: '................|................|................|................|....4.......4...|....4.......4.3.|..4...4...4...4.|4.4.4.4.4.4.5.6.' } } },
+      kick: '9...............|................', shake: { notes: '4.2.4.2.4.2.4.23', vol: 0.8, from: 0 }, snap: '....8.......8...|....8.......8.4.', hat: { notes: '................|................|................|................|....4.......4...|....4.......4.3.|..4...4...4...4.|4.4.4.4.4.4.5.6.' } } },
     // everyone on one riff, with gaps you could drive through
     E: { chords: 'Ebm9 % Bbm7 % Ebm9 % GbM9 F7#9', play: {
       clav: { notes: ['0Eb4.1! 3Eb4.1 4Gb4.1 6Ab4.1 7Bb4.2|10Db4.1 11Eb4.1 14Gb4.1|0Bb3.1! 3Bb3.1 4Db4.1 6Eb4.1 7F4.2|10Ab3.1 11Bb3.1 13Db4.1|0Eb4.1! 3Eb4.1 4Gb4.1 6Ab4.1 7Bb4.2|10Db4.1 11Eb4.1 12Gb4.1 14Ab4.1|0Bb4.1! 3Bb4.1 4Ab4.1 6Gb4.1 7F4.2|0A3.1! 3A3.1 4C4.1 6Eb4.1 7Ab4.2 10A4.1 12C5.1', '0Bb4.1! 1Bb4.1 3Ab4.1 4Gb4.1 6Eb4.2|8Db4.1 10Eb4.1 11Gb4.1|0F4.1! 1F4.1 3Eb4.1 4Db4.1 6Bb3.2|8Ab3.1 10Bb3.1 11Db4.1|0Bb4.1! 1Bb4.1 3Ab4.1 4Gb4.1 6Eb4.2|8Gb4.1 10Ab4.1 11Bb4.1|0Db5.1! 1Db5.1 3Bb4.1 4Ab4.1 6F4.2|0C4.1! 1C4.1 3Eb4.1 4F4.1 6Ab4.2 10A4.1 11C5.1'], from: 0, vol: 1.7 },

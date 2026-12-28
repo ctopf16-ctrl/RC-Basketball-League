@@ -54,7 +54,7 @@ const engineRoom = { // what the hands and sticks do behind most of it
   shake: ['6353635363536353|6353635363536453', '6.436.436.436.43|6.436.4364536.43'], palm: ['5.35..3.5.35..3.', '5..35.3.5..35...'], slap: ['....7.......7...|....7.......7..3', '....7.....3.7...'], conga: ['..............76|......5.......76', '......6.......7.|......6...5...76', '..5...........76|..........5...7.'], tumba: ['................|.......7..7.....', '..........7.....|..........75....'],
 };
 const paint = song({
-  name: 'Wet Paint', key: 'G', bpm: 113, swing: 0.1, echo: { steps: 3, back: 0.22, top: 2800, wide: 0.5 },
+  name: 'Wet Paint', key: 'G', bpm: 113, level: 0.79, swing: 0.1, echo: { steps: 3, back: 0.22, top: 2800, wide: 0.5 },
   chords: { G6: [43, 59, 62, 64, 67], C69: [48, 60, 62, 64, 67], D9: [50, 60, 64, 66, 69], Em7: [40, 59, 62, 64, 67], Am7: [45, 60, 64, 67, 69], Bm7: [47, 57, 62, 66, 69], G7: [43, 59, 62, 65, 67], Em9: [40, 59, 62, 66, 67], B7: [47, 57, 59, 63, 66], A9: [45, 59, 61, 64, 67], D9s: [50, 57, 60, 64, 67], EbM7: [51, 58, 62, 63, 67], F6: [53, 57, 60, 62, 65], Cm7: [48, 58, 60, 63, 67] },
   mix: {
     lead: { inst: 'pan', vol: 0.481, pan: 0.14, wet: 0.26, echo: 0.12 }, second: { inst: 'pan', vol: 0.24, pan: -0.38, wet: 0.3, echo: 0.12, cut: 3200 }, roll: { inst: 'roll', vol: 0.1, pan: -0.2, wet: 0.4, ease: 0.05, tail: 0.2 }, sing: { inst: 'roll', vol: 0.24, pan: 0.1, wet: 0.4, ease: 0.03, tail: 0.2, mono: true },
@@ -122,7 +122,7 @@ const paint = song({
 
 // ── by night ──
 const lanterns = song({
-  name: 'Last Tram to the Pier', key: 'Eb', bpm: 88, swing: 0.16, echo: { steps: 3, back: 0.34, top: 2100, wide: 0.6 },
+  name: 'Last Tram to the Pier', key: 'Eb', bpm: 88, level: 0.77, swing: 0.16, echo: { steps: 3, back: 0.34, top: 2100, wide: 0.6 },
   chords: { EbM9: [39, 58, 62, 65, 67], Eb69: [39, 58, 60, 65, 67], Cm11: [48, 58, 63, 65, 67], Fm9: [41, 56, 60, 63, 67], Bb13: [46, 56, 60, 62, 67], Bbs: [46, 56, 60, 63, 65], AbM9: [44, 55, 58, 60, 63], Gm7: [43, 58, 62, 65], C7b9: [48, 58, 61, 64, 67], Abm9: [44, 59, 63, 66, 70], Db13: [49, 59, 63, 65, 70], GbM9: [42, 58, 61, 65, 68], BM9: [47, 58, 61, 63, 66] },
   mix: {
     lead: { inst: 'melodica', vol: 0.422, pan: 0.08, wet: 0.3, echo: 0.26, ease: 0.035, tail: 0.13, vib: [5.2, 0.006, 0.3], glide: 0.04, mono: true, cut: 3600 }, whistle: { inst: 'whistle', vol: 0.12, pan: 0.2, wet: 0.45, echo: 0.24, ease: 0.05, tail: 0.14, vib: [5.4, 0.009, 0.22], scoop: -0.7, glide: 0.05, mono: true }, vibes: { inst: 'vibes', vol: 0.36, pan: -0.28, wet: 0.32, echo: 0.2, trem: [2.5, 0.28], tail: 0.3 },

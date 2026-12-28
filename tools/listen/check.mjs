@@ -9,8 +9,9 @@ export function EVENTS(id) {
   for (const t of TYPES[id].split(' ')) switch (t) {
     case 'bounce': for (const h of id === 'air' ? ['floor', 'rim', 'board', 'net', 'wall'] : TYPES[id].includes('ripe') ? ['floor', 'rim', 'board', 'wall', 'card', 'car'] : ['floor', 'rim', 'board', 'wall', 'car']) { add(`${h} soft`, { type: t, hit: h, power: 8 }); add(`${h} hard`, { type: t, hit: h, power: 26 }); } break;
     case 'basket': add('basket us', { type: t, team: 0, pts: 2, by: me }); add('basket us swish 3', { type: t, team: 0, pts: 3, by: me, swish: true, three: true }); add('basket us big', { type: t, team: 0, pts: 2, by: me, dunk: true, lit: true, alley: true }); add('basket them', { type: t, team: 1, pts: 2, by: foe }); break;
+    case 'go': add('go', { type: t }); add('go at the start', { type: t, start: true }); break; case 'overtime': add('overtime', { type: t }); break;
     case 'steal': add('steal won', { type: t, car: me, victim: foe }); add('steal lost', { type: t, car: foe, victim: me }); break;
-    case 'flip': for (const chain of [0, 1, 3]) add(`flip ${chain}`, { type: t, car: me, chain }); add('flip theirs', { type: t, car: foe, chain: 0 }); if (id === 'flip' || id === 'pop') add('flip shot', { type: t, car: me, chain: 0, shot: true }); break;
+    case 'flip': for (const chain of [0, 1, 3]) add(`flip ${chain}`, { type: t, car: me, chain }); add('flip theirs', { type: t, car: foe, chain: 0 }); if (id !== 'air') add('flip back', { type: t, car: me, chain: 0, back: true }); if (id === 'flip' || id === 'pop') add('flip shot', { type: t, car: me, chain: 0, shot: true }); break;
     case 'over': add('over won', { type: t, winner: 0 }); add('over lost', { type: t, winner: 1 }); break;
     case 'count': for (const n of [3, 1]) add(`count ${n}`, { type: t, n }); break; case 'tick': add('tick 9', { type: t, n: 9 }); add('tick 2', { type: t, n: 2 }); break;
     case 'bump': add('bump soft', { type: t, power: 8, p: foe.p }); add('bump hard', { type: t, power: 30, p: foe.p }); break;

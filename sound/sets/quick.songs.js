@@ -50,7 +50,7 @@ const back = ['....9.......8...', '....9.......8...|....9.......8...|....9......
 const ticks = ['7.4.6.4.7.4.6.43|7.4.6.4.7.436.4.', '6.446.4.6.446.4.|7.4.6.4.7.4.6.4.', '7..46..47..46.4.|7.4.6.437.4.6.4.'], sand = ['4253425342534253', '3.523.523.523.52'];
 
 const dawn = song({
-  name: 'First Light', key: 'D', bpm: 172, swing: 0.1, echo: { steps: 3, back: 0.34, top: 3000, wide: 0.7 }, pump: 0.22,
+  name: 'First Light', key: 'D', bpm: 172, level: 0.84, swing: 0.1, echo: { steps: 3, back: 0.34, top: 3000, wide: 0.7 }, pump: 0.22,
   chords: {
     GM9: [31, 57, 59, 62, 66], A69: [33, 57, 59, 61, 64], Bm9: [35, 57, 62, 64, 66], Fsm7: [30, 57, 61, 64, 66], Em9: [28, 57, 59, 62, 67], A9s: [33, 55, 59, 62, 64], DF: [30, 57, 59, 62, 64], DM9: [38, 57, 61, 64, 66],
     BbM9: [34, 57, 60, 62, 65], C69: [36, 55, 57, 62, 64], Am9: [33, 55, 57, 60, 64], Dm9: [38, 55, 57, 60, 65], FM9: [29, 55, 57, 60, 64],
@@ -58,7 +58,7 @@ const dawn = song({
   mix: {
     tune: { inst: 'tine', vol: 0.5, pan: 0.08, wet: 0.25, echo: 0.3 }, reply: { inst: 'bells', vol: 0.22, pan: -0.45, wet: 0.4, echo: 0.4 }, pipe: { inst: 'airy', vol: 0.2, pan: -0.05, wet: 0.4, echo: 0.2, mono: true, ease: 0.05, tail: 0.18, vib: [5, 0.005, 0.25], glide: 0.035 },
     arp: { inst: 'tine', vol: 0.15, pan: 0.5, wet: 0.2, echo: 0.25, from: 0.6 }, brush: { inst: 'brush', vol: 0.12, pan: -0.25, wet: 0.2, echo: 0.2, strum: 0.004, from: 0.35 }, haze: { inst: 'haze', vol: 0.085, wet: 0.4, ease: 0.25, tail: 0.6, low: 220, pump: true },
-    deep: { inst: 'deep', vol: 0.457, range: [28, 42], mono: true, pump: true, glide: 0.04 }, lean: { inst: 'lean', vol: 0.15, range: [40, 54], mono: true, ease: 0.012, low: 90 },
+    deep: { inst: 'deep', vol: 0.356, range: [28, 42], mono: true, pump: true, glide: 0.04 }, lean: { inst: 'lean', vol: 0.15, range: [40, 54], mono: true, ease: 0.012, low: 90 },
     kick: { hit: 'Kick', vol: 0.5 }, snare: { hit: 'Snare', vol: 0.411, wet: 0.12 }, ghost: { hit: 'Ghost', vol: 0.47, pan: 0.06, human: 0.01 }, hat: { hit: 'Hat', vol: 0.411, pan: 0.25, choke: 'hat' }, open: { hit: 'Open', vol: 0.316, pan: 0.25, choke: 'hat', from: 0.35 }, ride: { hit: 'Ride', vol: 0.235, pan: -0.3 }, shake: { hit: 'Shake', vol: 0.302, pan: -0.4, from: 0.5 }, wash: { hit: 'Wash', vol: 0.249, pan: 0.1, wet: 0.3 },
   },
   parts: {
@@ -109,12 +109,12 @@ const shuffle = ['3.6.3.63..6.3.6.|3.6.3.6.3.63..64', '..63..6.3.6...63|..6.3.63
 const hum = ['0r.2 3r.1 6o.2 10r.2 13f.1 14s.2|0r.2 7r.1 8r.2 11s.1 13f.2|0r.3 6f.1 7o.2 10r.3|3r.1 4r.2 10r.2 12s.1 14a.2', '0r.3 5r.1 7o.1 10r.3 15r.1|2f.2 5s.1 7r.2 10r.2|0r.3 7o.1 8s.1 10r.2 13r.1|0r.2 6r.1 7f.1 10s.2 13a.2', '0r.5 10r.1 11o.2|0r.1 3r.2 10f.2 13s.2|0r.5 7r.1 10r.2 14f.1 15o.1|2r.3 10r.1 12f.1 14a.2'];
 
 const dark = song({
-  name: 'Headlights Only', key: 'C#', bpm: 132, swing: 0.24, echo: { steps: 3, back: 0.38, top: 2300, wide: 0.75 }, pump: 0.25, pumpBy: 'kick',
+  name: 'Headlights Only', key: 'C#', bpm: 132, level: 0.98, swing: 0.24, echo: { steps: 3, back: 0.38, top: 2300, wide: 0.75 }, pump: 0.25, pumpBy: 'kick',
   chords: { Cm9: [37, 52, 56, 59, 63], AM9: [33, 52, 56, 59, 61], Fm9: [30, 52, 57, 59, 61], Gm7: [32, 54, 56, 59, 63], G7: [32, 54, 56, 60, 63], G7s: [32, 54, 56, 61, 63], EM9: [28, 54, 56, 59, 63], DM9: [38, 52, 54, 57, 61], En9: [28, 54, 55, 59, 62], A13: [33, 54, 55, 59, 61] },
   mix: {
     voice: { inst: 'ooh', vol: 0.36, pan: -0.06, wet: 0.35, echo: 0.3, scoop: -0.6, glide: 0.02 }, twin: { inst: 'ooh', vol: 0.13, pan: 0.5, wet: 0.5, echo: 0.45, from: 0.55 }, pipe: { inst: 'airy', vol: 0.2, pan: 0.1, wet: 0.4, echo: 0.25, mono: true, ease: 0.04, tail: 0.16, vib: [4.6, 0.006, 0.25], glide: 0.05, cut: 3000 },
     glass: { inst: 'bells', vol: 0.2, pan: 0.4, wet: 0.45, echo: 0.5 }, organ: { inst: 'organ', vol: 0.13, pan: -0.3, wet: 0.2, echo: 0.22 }, haze: { inst: 'haze', vol: 0.075, wet: 0.4, ease: 0.3, tail: 0.7, low: 200, cut: 1500, pump: true },
-    bass: { inst: 'pipes', vol: 0.455, range: [32, 46], mono: true, pump: true },
+    bass: { inst: 'pipes', vol: 0.364, range: [32, 46], mono: true, pump: true },
     kick: { hit: 'Thud', vol: 0.55 }, snap: { hit: 'Snap', vol: 0.32, wet: 0.2 }, wood: { hit: 'Wood', vol: 0.407, pan: -0.45, wet: 0.25, echo: 0.12, human: 0.01 }, tick: { hit: 'Tick', vol: 0.428, pan: 0.2, choke: 'hat' }, tss: { hit: 'Tss', vol: 0.319, pan: 0.2, choke: 'hat' }, bead: { hit: 'Bead', vol: 0.286, pan: -0.25, from: 0.5 }, ghost: { hit: 'Ghost', vol: 0.502, pan: 0.1, from: 0.4 }, wash: { hit: 'Wash', vol: 0.209, wet: 0.4 },
   },
   parts: {

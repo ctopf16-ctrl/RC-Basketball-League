@@ -21,7 +21,7 @@ test('what is heard all the time has takes enough, and no two are the same drawi
 
 test('nine games, nine sounds: no song, tempo and key, or set of players is used twice', () => {
   const songs = GAMES.flatMap((id) => sets[id].songs.map((s) => ({ id, s })));
-  assert.equal(new Set(songs.map((x) => x.s.name)).size, songs.length); assert.equal(new Set(songs.map((x) => x.s.bpm + x.s.key)).size, songs.length);
+  assert.equal(new Set(songs.map((x) => x.s.name)).size, songs.length); assert.equal(new Set(songs.map((x) => x.s.bpm + ' ' + x.s.key)).size, songs.length);
   const bands = GAMES.map((id) => [...new Set(sets[id].songs.flatMap((s) => Object.values(s.mix).map((m) => m.inst || m.hit)))].sort().join()); assert.equal(new Set(bands).size, GAMES.length);
   for (const id of GAMES) assert.ok(list(sets[id]).fx.length > 40, id);
 });

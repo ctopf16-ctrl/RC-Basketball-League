@@ -57,7 +57,7 @@ const REST = '................', once = (bar, n = 8) => [bar, ...Array(n - 1).fi
 
 // ── by day ──
 const stripes = song({
-  name: 'Stripes', key: 'Bb', bpm: 140, echo: { steps: 3, back: 0.2, top: 2400, wide: 0.5 },
+  name: 'Stripes', key: 'Bb', bpm: 140, level: 1.04, echo: { steps: 3, back: 0.2, top: 2400, wide: 0.5 },
   chords: { Bb: [34, 58, 62, 65], 'F/A': [45, 57, 60, 65], Gm7: [43, 58, 62, 65], Eb: [39, 58, 63, 67], 'Bb/D': [38, 58, 62, 65], Cm7: [36, 58, 63, 67], F9s: [41, 58, 63, 67], F7: [41, 57, 63, 65], Bb7: [34, 56, 62, 65], Eb9: [39, 55, 61, 65], Gb: [42, 58, 61, 66], Ab: [44, 60, 63, 68], BB: [46, 62, 65, 70], 'Eb/G': [43, 58, 63, 67], 'Bb/F': [41, 58, 62, 65],
     Gm9: [43, 57, 58, 62, 65], EbM7: [39, 58, 62, 67], Db: [37, 56, 61, 65], 'Ab/C': [36, 56, 60, 63], Bbm7: [34, 56, 61, 65], GbM7: [42, 58, 61, 65], Ebm7: [39, 58, 61, 66], Ab9s: [44, 58, 61, 66], F7s: [41, 58, 60, 63] },
   mix: {
@@ -134,7 +134,7 @@ const stripes = song({
 
 // ── by night ──
 const parade = song({
-  name: 'Lantern Parade', key: 'Eb', bpm: 101, swing: 0.24, echo: { steps: 3, back: 0.18, top: 2200, wide: 0.5 },
+  name: 'Lantern Parade', key: 'Eb', bpm: 101, level: 1.1, swing: 0.24, echo: { steps: 3, back: 0.18, top: 2200, wide: 0.5 },
   chords: { Eb9: [39, 55, 61, 65], Ab9: [44, 54, 60, 63], Adim: [45, 54, 60, 63], 'Eb/Bb': [46, 55, 58, 63], C7: [36, 55, 58, 64], F9: [41, 57, 63, 67], Bb13: [34, 56, 62, 67], Cm7: [36, 58, 63, 67], Abm6: [44, 53, 59, 63], 'Eb/G': [43, 55, 58, 63], Eb: [39, 55, 58, 63], Bb7s: [34, 56, 60, 63], G7: [43, 53, 59, 62], Fm7: [41, 56, 60, 63], Eb6: [39, 55, 60, 63] },
   mix: {
     sax: { inst: 'sax', vol: 0.394, pan: 0.14, wet: 0.16, tail: 0.08, glide: 0.04, human: 0.014 }, tpt: { inst: 'tpt', vol: 0.386, pan: -0.24, wet: 0.2, tail: 0.1, human: 0.014 }, hit: { inst: 'hit', vol: 0.15, pan: -0.36, wet: 0.2, human: 0.012 }, fall: { inst: 'fall', vol: 0.16, pan: -0.36, wet: 0.22 }, wah: { inst: 'wah', vol: 0.34, pan: -0.12, wet: 0.24, echo: 0.2, human: 0.014 },

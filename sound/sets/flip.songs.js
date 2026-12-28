@@ -44,7 +44,7 @@ const run = (t) => t.split('|').map((b) => b.trim() === '%' ? '%' : [...b.replac
 
 // ── one: the roof at midnight ──
 const roof = song({
-  name: 'Midnight Limes', key: 'A', bpm: 120, pump: 0.55, echo: { steps: 3, back: 0.32, top: 2800, wide: 0.7 },
+  name: 'Midnight Limes', key: 'A', bpm: 120, level: 0.83, pump: 0.55, echo: { steps: 3, back: 0.32, top: 2800, wide: 0.7 },
   chords: {
     Am9: [33, 60, 64, 67, 71], FM9: [41, 57, 60, 64, 67], CM9: [36, 59, 62, 64, 67], G: [43, 57, 59, 62, 67], Dm9: [38, 57, 60, 64, 65], Esus: [40, 57, 59, 62, 64], E7: [40, 56, 59, 62, 64], Em7: [40, 55, 59, 62, 64],
     C: [36, 55, 60, 62, 64], GB: [35, 55, 59, 62, 67], EG: [44, 56, 59, 62, 64], Fm6: [41, 56, 60, 62, 65], BbM7: [34, 58, 62, 65, 69], Gm9: [43, 58, 62, 65, 69], EbM9: [39, 58, 62, 65, 67], AmG: [43, 57, 60, 64, 71], DF: [42, 57, 60, 62, 66], Fl: [41, 57, 59, 64, 69],
@@ -52,7 +52,7 @@ const roof = song({
   mix: {
     lead: { inst: 'neon', vol: 0.361, pan: 0.05, wet: 0.3, echo: 0.28, mono: true, vib: [5.4, 0.007, 0.22], glide: 0.045, scoop: -0.6 }, bells: { inst: 'bells', vol: 0.17, pan: 0.3, wet: 0.4, echo: 0.4 }, arp: { inst: 'arp', vol: 0.13, pan: -0.3, wet: 0.2, echo: 0.3, tail: 0.14, pump: true },
     stab: { inst: 'stab', vol: 0.13, pan: 0.22, wet: 0.3, pump: true }, high: { inst: 'strings', vol: 0.1, pan: -0.2, wet: 0.4, from: 0.62, ease: 0.08, tail: 0.3, vib: [5, 0.004, 0.3] }, pad: { inst: 'strings', vol: 0.05, wet: 0.4, ease: 0.12, tail: 0.35, low: 180, pump: true }, bass: { inst: 'roll', vol: 0.5, range: [33, 50], mono: true, pump: true }, deep: { inst: 'deep', vol: 0.5, range: [33, 50], mono: true },
-    kick: { hit: 'Kick', vol: 0.46 }, snare: { hit: 'Gate', vol: 0.36, wet: 0.2 }, clap: { hit: 'Clap', vol: 0.423, pan: 0.1, wet: 0.25, from: 0.58 }, hat: { hit: 'Hat', vol: 0.418, pan: 0.2, choke: 'hat' }, open: { hit: 'Open', vol: 0.232, pan: 0.2, choke: 'hat', from: 0.36 }, shake: { hit: 'Shake', vol: 0.213, pan: -0.4, from: 0.64 }, click: { hit: 'Click', vol: 0.16, pan: -0.3, wet: 0.4, echo: 0.3 },
+    kick: { hit: 'Kick', vol: 0.423 }, snare: { hit: 'Gate', vol: 0.36, wet: 0.2 }, clap: { hit: 'Clap', vol: 0.423, pan: 0.1, wet: 0.25, from: 0.58 }, hat: { hit: 'Hat', vol: 0.418, pan: 0.2, choke: 'hat' }, open: { hit: 'Open', vol: 0.232, pan: 0.2, choke: 'hat', from: 0.36 }, shake: { hit: 'Shake', vol: 0.213, pan: -0.4, from: 0.64 }, click: { hit: 'Click', vol: 0.16, pan: -0.3, wet: 0.4, echo: 0.3 },
     tomA: { hit: 'Tom', vol: 0.32, pan: -0.35, rate: 1.3, wet: 0.25 }, tomB: { hit: 'Tom', vol: 0.34, rate: 1, wet: 0.25 }, tomC: { hit: 'Tom', vol: 0.36, pan: 0.35, rate: 0.76, wet: 0.25 }, crash: { hit: 'Crash', vol: 0.218, pan: -0.15, wet: 0.3 }, rise: { hit: 'Rise', vol: 0.12, wet: 0.3 },
   },
   parts: {
@@ -114,15 +114,15 @@ const roof = song({
 
 // ── two: the arcade ──
 const arcade = song({
-  name: 'One More Coin', key: 'F#', bpm: 128, swing: 0.08, pump: 0.3, pumpBy: 'kick', echo: { steps: 3, back: 0.24, top: 3000, wide: 0.6 },
+  name: 'One More Coin', key: 'F#', bpm: 128, level: 0.68, swing: 0.08, pump: 0.3, pumpBy: 'kick', echo: { steps: 3, back: 0.24, top: 3000, wide: 0.6 },
   chords: {
     'F#m9': [42, 57, 61, 64, 68], 'F#m7': [42, 57, 61, 64, 66], E6: [40, 56, 59, 61, 64], DM9: [38, 57, 61, 64, 66], 'C#m7': [37, 56, 59, 61, 64], Bm9: [35, 57, 61, 62, 66], 'C#7s': [37, 56, 59, 61, 66], 'C#7': [37, 56, 59, 61, 65],
     B7: [35, 57, 61, 63, 66], AM9: [33, 56, 59, 61, 64], E9s: [40, 57, 59, 62, 66], BM9: [35, 58, 61, 63, 66], 'G#m9': [44, 59, 63, 66, 70], EM9: [40, 56, 59, 63, 66],
   },
   mix: {
     lead: { inst: 'hopper', vol: 0.609, pan: 0.06, wet: 0.14, echo: 0.22, mono: true, vib: [6, 0.006, 0.2], glide: 0.025 }, bells: { inst: 'bells', vol: 0.2, pan: 0.25, wet: 0.35, echo: 0.3 }, chip: { inst: 'chip', vol: 0.11, pan: -0.32, wet: 0.12, echo: 0.25 }, ripple: { inst: 'chip', vol: 0.07, pan: 0.38, wet: 0.2, echo: 0.2, strum: 0.029 }, wire: { inst: 'wire', vol: 0.12, pan: 0.28, wet: 0.12, strum: 0.004 },
-    high: { inst: 'strings', vol: 0.085, pan: -0.2, wet: 0.35, from: 0.62, ease: 0.06, tail: 0.25 }, pad: { inst: 'strings', vol: 0.042, wet: 0.35, ease: 0.08, tail: 0.3, low: 180, pump: true }, bass: { inst: 'rubber', vol: 0.393, range: [33, 50], mono: true }, deep: { inst: 'deep', vol: 0.5, range: [33, 50], mono: true },
-    kick: { hit: 'Boom', vol: 0.6 }, snare: { hit: 'Crack', vol: 0.453, wet: 0.1 }, clap: { hit: 'Clap', vol: 0.669, pan: -0.08, wet: 0.2 }, hat: { hit: 'Tss', vol: 0.506, pan: 0.24, choke: 'hat' }, open: { hit: 'Open', vol: 0.331, pan: 0.24, choke: 'hat', from: 0.4 }, shake: { hit: 'Shake', vol: 0.316, pan: -0.4, from: 0.64 }, cow: { hit: 'Cow', vol: 0.334, pan: -0.42, wet: 0.12, from: 0.38 }, click: { hit: 'Click', vol: 0.389, pan: 0.42, wet: 0.2 },
+    high: { inst: 'strings', vol: 0.085, pan: -0.2, wet: 0.35, from: 0.62, ease: 0.06, tail: 0.25 }, pad: { inst: 'strings', vol: 0.042, wet: 0.35, ease: 0.08, tail: 0.3, low: 180, pump: true }, bass: { inst: 'rubber', vol: 0.322, range: [33, 50], mono: true }, deep: { inst: 'deep', vol: 0.5, range: [33, 50], mono: true },
+    kick: { hit: 'Boom', vol: 0.528 }, snare: { hit: 'Crack', vol: 0.453, wet: 0.1 }, clap: { hit: 'Clap', vol: 0.669, pan: -0.08, wet: 0.2 }, hat: { hit: 'Tss', vol: 0.506, pan: 0.24, choke: 'hat' }, open: { hit: 'Open', vol: 0.331, pan: 0.24, choke: 'hat', from: 0.4 }, shake: { hit: 'Shake', vol: 0.316, pan: -0.4, from: 0.64 }, cow: { hit: 'Cow', vol: 0.334, pan: -0.42, wet: 0.12, from: 0.38 }, click: { hit: 'Click', vol: 0.389, pan: 0.42, wet: 0.2 },
     tomA: { hit: 'Tom', vol: 0.28, pan: -0.35, rate: 1.7, wet: 0.12 }, tomB: { hit: 'Tom', vol: 0.3, rate: 1.3, wet: 0.12 }, tomC: { hit: 'Tom', vol: 0.32, pan: 0.35, rate: 0.95, wet: 0.12 }, crash: { hit: 'Crash', vol: 0.344, pan: 0.15, wet: 0.2 }, rise: { hit: 'Rise', vol: 0.11, wet: 0.2 },
   },
   parts: {

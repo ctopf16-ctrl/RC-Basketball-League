@@ -62,7 +62,7 @@ export const kit = {
 
 // ── one: a stomp in A, all swagger ──
 const boots = song({
-  name: 'Tin Boots', key: 'A', bpm: 95, swing: 0.3, echo: { steps: 3, back: 0.26, top: 2300, wide: 0.5 },
+  name: 'Tin Boots', key: 'A', bpm: 95, level: 0.96, swing: 0.3, echo: { steps: 3, back: 0.26, top: 2300, wide: 0.5 },
   chords: { Am7: [33, 57, 60, 64, 67], D9: [38, 57, 60, 64, 66], F7: [41, 57, 60, 63, 65], E7: [40, 56, 59, 62, 64], 'E7+': [40, 56, 59, 62, 67], C: [36, 55, 60, 64, 67], 'G/B': [35, 55, 59, 62, 67], G: [43, 55, 59, 62, 67], Dm7: [38, 57, 60, 62, 65], G7: [43, 55, 59, 62, 65], C6: [36, 57, 60, 64, 67], Bb7: [46, 56, 58, 62, 65] },
   mix: {
     riff: { inst: 'amp', vol: 0.42, pan: -0.14, wet: 0.08, mono: true, glide: 0.035 }, slide: { inst: 'amp', vol: 0.521, pan: 0.32, wet: 0.25, echo: 0.2, mono: true, vib: [5.2, 0.008, 0.16], glide: 0.05 },
@@ -133,7 +133,7 @@ const boots = song({
 
 // ── two: a work song in E, dragging one foot ──
 const crane = song({
-  name: 'Heave the Crane', key: 'E', bpm: 78, steps: 12, beat: 3, echo: { steps: 2, back: 0.24, top: 2100, wide: 0.55 },
+  name: 'Heave the Crane', key: 'E', bpm: 78, level: 1.04, steps: 12, beat: 3, echo: { steps: 2, back: 0.24, top: 2100, wide: 0.55 },
   chords: { Em: [40, 55, 59, 64], Am6: [45, 54, 57, 60, 64], Am: [45, 57, 60, 64], C7: [36, 55, 58, 60, 64], B7: [35, 54, 57, 59, 63], F7: [41, 53, 57, 60, 63], G: [43, 55, 59, 62], 'D/F#': [42, 54, 57, 62], 'B7/D#': [39, 54, 57, 59, 63], C: [36, 55, 60, 64], 'G/B': [47, 55, 59, 62], Cm6: [36, 55, 57, 60, 63], A7: [45, 55, 57, 61, 64], 'F#7': [42, 54, 58, 61, 64] },
   mix: {
     bone: { inst: 'bone', vol: 0.4, pan: 0.12, wet: 0.2, mono: true, vib: [4.8, 0.006, 0.25], glide: 0.06 }, tubes: { inst: 'tubes', vol: 0.423, pan: -0.28, wet: 0.2, echo: 0.14, human: 0.008 }, harp: { inst: 'harp', vol: 0.2, pan: 0.3, wet: 0.3, echo: 0.22, mono: true, vib: [5.2, 0.008, 0.2], scoop: -0.8, glide: 0.05 },

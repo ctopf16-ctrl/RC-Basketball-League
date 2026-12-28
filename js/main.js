@@ -10,6 +10,7 @@ import { People } from '../net/people.js';
 import { ROOFTOP } from '../net/state.js';
 import * as audio from '../sound/index.js';
 import { buzz, game } from '../pad/pad.js';
+import { button } from './dunk.js';
 
 const $ = (id) => document.getElementById(id), body = document.body;
 const coarse = matchMedia('(pointer: coarse)').matches, calmOS = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -25,12 +26,12 @@ const keep = () => { try { localStorage.setItem('rcbl', JSON.stringify(save)); }
 const dark = { look: 'day' }; try { dark.look = localStorage.getItem('rcbl-look') || 'day'; } catch {} if (query.has('look')) dark.look = query.get('look'); if (dark.look !== 'night') dark.look = 'day';
 const look = () => dark.look === 'night' ? ver.night : ver.look;
 let ver = dress(save.version, dark.look === 'night'), built = save.version + dark.look;
-let stage, m, crew = null, sync = null, mine = 0, looks = null, acc = 0, last = 0, paused = false, view = 'menu', toastT = 0;
+let stage, m, crew = null, sync = null, mine = 0, looks = null, acc = 0, last = 0, paused = false, view = 'menu', toastT = 0, slowly = 0; // slowly: seconds of slow motion left, after a slam of yours
 try { stage = new Stage($('view'), coarse, look()); } catch (e) { console.error(e); $('nogl').hidden = false; throw e; }
 
 // ── screens ──
 const show = (v) => { view = v; body.dataset.view = v; document.querySelectorAll('[data-screen]').forEach(s => { s.hidden = s.dataset.screen !== v; }); };
-const newMatch = (o) => { m = new Match(o); stage.setCars(m, save, mine, looks); stage.fresh = true; acc = 0; };
+const newMatch = (o) => { m = new Match(o); stage.setCars(m, save, mine, looks); stage.fresh = true; acc = slowly = 0; };
 const FLAT = ['menu', 'settings', 'howto', 'other']; // plain pages with no court behind them
 function menu(v = 'setup', id = save.version) {
   if (!m || !m.showroom) { newMatch({ practice: true }); m.showroom = true; const c = m.cars[0]; Object.assign(c.p, { x: 14, z: 0 }); Object.assign(c.prev.p, c.p); m.phase = 'play'; m.grab(c); for (let i = 0; i < 40; i++) m.step({ steer: 0, throttle: 0 }); }
@@ -44,6 +45,8 @@ function version(id) {
 }
 function words() { // everything on screen that depends on the version
   document.title = ver.name + ' · RC Basketball League';
+  document.querySelector('[data-screen=setup]').dataset.type = ver.type || 'classic'; document.querySelectorAll('[data-shots]').forEach((q) => { q.hidden = !!ver.type; });
+  document.querySelector('[data-pick=mode] button[value="0"]').textContent = ver.type === 'dunk' ? 'Free play' : 'Free shoot';
   $('title').textContent = ver.name; $('lead').textContent = ver.lead;
   $('howShoot').innerHTML = ver.how.map(([a, b]) => `<li><b>${a}.</b> ${b}</li>`).join('');
   $('howKeys').innerHTML = ver.keys.map((r) => `<tr>${r.map((c, i) => i ? `<td>${c}</td>` : `<th>${c}</th>`).join('')}</tr>`).join('');
@@ -95,9 +98,9 @@ function hud(force) {
   put('s0', m.score[0]); put('s1', m.score[1]);
   const t = m.practice || m.overtime ? m.clock : Math.ceil(m.clock); put('clock', (m.overtime ? '+' : '') + Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0'));
   $('clock').classList.toggle('low', !m.practice && !m.overtime && m.clock < 10);
-  const held = m.owner === me, aims = m.shot === 'aim', up = me.arms.map(a => a.state === 'up' ? a.q : null), on = aims && (up[0] !== null || up[1] !== null), popped = m.ball.pop === me;
-  $('dial').hidden = !on; if (held && !pad.slide && pad.kind !== 'touch') pad.aim = 0.45; pad.slide = held && aims; $('tyres').classList.toggle('ball', held); $('tyres').classList.toggle('slide', held && aims); $('tyres').classList.toggle('hot', popped); $('tyres').classList.toggle('good', held && !!stage.good);
-  put('padL', held ? ver.pads[0] : 'L'); put('mid', !held ? 'Flip' : popped ? 'Hit it' : ver.pads[1]); put('padR', held ? ver.pads[2] : 'R');
+  const word = m.dunks ? button(m, me) : null, held = m.owner === me || (!!word && (word[1] || m.ball.oop?.team === me.team)), aims = m.shot === 'aim', up = me.arms.map(a => a.state === 'up' ? a.q : null), on = aims && (up[0] !== null || up[1] !== null), popped = m.ball.pop === me, squat = me.dunk?.squat || 0;
+  $('dial').hidden = !on && !squat; if (squat) { $('needle').style.height = `${4 + 96 * squat}%`; put('range', m.aim(me).three ? '3 points' : '2 points'); } if (held && !pad.slide && pad.kind !== 'touch') pad.aim = 0.45; pad.slide = held && aims; $('tyres').classList.toggle('ball', held); $('tyres').classList.toggle('slide', held && aims); $('tyres').classList.toggle('hot', popped); $('tyres').classList.toggle('good', held && !!stage.good);
+  put('padL', held ? ver.pads[0] : 'L'); put('mid', word ? word[0] : !held ? 'Flip' : popped ? 'Hit it' : ver.pads[1]); put('padR', held ? ver.pads[2] : 'R');
   if (on) { // a bar that fills with the distance: the angle is always the same
     const q = up[0] ?? up[1]; $('needle').style.height = `${4 + 96 * q}%`; put('range', up[0] !== null && up[1] !== null ? (m.aim(me).three ? '3 points' : '2 points') : up[0] !== null ? 'Bends left' : 'Bends right');
   }
@@ -106,8 +109,10 @@ const ANYONE = ['basket', 'block', 'count', 'go', 'overtime', 'over']; // what p
 function announce(e) {
   const me = m.cars[mine]; if (crew?.watch && !ANYONE.includes(e.type)) return;
   switch (e.type) {
-    case 'basket': toast(e.dunk ? 'Drop-in dunk' : e.volley ? 'Volley' : e.back ? 'Over the shoulder' : e.hook && e.pop ? 'Roll shot' : e.flip ? 'Flip shot' : e.pop ? 'Pop shot' : e.hook ? 'Hook shot' : e.swish ? 'Swish' : e.by ? 'Bucket' : 'Lucky bounce', `${e.by ? who(e.by) : TEAMS[e.team].name}, +${e.pts}${e.assist ? `, assist ${who(e.assist).toLowerCase()}` : ''}`, 't' + e.team, 2.2); buzz(e.team === me.team ? 60 : 20); break;
+    case 'basket': if (e.slam && e.by === me && !sync && !save.calm) slowly = 0.6;
+      toast(e.slam ? (e.tricks > 1 ? 'Double flip ' : e.tricks ? 'Flip ' : '') + (e.oop ? (e.tricks ? 'alley-oop' : 'Alley-oop') : e.pts - e.tricks > 2 ? (e.tricks ? 'long-range slam' : 'Long-range slam') : e.tricks ? 'slam' : 'Slam') : e.dunk ? 'Drop-in dunk' : e.volley ? 'Volley' : e.back ? 'Over the shoulder' : e.hook && e.pop ? 'Roll shot' : e.flip ? 'Flip shot' : e.pop ? 'Pop shot' : e.hook ? 'Hook shot' : e.swish ? 'Swish' : e.by ? 'Bucket' : 'Lucky bounce', `${e.by ? who(e.by) : TEAMS[e.team].name}, +${e.pts}${e.assist ? `, assist ${who(e.assist).toLowerCase()}` : ''}`, 't' + e.team, 2.2); buzz(e.team === me.team ? 60 : 20); break;
     case 'pop': case 'smack': if (e.car === me) buzz(e.type === 'pop' ? 12 : 30); break;
+    case 'jump': case 'lob': case 'leap': case 'trick': case 'meet': if (e.car === me) buzz(e.type === 'meet' ? 30 : 14); break;
     case 'steal': if (e.car === me) { toast('Took it', '', `t${me.team} small`, 1); buzz(25); } else if (e.victim === me) { toast('They took it', '', `t${1 - me.team} small`, 1); buzz(40); } break;
     case 'fake': if (e.car === me && e.q > 0.08) { toast('Pump fake', '', 'small', 0.7); buzz(12); } break;
     case 'block': toast('Blocked', who(e.car), 't' + e.car.team, 1.2); break;
@@ -135,10 +140,10 @@ function frame(t) {
   if (view === 'idle' || FLAT.includes(view)) return; const live = view === 'play' || view === 'over' || (sync && view === 'pause');
   if (live && !paused) {
     const me = m.cars[mine], inp = view === 'play' ? read(dt) : still, wait = sync?.waiting;
-    sync?.begin(dt); acc += dt; while (acc >= STEP) { if (!sync) m.step(inp); else if (!wait) sync.step(inp); acc -= STEP; }
+    sync?.begin(dt); slowly = Math.max(0, slowly - dt); acc += dt * (slowly ? 0.35 : 1); while (acc >= STEP) { if (!sync) m.step(inp); else if (!wait) sync.step(inp); acc -= STEP; }
     if (sync) { sync.flush(); net.waiting(wait); }
     for (const e of m.events.splice(0)) { stage.event(e); audio.sound(e, me); announce(e); }
-    hud(); if (view === 'play') audio.drive({ speed: Math.abs(me.speed) / CAR.maxSpeed, air: !me.grounded, drift: me.drifting, flip: me.flip.t < FLIP.time, holding: m.owner === me }); audio.scene({ rush: !m.practice && m.phase !== 'over' && (m.overtime || m.clock <= 20) });
+    hud(); if (view === 'play') audio.drive({ speed: Math.abs(me.speed) / CAR.maxSpeed, air: !me.grounded, drift: me.drifting, flip: me.flip.t < FLIP.time, holding: m.owner === me, squat: me.dunk?.squat || 0 }); audio.scene({ rush: !m.practice && m.phase !== 'over' && (m.overtime || m.clock <= 20) });
     if (toastT > 0 && (toastT -= dt) <= 0) $('toast').className = '';
     if (raw < 0.2) stage.pace(raw * 1000);
   }

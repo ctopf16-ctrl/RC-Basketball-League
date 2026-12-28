@@ -1,4 +1,4 @@
-// What makes nine games sound like one league: they all bounce the same ball, hit the same rims, cheer with the same voices and drive the same toy cars.
+// What makes twelve games sound like one league: they all bounce the same ball, hit the same rims, cheer with the same voices and drive the same toy cars.
 // Everything here takes settings, so a game can move it to its own place: a wooden floor or a tin one, cords or chains, a big hall or an open beach.
 // k is the take: pass 0, 1, 2... (see `many`) and each comes out a little different, the way the real thing does.
 import { PI, TAU, LO, sin, exp, tanh, min, max, floor, round, rnd, hiss, clamp, wave, Filt, ring, burst, drop, drive, breath, engine, whirr, squeal, voices, clapping, saw, osc, sine } from './draw.js';

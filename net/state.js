@@ -88,7 +88,7 @@ export const ROOFTOP = {
     same: (a, b) => a[2] === b[2],
   },
   parts: (m) => [...m.cars.flatMap((c) => [{ o: c.p, p: c.prev.p, k: V3, far: 9 }, { o: c.f, p: c.prev.f, k: V3, far: 1.2 }, { o: c.u, p: c.prev.u, k: V3, far: 1.2 }]), { o: m.ball.p, p: m.ball.prev, k: V3, far: 12 }],
-  mine: ['flip', 'pop', 'smack', 'shoot', 'throw', 'pass', 'fake'],
+  mine: ['flip', 'pop', 'smack', 'shoot', 'throw', 'pass', 'fake', 'jump', 'leap', 'trick', 'lob', 'slam'],
 };
 // Twin Stick: the same cars, but the controls are two sticks and a count of how often each was let go
 export const TWINSTICK = {

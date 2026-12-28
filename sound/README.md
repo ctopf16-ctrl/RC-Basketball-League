@@ -1,6 +1,6 @@
 # How the league sounds
 
-No audio files: every sound and every song is drawn in code when a game opens. One engine for all nine games, one pair of files for each.
+No audio files: every sound and every song is drawn in code when a game opens. One engine for all twelve games, one pair of files for each.
 
 | File | What is in it |
 |---|---|
@@ -14,9 +14,9 @@ No audio files: every sound and every song is drawn in code when a game opens. O
 | `sets/<game>.songs.js` | the same game's music: `songs`, `play` (instruments), `kit` (drums), `loud` |
 | `../tools/listen/` | records and measures all of it: `node tools/listen/listen.mjs check|sounds|cues|song|match <game>` |
 
-Games: `aim` Rooftop, `flip` Flip Shot, `pop` Pop Shot, `quick` Quick Flick, `sling` Slingshot, `strip` Night Court, `beach` Block Party, `yard` Junkyard, `air` Big Air.
+Games: `aim` Rooftop, `flip` Flip Shot, `pop` Pop Shot, `jump` Jump Slam, `ramp` Ramp Slam, `oop` Alley-Oop, `quick` Quick Flick, `sling` Slingshot, `strip` Night Court, `beach` Block Party, `yard` Junkyard, `air` Big Air.
 
-## One league, nine places
+## One league, twelve places
 
 **The same in every game**, so they belong together:
 

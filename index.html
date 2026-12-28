@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>RC Basketball League</title>
-<meta name="claude:search" content="A 3D arcade basketball game played with remote-control stunt cars, on phone or computer. Flip for speed and to take the ball off a rival, then set the distance and shoot, throw it with a flip, pop it up and hit it, or drive up the wall and drop through the big D-shaped hoop. Eight games with different courts and ways to shoot. Play computer drivers in 1v1, 2v2 or 3v3, or friends online. Car basketball, RC car sports game, car ball.">
+<meta name="claude:search" content="A 3D arcade basketball game played with remote-control stunt cars, on phone or computer. Flip for speed and to take the ball off a rival, then set the distance and shoot, throw it with a flip, pop it up and hit it, or drive up the wall and drop through the big D-shaped hoop. Eleven games with different courts and ways to shoot. Play computer drivers in 1v1, 2v2 or 3v3, or friends online. Car basketball, RC car sports game, car ball.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="description" content="Car basketball with dual-axle stunt cars. Play on your phone or computer.">
 <meta name="theme-color" content="#2b2a6b">
@@ -24,6 +24,7 @@
   <h1>RC Basketball League</h1>
   <div class="types">
     <section data-type="classic"><h2>Classic</h2><div><button class="tile" data-open="aim"><img src="pics/aim.jpg" alt="" width="480" height="340"><span><b>Rooftop</b><small>Set the distance</small></span></button><button class="tile" data-open="flip"><img src="pics/flip.jpg" alt="" width="480" height="340"><span><b>Flip Shot</b><small>Your flip throws it</small></span></button><button class="tile" data-open="pop"><img src="pics/pop.jpg" alt="" width="480" height="340"><span><b>Pop Shot</b><small>Pop it up, hit it</small></span></button></div></section>
+    <section data-type="dunk"><h2>Dunks</h2><div><button class="tile" data-open="jump"><img src="pics/jump.jpg" alt="" width="480" height="340"><span><b>Jump Slam</b><small>Your car jumps</small></span></button><button class="tile" data-open="ramp"><img src="pics/ramp.jpg" alt="" width="480" height="340"><span><b>Ramp Slam</b><small>Fly off a ramp</small></span></button><button class="tile" data-open="oop"><img src="pics/oop.jpg" alt="" width="480" height="340"><span><b>Alley-Oop</b><small>Lob it, go get it</small></span></button></div></section>
     <section data-type="sticks"><h2>Two sticks</h2><div><a class="tile" href="twinstick/index.html?v=quick"><img src="pics/quick.jpg" alt="" width="480" height="340"><span><b>Quick Flick</b><small>Let go to throw</small></span></a><a class="tile" href="twinstick/index.html?v=sling"><img src="pics/sling.jpg" alt="" width="480" height="340"><span><b>Slingshot</b><small>Pull back to shoot</small></span></a></div></section>
     <section data-type="street"><h2>One button</h2><div><a class="tile" href="shoebox/index.html"><img src="pics/shoebox.jpg" alt="" width="480" height="340"><span><b>Night Court</b><small>Time your shot</small></span></a><a class="tile" href="shoebox/index.html?v=blocks"><img src="pics/blocks.jpg" alt="" width="480" height="340"><span><b>Block Party</b><small>Fly up, block it</small></span></a><a class="tile" href="junkyard/index.html"><img src="pics/junkyard.jpg" alt="" width="480" height="340"><span><b>Junkyard</b><small>Stretch up, block it</small></span></a></div></section>
   </div>
@@ -43,7 +44,7 @@
   </div>
   <button class="go" data-do="play">Play</button>
 </main>
-<script>{ const q = new URLSearchParams(location.search), hide = (s, v) => { document.querySelector(`[data-screen=${s}]`).hidden = v; }; if (q.has('net')) hide('menu', true); else if (['aim', 'flip', 'pop'].includes(q.get('v'))) { hide('menu', true); hide('setup', false); } } // the right screen from the first moment</script>
+<script>{ const q = new URLSearchParams(location.search), hide = (s, v) => { document.querySelector(`[data-screen=${s}]`).hidden = v; }; if (q.has('net')) hide('menu', true); else if (['aim', 'flip', 'pop', 'jump', 'ramp', 'oop'].includes(q.get('v'))) { hide('menu', true); hide('setup', false); } } // the right screen from the first moment</script>
 
 <main data-screen="settings" class="flat page" hidden>
   <nav class="edge"><button data-do="back">All games</button></nav>
@@ -69,6 +70,7 @@
     <li><b>Take it off a rival</b> by flipping or zipping into them. Just bumping them does nothing.</li>
   </ul>
   <ul data-type="classic"><li><b>Rooftop</b> Hold Shoot, slide up to throw further, let go.</li><li><b>Flip Shot</b> Flip and the ball flies. Drive faster to throw further.</li><li><b>Pop Shot</b> Tap to pop the ball up, tap again to hit it.</li></ul>
+  <ul data-type="dunk"><li><b>Jump Slam</b> Hold to squat, let go to jump, tap above the rim.</li><li><b>Ramp Slam</b> Fly off a ramp, tap when the rim lights up.</li><li><b>Alley-Oop</b> Tap to lob it, tap again to jump and meet it.</li></ul>
   <ul data-type="sticks"><li><b>Quick Flick</b> A stick for the wheels on each side. Let go of both to throw the ball.</li><li><b>Slingshot</b> The same two sticks. Pull both back to aim, let go to shoot.</li></ul>
   <ul data-type="street"><li><b>Night Court</b> Hold the button, let go when the cross is in the hoop.</li><li><b>Block Party</b> Night Court, with ramps that send you up to block.</li><li><b>Junkyard</b> Night Court, where your car stands up to knock shots down.</li></ul>
   <p>Each game’s own page has the controls and the finer points.</p>
@@ -100,9 +102,9 @@
   <ul>
     <li><b>Block.</b> Flip at a ball in the air to bat it or block a shot.</li>
     <li><b>Drift.</b> The car only slides while you hold Drift. Use it to swing round tight corners.</li>
-    <li><b>Dunk.</b> Drive up the wall beside the hoop, turn across above the rim and let go. The net only opens downwards.</li>
+    <li data-shots><b>Dunk.</b> Drive up the wall beside the hoop, turn across above the rim and let go. The net only opens downwards.</li>
     <li><b>After a basket.</b> The side that was scored on starts from its own end with the ball. Only the start of the game and overtime are a race for the middle. If you scored, use the pause to get back.</li>
-    <li><b>Score.</b> Two inside the arc or by dunk, three from outside. Tied at the buzzer? Next basket wins.</li>
+    <li data-shots><b>Score.</b> Two inside the arc or by dunk, three from outside. Tied at the buzzer? Next basket wins.</li>
   </ul>
   <table>
     <tr><th></th><th>Keyboard</th><th>Phone</th><th>Xbox controller</th></tr>
@@ -147,6 +149,6 @@
   <table><thead><tr><th></th><th>Points</th><th>Shots</th><th>Steals</th><th>Blocks</th></tr></thead><tbody id="box"></tbody></table>
   <button class="go" data-do="again">Rematch</button><nav><button data-do="menu">Menu</button></nav>
 </main>
-<script src="fresh.js" data-files="main bots carmodel config input other pages render sim versions ../net/state ../net/sync ../net/people ../pad/pad ../pad/controls ../night/stage ../night/roof ../night/flip ../night/pop ../shoebox/js/glow ../shoebox/js/kit ../shoebox/js/stage ../shoebox/js/config ../shoebox/js/sim ../shoebox/js/bots ../sound/index ../sound/desk ../sound/band ../sound/draw ../sound/family ../sound/inst ../sound/worker ../sound/sets/aim ../sound/sets/aim.songs ../sound/sets/flip ../sound/sets/flip.songs ../sound/sets/pop ../sound/sets/pop.songs"></script>
+<script src="fresh.js" data-files="main bots carmodel config dunk input other pages props render sim versions ../net/state ../net/sync ../net/people ../pad/pad ../pad/controls ../night/stage ../night/roof ../night/flip ../night/pop ../night/jump ../night/ramp ../night/oop ../shoebox/js/glow ../shoebox/js/kit ../shoebox/js/stage ../shoebox/js/config ../shoebox/js/sim ../shoebox/js/bots ../sound/index ../sound/desk ../sound/band ../sound/draw ../sound/family ../sound/inst ../sound/worker ../sound/sets/aim ../sound/sets/aim.songs ../sound/sets/flip ../sound/sets/flip.songs ../sound/sets/pop ../sound/sets/pop.songs ../sound/sets/jump ../sound/sets/jump.songs ../sound/sets/ramp ../sound/sets/ramp.songs ../sound/sets/oop ../sound/sets/oop.songs"></script>
 </body>
 </html>

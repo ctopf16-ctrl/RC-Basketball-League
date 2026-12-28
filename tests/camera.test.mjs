@@ -78,3 +78,11 @@ test('ball camera: the arrow lies in front of the nose and points the way the ca
     assert.ok(top > 5); s.nose(c, (a, b) => b, false); assert.equal(s.way.visible, false);
   }
 });
+
+test('jumping high in the middle of the court, the camera stays straight behind the car', async () => {
+  const { Stage } = await import('../js/render.js'), { Match, STEP } = await import('../js/sim.js'); globalThis.innerWidth = 1280; globalThis.innerHeight = 720;
+  const m = new Match({ practice: true, seed: 5, shot: 'jump' }), c = m.cars[0], v = () => new T.Vector3(), p = v(); let top = 0; m.phase = 'play'; Object.assign(c.p, { x: 14, y: 1, z: 0 }); c.f = { x: 1, y: 0, z: 0 }; c.v = { x: 18, y: 0, z: 0 }; m.grab(c);
+  const s = Object.assign(Object.create(Stage.prototype), { camera: new T.PerspectiveCamera(66, 16 / 9, 0.1, 900), cars: [{ root: { position: p } }], dir: v(), cam: v(), look: v(), yaw: 0, climb: 0, air: 0, shake: 0, t: 0, fresh: true });
+  for (let i = 0; i < 100; i++) { for (let k = 0; k < 1 / 60 / STEP - 0.5; k++) { const b = i > 24 && i < 52; m.step({ ...idle, throttle: 1, left: b, right: b }); } m.events.length = 0; p.copy(c.p); s.view(m, c, 1 / 60, { calm: true }, m.ball.p.x, m.ball.p.y, m.ball.p.z); top = Math.max(top, c.p.y); assert.ok(Math.abs(s.yaw) < 0.1, `turned ${s.yaw.toFixed(2)} at ${c.p.y.toFixed(1)} high`); }
+  assert.ok(top > 9, `jumped ${top.toFixed(1)}`);
+});

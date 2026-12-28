@@ -135,11 +135,9 @@ test('keys: letting go flicks, holding Space lets go gently, A and D turn, and a
   const [f, g, h] = keysFor([[['KeyS', 'ArrowDown'], 6], [['KeyS', 'ArrowDown'], 30], [[], 1]], true); assert.ok(g[0] < f[0] && f[0] <= -TWIN.pullFrom); assert.ok(h[2] <= -TWIN.pullFrom && h[3] === h[2] && h[4] !== g[4] && h[5] !== g[5]);
   const [, i0, i1, i2] = keysFor([[['KeyS'], 6], [['KeyS', 'ArrowDown'], 80], [['KeyS', 'ArrowDown'], 85], [['KeyS', 'ArrowDown'], 85]], true); assert.ok(i0[0] < -0.9 && i1[0] > -0.4 && i2[0] < -0.9 && i0[0] === i0[1], `the sweep keeps going, both sides together: ${i0[0]} ${i1[0]} ${i2[0]}`);
 });
-test('gamepad: a stick that springs back is a flick, one eased back is not', () => {
-  const run = (ys) => { clearTwinQuiet(); let r; const from = twin.side[0].n; for (const y of ys) r = readTwin(1 / 60, new Set(), { axes: [0, -y, 0, 0], buttons: [] }).twin; return { n: (twin.side[0].n - from + 4) % 4, f: twin.side[0].f, v: r[0] }; };
-  const up = [0.3, 0.8, 1, 1, 1, 1], snap = run([...up, 0.6, 0.1, 0, 0]); assert.ok(snap.n === 1 && snap.f === 1 && snap.v === 0, JSON.stringify(snap)); assert.equal(run([...up, 0.4, -0.1, 0]).n, 1, 'a little overshoot is fine');
-  for (const T of [0.35, 0.5, 0.75, 1]) assert.equal(run([...up, ...Array.from({ length: Math.round(T * 60) }, (_, i) => (1 + Math.cos(Math.PI * i / T / 60)) / 2), 0, 0, 0]).n, 0, `eased back over ${T}`);
-  const slow = run([...up, ...Array.from({ length: 24 }, (_, i) => 1 - i / 24), 0]); assert.equal(slow.n, 0); assert.equal(run([...up, 0.2, -0.6, -1, -1]).n, 0, 'straight into reverse is not a flick');
+test('controller: the sticks only turn the wheels, however they are let go', () => {
+  const run = (ys, sling) => { clearTwinQuiet(); twin.sling = sling; const from = twin.side.map((s) => s.n); let r; for (const y of ys) { r = readTwin(1 / 60, new Set(), { axes: [0, -y, 0, -y], buttons: [], flip: [false, false] }).twin; assert.deepEqual([r[4], r[5]], from); } return r; };
+  for (const sling of [false, true]) for (const k of [1, -1]) for (const path of [[1, 1, 1, 0], [1, 1, 0.6, 0.1, 0, 0], [1, 1, 0.4, -0.1, 0], [1, 1, 0.2, -0.6, -1], [0.3, 0]]) { const r = run(path.map((y) => y * k), sling), end = path.at(-1) * k || 0; assert.deepEqual([r[0], r[1]], [end, end]); } twin.sling = false;
 });
 test('a pretend person with slow eyes and uneven thumbs can play both', () => {
   for (const shot of ['flip', 'aim']) { let a = 0, b = 0; for (const s of [1, 2, 3, 4]) { const f = free(shot, s, 45); a += f.basket; b += f.shoot; } console.log(`${shot}: ${a}/${b} in three minutes`); assert.ok(a >= 14 && a / b > 0.6, `${shot} ${a}/${b}`); }

@@ -157,7 +157,7 @@ export default {
     // two sticks and the piano count you in. On Go somebody drops the record
     count(d, e) { d.hit('stick', 0.5, { vary: 0.01, wet: 0.3 }); if (e.n < 3) d.hit('stick', 0.2, { at: 0.4, vary: 0.02, wet: 0.3 }); d.bell([d.key + 60], 0.26, { len: 0.2 }); },
     go(d, e) { if (!e.start) return d.hit('stick', 0.1, { rate: 0.9, wet: 0.3 }); d.hit('scratch', 0.3, { wet: 0.2 }); d.bell([d.key + 60, d.key + 67, d.key + 72], 0.26, { gap: 0.02, last: 0.6 }); d.hit('whistle', 0.12, { wet: 0.7 }); d.hit('one', 0.3, { at: 0.12, pan: -0.4, wet: 0.5 }); d.hit('claps', 0.35, { at: 0.2 }); d.swell(0.7, 1.4); },
-    tick(d, e) { const last = e.n < 4; d.hit('stick', last ? 0.68 : 0.31 + (e.n & 1) * 0.05, { rate: (last ? 1.1 + (3 - e.n) * 0.12 : e.n & 1 ? 0.84 : 0.94), vary: 0, wet: 0.2 }); if (last) d.bell([d.tones(4, 67)[4 - e.n]], 0.24, { len: 0.12 }); },
+    tick(d, e) { const last = e.n < 4; d.hit('stick', last ? 0.68 : 0.31 + (e.n & 1) * 0.05, { rate: (last ? 1.1 + (3 - e.n) * 0.12 : e.n & 1 ? 0.84 : 0.94), vary: 0, wet: 0.2 }); if (last) d.bell([d.tones(4, 67)[3 - max(0, e.n)]], 0.24, { len: 0.12 }); },
     buzzer(d) { d.dip(0.3, 1.2); d.hit('horn', 0.36, { vary: 0, wet: 0.6 }); },
     overtime(d) { d.hit('scratch', 0.3, { at: 0.05 }); d.hit('ooh', 0.34, { at: 0.25, wet: 0.5 }); for (const at of [0.62, 0.92, 1.22]) { d.hit('boards', 0.34, { at }); d.hit('stick', 0.16, { at }); } d.swell(1, 1.8); }, // feet on the floor
     over(d, e, x) {

@@ -139,7 +139,7 @@ export default {
     },
     count(d, e) { d.bell([d.key + (d.key > 6 ? 60 : 72)], 0.24, { len: 0.16 }); d.hit('dial', 0.34, { vary: 0 }); d.hit('fold', 0.14, { at: 0.02, rate: 0.9 + 0.08 * (3 - (e.n || 1)) }); },
     go(d, e) { if (!e.start) { d.hit('spring', 0.16, { rate: 1.1 }); return; } const k = d.key + (d.key > 6 ? 60 : 72); d.bell([k - 5, k, k + 7], 0.3, { gap: 0.025, last: 0.7 }); d.hit('flipl', 0.55, { pan: -0.4 }); d.hit('flipr', 0.55, { at: 0.07, pan: 0.4, rate: 1.1 }); d.hit('whistle', 0.12, { wet: 0.7, vary: 0 }); d.hit('roar', 0.16, { at: 0.1, wet: 0.5 }); d.swell(0.6, 1); },
-    tick(d, e) { const last = e.n < 4; d.hit('dial', last ? 0.5 : 0.42, { rate: last ? 1.12 : e.n & 1 ? 0.94 : 1, vary: 0 }); if (last) d.bell([d.key + (d.key > 6 ? 60 : 72) + [7, 2, 0][e.n - 1]], 0.25, { len: 0.12 }); },
+    tick(d, e) { const last = e.n < 4; d.hit('dial', last ? 0.5 : 0.42, { rate: last ? 1.12 : e.n & 1 ? 0.94 : 1, vary: 0 }); if (last) d.bell([d.key + (d.key > 6 ? 60 : 72) + [7, 7, 2, 0][e.n]], 0.25, { len: 0.12 }); },
     buzzer(d) { d.dip(0.3, 1.1); d.hit('horn', 0.4, { vary: 0, rate: inKey(d), wet: 0.6 }); },
     overtime(d) { d.hit('whistle', 0.1, { wet: 0.7, vary: 0 }); d.hit('gasp', 0.35); d.hit('ooh', 0.36, { at: 0.15, wet: 0.5 }); d.chime(4, 0.16, { from: 66, at: 0.2, gap: 0.12 }); d.hit(d.look === 'night' ? 'relay' : 'wings', 0.3, { at: 0.3, wet: 0.5 }); d.swell(1, 1.5); },
     over(d, e, x) {

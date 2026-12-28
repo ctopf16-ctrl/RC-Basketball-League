@@ -121,7 +121,7 @@ export default {
     },
     count(d, e) { if (e.n > 2) score = [0, 0]; d.bell([d.key + 60], 0.23, { len: 0.22, last: 0.3 }); d.hit('tock', 0.4, { vary: 0, wet: 0.5 }); d.hit('plank', 0.24, { rate: 0.8 + (3 - min(3, e.n || 0)) * 0.05, vary: 0, wet: 0.4 }); d.hit('ease', 0.16, { rate: 1.25 - (e.n || 0) * 0.13, at: 0.25, vary: 0.02 }); }, // the bands go back a little further on every number
     go(d, e, x) { if (!e.start) return; letgo(d, 1, { from: 45, far: 0.7 }); d.bell([d.key + 67, d.key + 72], 0.3, { gap: 0.02, len: 0.5, last: 0.8 }); d.hit('whistle', 0.12, { at: 0.02, wet: 0.7, vary: 0 }); d.hit('boom', 0.4); d.hit('yips', 0.26, { at: 0.2, wet: 0.6 }); d.hit('boots', 0.3, { at: 0.3 }); d.swell(0.8, 1.6); },
-    tick(d, e) { const l = e.n < 4 ? 4 - e.n : 0; d.hit('tock', l ? 0.5 : 0.3, { rate: [1, 1.12, 1.26, 1.5][l], vary: 0, wet: 0.2 }); if (l) d.bell([d.key + 60 + [0, 0, 2, 7][l]], 0.2 + l * 0.03, { len: 0.18, last: 0.24 }); },
+    tick(d, e) { const l = e.n < 4 ? 4 - (e.n || 1) : 0; d.hit('tock', l ? 0.5 : 0.3, { rate: [1, 1.12, 1.26, 1.5][l], vary: 0, wet: 0.2 }); if (l) d.bell([d.key + 60 + [0, 0, 2, 7][l]], 0.2 + l * 0.03, { len: 0.18, last: 0.24 }); },
     buzzer(d) { d.dip(0.25, 1.6); d.hit('horn', 0.42, { rate: keyed(d), vary: 0, wet: 0.7 }); },
     overtime(d) { d.dip(0.5, 0.8); d.hit('ooh', 0.36, { wet: 0.5 }); d.hit('boots', 0.4, { at: 0.25 }); d.hit('whip', 0.35, { at: 0.1, wet: 0.8 }); d.bell([d.key + 60, d.key + 67], 0.22, { at: 0.2, gap: 0.2 }); d.swell(1, 1.8); },
     over(d, e, x) {

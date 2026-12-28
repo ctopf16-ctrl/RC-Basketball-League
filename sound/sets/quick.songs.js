@@ -58,8 +58,8 @@ const dawn = song({
   mix: {
     tune: { inst: 'tine', vol: 0.5, pan: 0.08, wet: 0.25, echo: 0.3 }, reply: { inst: 'bells', vol: 0.22, pan: -0.45, wet: 0.4, echo: 0.4 }, pipe: { inst: 'airy', vol: 0.2, pan: -0.05, wet: 0.4, echo: 0.2, mono: true, ease: 0.05, tail: 0.18, vib: [5, 0.005, 0.25], glide: 0.035 },
     arp: { inst: 'tine', vol: 0.15, pan: 0.5, wet: 0.2, echo: 0.25, from: 0.6 }, brush: { inst: 'brush', vol: 0.12, pan: -0.25, wet: 0.2, echo: 0.2, strum: 0.004, from: 0.35 }, haze: { inst: 'haze', vol: 0.085, wet: 0.4, ease: 0.25, tail: 0.6, low: 220, pump: true },
-    deep: { inst: 'deep', vol: 0.55, range: [28, 42], mono: true, pump: true, glide: 0.04 }, lean: { inst: 'lean', vol: 0.15, range: [40, 54], mono: true, ease: 0.012, low: 90 },
-    kick: { hit: 'Kick', vol: 0.5 }, snare: { hit: 'Snare', vol: 0.33, wet: 0.12 }, ghost: { hit: 'Ghost', vol: 0.3, pan: 0.06, human: 0.01 }, hat: { hit: 'Hat', vol: 0.13, pan: 0.25, choke: 'hat' }, open: { hit: 'Open', vol: 0.1, pan: 0.25, choke: 'hat', from: 0.35 }, ride: { hit: 'Ride', vol: 0.11, pan: -0.3 }, shake: { hit: 'Shake', vol: 0.1, pan: -0.4, from: 0.5 }, wash: { hit: 'Wash', vol: 0.14, pan: 0.1, wet: 0.3 },
+    deep: { inst: 'deep', vol: 0.457, range: [28, 42], mono: true, pump: true, glide: 0.04 }, lean: { inst: 'lean', vol: 0.15, range: [40, 54], mono: true, ease: 0.012, low: 90 },
+    kick: { hit: 'Kick', vol: 0.5 }, snare: { hit: 'Snare', vol: 0.411, wet: 0.12 }, ghost: { hit: 'Ghost', vol: 0.47, pan: 0.06, human: 0.01 }, hat: { hit: 'Hat', vol: 0.411, pan: 0.25, choke: 'hat' }, open: { hit: 'Open', vol: 0.316, pan: 0.25, choke: 'hat', from: 0.35 }, ride: { hit: 'Ride', vol: 0.235, pan: -0.3 }, shake: { hit: 'Shake', vol: 0.302, pan: -0.4, from: 0.5 }, wash: { hit: 'Wash', vol: 0.249, pan: 0.1, wet: 0.3 },
   },
   parts: {
     // the hook on the thumb piano: up a third, down a fourth and stay there, then the same shape answered lower
@@ -114,8 +114,8 @@ const dark = song({
   mix: {
     voice: { inst: 'ooh', vol: 0.36, pan: -0.06, wet: 0.35, echo: 0.3, scoop: -0.6, glide: 0.02 }, twin: { inst: 'ooh', vol: 0.13, pan: 0.5, wet: 0.5, echo: 0.45, from: 0.55 }, pipe: { inst: 'airy', vol: 0.2, pan: 0.1, wet: 0.4, echo: 0.25, mono: true, ease: 0.04, tail: 0.16, vib: [4.6, 0.006, 0.25], glide: 0.05, cut: 3000 },
     glass: { inst: 'bells', vol: 0.2, pan: 0.4, wet: 0.45, echo: 0.5 }, organ: { inst: 'organ', vol: 0.13, pan: -0.3, wet: 0.2, echo: 0.22 }, haze: { inst: 'haze', vol: 0.075, wet: 0.4, ease: 0.3, tail: 0.7, low: 200, cut: 1500, pump: true },
-    bass: { inst: 'pipes', vol: 0.6, range: [32, 46], mono: true, pump: true },
-    kick: { hit: 'Thud', vol: 0.55 }, snap: { hit: 'Snap', vol: 0.32, wet: 0.2 }, wood: { hit: 'Wood', vol: 0.16, pan: -0.45, wet: 0.25, echo: 0.12, human: 0.01 }, tick: { hit: 'Tick', vol: 0.14, pan: 0.2, choke: 'hat' }, tss: { hit: 'Tss', vol: 0.12, pan: 0.2, choke: 'hat' }, bead: { hit: 'Bead', vol: 0.11, pan: -0.25, from: 0.5 }, ghost: { hit: 'Ghost', vol: 0.18, pan: 0.1, from: 0.4 }, wash: { hit: 'Wash', vol: 0.1, wet: 0.4 },
+    bass: { inst: 'pipes', vol: 0.455, range: [32, 46], mono: true, pump: true },
+    kick: { hit: 'Thud', vol: 0.55 }, snap: { hit: 'Snap', vol: 0.32, wet: 0.2 }, wood: { hit: 'Wood', vol: 0.407, pan: -0.45, wet: 0.25, echo: 0.12, human: 0.01 }, tick: { hit: 'Tick', vol: 0.428, pan: 0.2, choke: 'hat' }, tss: { hit: 'Tss', vol: 0.319, pan: 0.2, choke: 'hat' }, bead: { hit: 'Bead', vol: 0.286, pan: -0.25, from: 0.5 }, ghost: { hit: 'Ghost', vol: 0.502, pan: 0.1, from: 0.4 }, wash: { hit: 'Wash', vol: 0.209, wet: 0.4 },
   },
   parts: {
     // the hook is one voice chopped into pieces: low, up, and hold, then it falls back where it came from

@@ -3,7 +3,7 @@
 //   node tools/listen/listen.mjs check  flip                  reads the songs for mistakes and clashes. Quick, no browser
 //   node tools/listen/listen.mjs sounds flip [name name]      every drawing by itself: length, brightness, tuning, how much the takes differ, picture
 //   node tools/listen/listen.mjs cues   flip                  every event of the match as the player hears it: how loud, how long
-//   node tools/listen/listen.mjs song   flip 0 [heat] [part]  one song all the way through (or one part), each player's level, picture
+//   node tools/listen/listen.mjs song   flip 0 [heat] [part]  one song all the way through (or one part), each player's level, picture. `song flip 0 - '' mix` leaves out the players: much quicker
 //   node tools/listen/listen.mjs match  flip [secs] [seed]    a real match between computer drivers, music and all
 // Files go to $OUT, or a new folder under the system's temporary one.
 import http from 'node:http';

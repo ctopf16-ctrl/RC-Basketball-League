@@ -65,12 +65,12 @@ const boots = song({
   name: 'Tin Boots', key: 'A', bpm: 95, swing: 0.3, echo: { steps: 3, back: 0.26, top: 2300, wide: 0.5 },
   chords: { Am7: [33, 57, 60, 64, 67], D9: [38, 57, 60, 64, 66], F7: [41, 57, 60, 63, 65], E7: [40, 56, 59, 62, 64], 'E7+': [40, 56, 59, 62, 67], C: [36, 55, 60, 64, 67], 'G/B': [35, 55, 59, 62, 67], G: [43, 55, 59, 62, 67], Dm7: [38, 57, 60, 62, 65], G7: [43, 55, 59, 62, 65], C6: [36, 57, 60, 64, 67], Bb7: [46, 56, 58, 62, 65] },
   mix: {
-    riff: { inst: 'amp', vol: 0.42, pan: -0.14, wet: 0.08, mono: true, glide: 0.035 }, slide: { inst: 'amp', vol: 0.3, pan: 0.32, wet: 0.25, echo: 0.2, mono: true, vib: [5.2, 0.008, 0.16], glide: 0.05 },
+    riff: { inst: 'amp', vol: 0.42, pan: -0.14, wet: 0.08, mono: true, glide: 0.035 }, slide: { inst: 'amp', vol: 0.521, pan: 0.32, wet: 0.25, echo: 0.2, mono: true, vib: [5.2, 0.008, 0.16], glide: 0.05 },
     harp: { inst: 'harp', vol: 0.22, pan: 0.2, wet: 0.28, echo: 0.22, mono: true, vib: [5.4, 0.007, 0.2], scoop: -0.8, glide: 0.045 }, banjo: { inst: 'banjo', vol: 0.26, pan: -0.45, wet: 0.12, human: 0.01 }, pump: { inst: 'pump', vol: 0.06, pan: 0.12, wet: 0.2, ease: 0.07, tail: 0.16 },
     chime: { inst: 'bells', vol: 0.12, pan: 0.5, wet: 0.4, echo: 0.3 }, bass: { inst: 'bass', vol: 0.62, range: [31, 47], mono: true },
-    kick: { hit: 'Boot', vol: 0.6 }, snare: { hit: 'Drum', vol: 0.36, wet: 0.12, human: 0.01 }, wash: { hit: 'Wash', vol: 0.22, pan: 0.28, choke: 'w' }, rasp: { hit: 'Rasp', vol: 0.18, pan: 0.28, choke: 'w', from: 0.4 },
-    high: { hit: 'Pipe', vol: 0.16, pan: 0.5, wet: 0.2, rate: 1.335 }, low: { hit: 'Pipe', vol: 0.18, pan: -0.5, wet: 0.2, rate: 1 }, anvil: { hit: 'Anvil', vol: 0.13, pan: -0.25, wet: 0.35, from: 0.45 }, chain: { hit: 'Chain', vol: 0.16, pan: -0.32, from: 0.62 },
-    keg: { hit: 'Barrel', vol: 0.36, pan: -0.2, wet: 0.12 }, tub: { hit: 'Barrel', vol: 0.3, pan: 0.22, wet: 0.12, rate: 1.42 }, hands: { hit: 'Hands', vol: 0.2, pan: 0.1, wet: 0.25, from: 0.68 }, sheet: { hit: 'Sheet', vol: 0.14, wet: 0.3 }, drag: { hit: 'Drag', vol: 0.12, pan: 0.4, wet: 0.4 }, hoh: { hit: 'Hoh', vol: 0.22, wet: 0.3 },
+    kick: { hit: 'Boot', vol: 0.505 }, snare: { hit: 'Drum', vol: 0.36, wet: 0.12, human: 0.01 }, wash: { hit: 'Wash', vol: 0.22, pan: 0.28, choke: 'w' }, rasp: { hit: 'Rasp', vol: 0.295, pan: 0.28, choke: 'w', from: 0.4 },
+    high: { hit: 'Pipe', vol: 0.16, pan: 0.5, wet: 0.2, rate: 1.335 }, low: { hit: 'Pipe', vol: 0.227, pan: -0.5, wet: 0.2, rate: 1 }, anvil: { hit: 'Anvil', vol: 0.218, pan: -0.25, wet: 0.35, from: 0.45 }, chain: { hit: 'Chain', vol: 0.254, pan: -0.32, from: 0.62 },
+    keg: { hit: 'Barrel', vol: 0.36, pan: -0.2, wet: 0.12 }, tub: { hit: 'Barrel', vol: 0.373, pan: 0.22, wet: 0.12, rate: 1.42 }, hands: { hit: 'Hands', vol: 0.2, pan: 0.1, wet: 0.25, from: 0.68 }, sheet: { hit: 'Sheet', vol: 0.193, wet: 0.3 }, drag: { hit: 'Drag', vol: 0.12, pan: 0.4, wet: 0.4 }, hoh: { hit: 'Hoh', vol: 0.22, wet: 0.3 },
   },
   parts: {
     // the riff struts, the mouth organ talks back in the gaps
@@ -136,12 +136,12 @@ const crane = song({
   name: 'Heave the Crane', key: 'E', bpm: 78, steps: 12, beat: 3, echo: { steps: 2, back: 0.24, top: 2100, wide: 0.55 },
   chords: { Em: [40, 55, 59, 64], Am6: [45, 54, 57, 60, 64], Am: [45, 57, 60, 64], C7: [36, 55, 58, 60, 64], B7: [35, 54, 57, 59, 63], F7: [41, 53, 57, 60, 63], G: [43, 55, 59, 62], 'D/F#': [42, 54, 57, 62], 'B7/D#': [39, 54, 57, 59, 63], C: [36, 55, 60, 64], 'G/B': [47, 55, 59, 62], Cm6: [36, 55, 57, 60, 63], A7: [45, 55, 57, 61, 64], 'F#7': [42, 54, 58, 61, 64] },
   mix: {
-    bone: { inst: 'bone', vol: 0.4, pan: 0.12, wet: 0.2, mono: true, vib: [4.8, 0.006, 0.25], glide: 0.06 }, tubes: { inst: 'tubes', vol: 0.34, pan: -0.28, wet: 0.2, echo: 0.14, human: 0.008 }, harp: { inst: 'harp', vol: 0.2, pan: 0.3, wet: 0.3, echo: 0.22, mono: true, vib: [5.2, 0.008, 0.2], scoop: -0.8, glide: 0.05 },
+    bone: { inst: 'bone', vol: 0.4, pan: 0.12, wet: 0.2, mono: true, vib: [4.8, 0.006, 0.25], glide: 0.06 }, tubes: { inst: 'tubes', vol: 0.423, pan: -0.28, wet: 0.2, echo: 0.14, human: 0.008 }, harp: { inst: 'harp', vol: 0.2, pan: 0.3, wet: 0.3, echo: 0.22, mono: true, vib: [5.2, 0.008, 0.2], scoop: -0.8, glide: 0.05 },
     pump: { inst: 'pump', vol: 0.09, pan: -0.1, wet: 0.2, ease: 0.02, tail: 0.1 }, hymn: { inst: 'pump', vol: 0.24, pan: 0.08, wet: 0.35, mono: true, ease: 0.05, tail: 0.2, glide: 0.05 }, banjo: { inst: 'banjo', vol: 0.2, pan: 0.46, wet: 0.12, human: 0.012, strum: 0.012, from: 0.4 }, chime: { inst: 'bells', vol: 0.15, pan: 0.42, wet: 0.45, echo: 0.3 },
-    tuba: { inst: 'tuba', vol: 0.46, range: [33, 47], mono: true, wet: 0.06 }, bass: { inst: 'bass', vol: 0.4, range: [33, 47], mono: true, from: 0.6 },
-    kick: { hit: 'Boot', vol: 0.6 }, snare: { hit: 'Drum', vol: 0.34, wet: 0.16, human: 0.014, rate: 0.88 }, wash: { hit: 'Wash', vol: 0.22, pan: -0.36, choke: 'w', rate: 0.94 }, rasp: { hit: 'Rasp', vol: 0.18, pan: -0.36, choke: 'w' },
-    keg: { hit: 'Barrel', vol: 0.4, pan: -0.16, wet: 0.16, rate: 0.9 }, tub: { hit: 'Barrel', vol: 0.32, pan: 0.24, wet: 0.16, rate: 1.26 }, high: { hit: 'Pipe', vol: 0.17, pan: 0.52, wet: 0.25, rate: 1.498 }, low: { hit: 'Pipe', vol: 0.18, pan: -0.52, wet: 0.25, rate: 0.75 }, anvil: { hit: 'Anvil', vol: 0.15, pan: 0.3, wet: 0.4 },
-    chain: { hit: 'Chain', vol: 0.18, pan: 0.36, rate: 0.85, from: 0.55 }, hands: { hit: 'Hands', vol: 0.2, pan: -0.1, wet: 0.3, from: 0.65 }, hoh: { hit: 'Hoh', vol: 0.28, wet: 0.35 }, sheet: { hit: 'Sheet', vol: 0.15, wet: 0.3, rate: 0.8 }, drag: { hit: 'Drag', vol: 0.15, pan: -0.4, wet: 0.4, rate: 0.8 },
+    tuba: { inst: 'tuba', vol: 0.349, range: [33, 47], mono: true, wet: 0.06 }, bass: { inst: 'bass', vol: 0.4, range: [33, 47], mono: true, from: 0.6 },
+    kick: { hit: 'Boot', vol: 0.517 }, snare: { hit: 'Drum', vol: 0.34, wet: 0.16, human: 0.014, rate: 0.88 }, wash: { hit: 'Wash', vol: 0.22, pan: -0.36, choke: 'w', rate: 0.94 }, rasp: { hit: 'Rasp', vol: 0.32, pan: -0.36, choke: 'w' },
+    keg: { hit: 'Barrel', vol: 0.4, pan: -0.16, wet: 0.16, rate: 0.9 }, tub: { hit: 'Barrel', vol: 0.32, pan: 0.24, wet: 0.16, rate: 1.26 }, high: { hit: 'Pipe', vol: 0.17, pan: 0.52, wet: 0.25, rate: 1.498 }, low: { hit: 'Pipe', vol: 0.232, pan: -0.52, wet: 0.25, rate: 0.75 }, anvil: { hit: 'Anvil', vol: 0.306, pan: 0.3, wet: 0.4 },
+    chain: { hit: 'Chain', vol: 0.269, pan: 0.36, rate: 0.85, from: 0.55 }, hands: { hit: 'Hands', vol: 0.2, pan: -0.1, wet: 0.3, from: 0.65 }, hoh: { hit: 'Hoh', vol: 0.28, wet: 0.35 }, sheet: { hit: 'Sheet', vol: 0.202, wet: 0.3, rate: 0.8 }, drag: { hit: 'Drag', vol: 0.15, pan: -0.4, wet: 0.4, rate: 0.8 },
   },
   parts: {
     // long, short, LONG: the trombone calls, the gang grunts, the drainpipes answer

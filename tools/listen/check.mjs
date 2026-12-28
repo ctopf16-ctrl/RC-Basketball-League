@@ -13,7 +13,7 @@ export function EVENTS(id) {
     case 'steal': add('steal won', { type: t, car: me, victim: foe }); add('steal lost', { type: t, car: foe, victim: me }); break;
     case 'flip': for (const chain of [0, 1, 3]) add(`flip ${chain}`, { type: t, car: me, chain }); add('flip theirs', { type: t, car: foe, chain: 0 }); if (id !== 'air') add('flip back', { type: t, car: me, chain: 0, back: true }); if (id === 'flip' || id === 'pop') add('flip shot', { type: t, car: me, chain: 0, shot: true }); break;
     case 'over': add('over won', { type: t, winner: 0 }); add('over lost', { type: t, winner: 1 }); break;
-    case 'count': for (const n of [3, 1]) add(`count ${n}`, { type: t, n }); break; case 'tick': add('tick 9', { type: t, n: 9 }); add('tick 2', { type: t, n: 2 }); break;
+    case 'count': for (const n of [3, 1]) add(`count ${n}`, { type: t, n }); break; case 'tick': add('tick 9', { type: t, n: 9 }); add('tick 0', { type: t, n: 0 }); add('tick 2', { type: t, n: 2 }); break;
     case 'bump': add('bump soft', { type: t, power: 8, p: foe.p }); add('bump hard', { type: t, power: 30, p: foe.p }); break;
     case 'hit': add('hit soft', { type: t, car: me, power: 10 }); add('hit hard', { type: t, car: me, power: 40, hard: true }); add('hit on target', { type: t, car: me, power: 30, on: true, flip: true }); break;
     case 'swat': add('swat block', { type: t, car: me, block: true, victim: foe }); add('swat theirs', { type: t, car: foe, block: true, victim: me }); break;

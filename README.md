@@ -184,7 +184,8 @@ Every game has its own `js/config.js` tuning sheet (Junkyard shares Night Court'
 - `js/bots.js`: computer drivers
 - `js/render.js`: court, crowd, effects, camera
 - `index.html`, `css/style.css`: the start screen. The four colours are `--type-classic`, `--type-dunk`, `--type-sticks` and `--type-street`, and the pictures are in `pics/`. `css/setup.css` is the page behind each rooftop game, and `js/pages.js` handles Back and the settings every game shares
-- `js/main.js`, `js/input.js`, `js/audio.js`: menus and HUD, controls, sound
+- `js/main.js`, `js/input.js`: menus and HUD, controls
+- `sound/`: all the sound and music. One engine for every game, and in `sound/sets/` two files for each: its sounds and its songs. `sound/README.md` explains how to write them, and `tools/listen/` records and measures them
 - `js/other.js`: the games in the Other category
 - `twinstick/`: Twin Stick, with its own copy of all of the above, so changing one never changes the other. `twinstick/js/twin.js` is the two sticks, and the numbers are under `TWIN` in `twinstick/js/config.js`
 - `tools/person.mjs`: a pretend player with slow eyes and clumsy thumbs, for trying out Twin Stick numbers: `node tools/person.mjs aim 6`
@@ -193,6 +194,6 @@ Every game has its own `js/config.js` tuning sheet (Junkyard shares Night Court'
 - `shoebox/`: Night Court and Block Party, and the engine Junkyard runs on. `strip.js`, `beach.js` and `junkyard/js/yard.js` are the places, `twin.js` is the car they share, the dual-axle stunt car from Rooftop
 - `online/`: the lobby. It holds the connection and runs the games in a frame inside it
 
-`npm test` checks the turning, the flips and steals, the pick-up, all three ways to shoot, all three ways to dunk, the Twin Stick flicks, dunks, the arena limits, full bot matches, and online matches over a poor connection.
+`npm test` checks the turning, the flips and steals, the pick-up, all three ways to shoot, all three ways to dunk, the Twin Stick flicks, dunks, the arena limits, full bot matches, online matches over a poor connection, and every game's sounds and songs.
 
 Uses [three.js](https://threejs.org) (MIT) and the fonts Barlow Condensed and Silkscreen (OFL); licences sit beside the files. Everything else, from the cars to the music, is made in code for this game.

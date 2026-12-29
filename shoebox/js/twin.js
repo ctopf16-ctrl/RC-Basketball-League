@@ -1,14 +1,14 @@
-// The car all three games share: the dual-axle stunt car from Rooftop, the same shapes in a neon paint. A low shell hangs between two swing arms, one each side,
+// The car all three games share: the dual-axle stunt car from Long Shot, the same shapes in a neon paint. A low shell hangs between two swing arms, one each side,
 // with a studded tyre at every end, and the ball sits in the ring on its roof. The arms do the work:
 //   zip and shoot   they whip right round, back tyres over the front
 //   swat            Block Party: they windmill in mid air
-//   stretch         Junkyard: they stand up on end and telescope, and the front tyres go up to meet the ball (c.hook in sim.js is where they are)
-// Units are Rooftop's, with the hub at 0, turned so that x is forward, y up and z to the side. The whole car is drawn BIG times bigger.
+//   stretch         High Rise: they stand up on end and telescope, and the front tyres go up to meet the ball (c.hook in sim.js is where they are)
+// Units are Long Shot's, with the hub at 0, turned so that x is forward, y up and z to the side. The whole car is drawn BIG times bigger.
 import * as T from '../../vendor/three.min.js';
 import { parts } from '../../js/carmodel.js';
 import { ARM } from '../../js/config.js';
 import { BALL, SHOT, ZIP } from './config.js';
-import { clamp } from './sim.js';
+import { clamp, ground, HILLS } from './sim.js';
 import { hot } from './kit.js';
 import { cv, tex } from './stage.js';
 const { sin, cos, PI, max, min, abs, exp, atan2, sqrt } = Math, BIG = 1.22, HUB = ARM.tyre, SEAT = 0.86 + sqrt((BALL.radius / BIG) ** 2 - 0.25); // SEAT: from the hub to the middle of a ball in the ring
@@ -25,10 +25,10 @@ const ahead = (g) => g.clone().rotateY(PI / 2), box = (w, h, d, x = 0, y = 0, z 
 const RIGS = {
   street: { tyre: (t, k) => (k ? t.color : 0x2b2e3c), rim: (t) => t.light, arm: 0x1b1e2a, strip: (t) => t.color },
   beach: { tyre: (t, k) => (k ? t.color : 0xfff3dc), rim: (t) => t.dark, arm: 0x1b1e2a, strip: (t) => t.color },
-  stretch: { tyre: (t, k) => (k ? t.color : 0x2b2e3c), rim: () => 0xffc21f, arm: 0xf2a71b, strip: () => 0xffd23a },
+  stretch: { tyre: (t, k) => (k ? t.color : 0x2b2e3c), rim: (t) => t.color, lit: 1.1, arm: 0xffb52e, strip: () => 0xffd23e },
 };
 const shell = (t, k) => { const g = parts(); return weld([[ahead(g.body), k ? t.light : t.css, PAINT], [ahead(g.glass), 0x0b0e18, GLASS], [ahead(g.trim), 0x14161f, FLAT], [ahead(g.cradle), 0xff7a1c, shine(1.7)], [ahead(g.lamp), 0xfff0cc, shine(3)], [ahead(g.tail), 0xff2010, SIGNAL]]); };
-const tyre = (rig, t, k) => { const g = parts(), rubber = rig.tyre(t, k), soft = rubber === 0x2b2e3c ? RUBBER : [0.6, 0.21, 0, 0]; return weld([[ahead(g.smooth), rubber, soft], [ahead(g.tyre), C.set(rubber).multiplyScalar(0.72).getHex(), soft], [ahead(g.hub), 0xc9cfdd, CHROME], [ahead(g.rim), rig.rim(t), PAINT], [ahead(g.dish), 0x11131b, FLAT]]); };
+const tyre = (rig, t, k) => { const g = parts(), rubber = rig.tyre(t, k), soft = rubber === 0x2b2e3c ? RUBBER : [0.6, 0.21, 0, 0]; return weld([[ahead(g.smooth), rubber, soft], [ahead(g.tyre), C.set(rubber).multiplyScalar(0.72).getHex(), soft], [ahead(g.hub), 0xc9cfdd, CHROME], [ahead(g.rim), rig.rim(t), rig.lit ? shine(rig.lit) : PAINT], [ahead(g.dish), 0x11131b, FLAT]]); };
 const swing = (rig, t) => { const g = parts(); return weld([[ahead(g.arm), rig.arm, PAINT], [ahead(g.armLight), rig.strip(t), SIGNAL]]); };
 const tube = () => weld([[box(1, 0.3, 0.2, 0.5), 0xdfe5f0, CHROME], [box(0.09, 0.4, 0.3, 0.955), 0xffc21f, PAINT]]); // one length of telescope, 1 long
 
@@ -85,10 +85,11 @@ export function makeCar(stage, team, slot, human) {
   const ring = human ? add(once('ring', ringShape), once('ringpaint', () => new T.MeshBasicMaterial({ color: hot(0xfff0cc, 1.25), toneMapped: false })), low, false) : null; if (ring) ring.position.y = 0.11;
   const flame = add(once('jets', () => jets(TAIL)), fire(key, t), tip, false); flame.frustumCulled = false; flame.visible = false; flame.renderOrder = 2;
   const lines = add(once(`lines${name}${team}`, () => speedLines(t)), once('lines', () => new T.MeshBasicMaterial({ vertexColors: true, ...seen })), root, false); lines.visible = false; lines.renderOrder = 2;
-  return { root, tip, body, wheels, arms, tubes, low, light, ring, flame, lines, skin, gear, seat: new T.Vector3(0, SEAT, 0), turn: 0, sp: 0, acc: 0, brk: 0, air: 0, lit: 0, roll: 0, wind: 0, up: 0, lean: PI / 2 };
+  return { root, tip, body, wheels, arms, tubes, low, light, ring, flame, lines, skin, gear, seat: new T.Vector3(0, SEAT, 0), turn: 0, sp: 0, acc: 0, brk: 0, air: 0, lit: 0, roll: 0, wind: 0, up: 0, lean: PI / 2, side: 0 };
 }
 
 const A = new T.Vector3(), D = new T.Vector3(), P = new T.Vector3(), S = new T.Vector3(1, 1, 1), X = new T.Vector3(1, 0, 0), Y = new T.Vector3(0, 1, 0), Z = new T.Vector3(0, 0, 1), Q = new T.Quaternion(), Q1 = new T.Quaternion(), E = new T.Euler(), M = new T.Matrix4(), ONE = new T.Vector3(1, 1, 1), smooth = (q) => q * q * (3 - 2 * q);
+const SLOPE = { x: 0, z: 0 };
 export function poseCar(stage, o, c, i, { m, L, alpha, dt }) {
   const t = stage.t, ease = (k) => 1 - exp(-k * dt), da = atan2(sin(c.a - c.prev.a), cos(c.a - c.prev.a)), s = c.slam ? c.slam.t : 0, swat = c.swing > 0 ? 1 - c.swing / m.rules.vault.time : 0, y = L(c.prev.y, c.p.y), way = c.prev.a + da * alpha + (c.swing > 0 ? swat * PI * 2 : smooth(s) * PI * 2);
   o.root.position.set(L(c.prev.x, c.p.x), y, L(c.prev.z, c.p.z)); o.root.rotation.set(0, -way, 0);
@@ -97,7 +98,8 @@ export function poseCar(stage, o, c, i, { m, L, alpha, dt }) {
   o.air += ((c.grounded ? 0 : 1) - o.air) * ease(16); o.lit += (burn - o.lit) * ease(5); o.roll += (clamp(c.lean * -0.018, -0.12, 0.12) - o.roll) * ease(12); o.wind += (min(1, abs(sp) / 30) - o.wind) * ease(8);
 
   // the tumble when somebody takes the ball, and the slope it stands on
-  const fq = c.flop > 0 ? 1 - c.flop / ZIP.spill : 0, fl = c.flop > 0 ? sin(min(1, 0.15 + fq * 1.05) * PI) * 1.5 : 0; o.tip.rotation.set(fl * (c.flopSide || 1), 0, c.pitch); o.tip.position.y = abs(fl) * 0.8;
+  const fq = c.flop > 0 ? 1 - c.flop / ZIP.spill : 0, fl = c.flop > 0 ? sin(min(1, 0.15 + fq * 1.05) * PI) * 1.5 : 0; if (HILLS.length) { let s = 0; if (c.grounded && ground(o.root.position.x, o.root.position.z, SLOPE) > 0) s = -Math.atan(SLOPE.z * cos(way) - SLOPE.x * sin(way)); o.side += (s - o.side) * ease(14); } // across a hill it leans over
+  o.tip.rotation.set(fl * (c.flopSide || 1) + o.side, 0, c.pitch); o.tip.position.y = abs(fl) * 0.8;
 
   // How far round the arms are. Half a turn looks the same as none, so a whip ends where it began. up: 0 to 1, standing on end for a block, leaning at the ball
   let turn = 0; if (zip) turn = -PI * smooth(1 - c.zip / ZIP.time); else if (c.swing > 0) turn = -PI * 3 * swat; else if (h < FLING) turn = -PI * smooth(h / FLING);
@@ -123,8 +125,8 @@ export function poseCar(stage, o, c, i, { m, L, alpha, dt }) {
   }
   o.arms.instanceMatrix.needsUpdate = o.wheels.instanceMatrix.needsUpdate = true;
 
-  // lights. The glow under it stays on the ground and fades as the car goes up. Junkyard's arms are lit only when they are ready to go again
-  const g = c.grounded ? 1 : max(0, 1 - y / 7); o.low.position.y = c.grounded ? 0 : -y; o.low.rotation.z = c.grounded ? c.pitch : 0; o.light.material.color.setScalar(1.25 * g * (c.flop > 0 ? 0.55 : 1)); o.light.visible = g > 0.01; o.skin.userData.brake.value = 1.3 + o.brk * 5; o.gear.userData.brake.value = o.tubes && c.reel > 0 ? 0.12 : 2.2; if (o.ring) o.ring.rotation.y = t * 0.8 + way;
+  // lights. The glow under it stays on the ground and fades as the car goes up. High Rise's arms are lit only when they are ready to go again
+  const g = c.grounded ? 1 : max(0, 1 - y / 7); o.low.position.y = c.grounded ? 0 : (HILLS.length ? ground(o.root.position.x, o.root.position.z) : 0) - y; o.low.rotation.set(c.grounded ? o.side : 0, 0, c.grounded ? c.pitch : 0); if (o.side) o.low.position.y += 0.2; o.light.material.color.setScalar(1.25 * g * (c.flop > 0 ? 0.55 : 1)); o.light.visible = g > 0.01; o.skin.userData.brake.value = 1.3 + o.brk * 5; o.gear.userData.brake.value = o.tubes && c.reel > 0 ? 0.12 : 2.2; if (o.ring) o.ring.rotation.y = t * 0.8 + way;
   o.lines.visible = zip > 0; if (zip) o.lines.scale.x = min(1, (ZIP.time - c.zip) / 0.08 + 0.25);
   const f = o.flame; f.visible = o.lit > 0.02 || zip > 0; if (f.visible) { const u = f.material.uniforms; u.t.value = t + i * 3.7; u.wind.value = o.wind; u.lit.value = o.lit; u.jet.value = zip; }
 }

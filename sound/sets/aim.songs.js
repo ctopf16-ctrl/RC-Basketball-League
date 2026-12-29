@@ -1,4 +1,4 @@
-// Rooftop's records: two dusty old ones. Side one is the sun going down (electric piano, vibraphone, nylon guitar, a muted trumpet).
+// Long Shot's records: two dusty old ones. Side one is the sun going down (electric piano, vibraphone, nylon guitar, a muted trumpet).
 // Side two is the block after dark (felt piano, brushes, a breathy horn, a bass that walks).
 import { song } from '../band.js';
 import * as F from '../family.js';

@@ -16,7 +16,7 @@ const TRICKS = ['Tricks', 'Every flip or roll in the air before the slam is a po
 
 export const VERSIONS = {
   aim: {
-    night: roof, name: 'Rooftop', lead: 'Hold Shoot, slide up to throw further, let go. Flip to go faster and to take the ball.',
+    night: roof, name: 'Long Shot', lead: 'Hold Shoot, slide up to throw further, let go. Flip to go faster and to take the ball.',
     pads: ['L', 'Shoot', 'R'],
     how: [['Shoot', 'With the ball, hold Shoot and the tyres come up. The ball always goes up in the same high arc. Up sends it further, down keeps it short, then let go. Nothing charges, so take your time.'],
       ['Steer it and fake', 'On a phone, slide sideways along Shoot and the ball bends that way. Slide off the bottom to keep the ball.'],

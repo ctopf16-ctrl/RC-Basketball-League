@@ -66,9 +66,9 @@ function decide(m, c, dt) {
   const b = m.ball, k = c.bot, S = m.skill, h = m.owner;
   Object.assign(out, { steer: 0, throttle: 0, drift: false, action: false, pass: false });
   k.wait = max(0, (k.wait || 0) - dt); k.cool = max(0, (k.cool ?? 1) - dt);
-  if (m.phase !== 'play') { // after a basket everyone heads back to their own end; the scorers get set to defend
+  if (m.phase !== 'play') { // after a basket everyone heads back to their own end until they line up
     Object.assign(k, { mode: '', fire: false, tap: 0, near: 0 });
-    if (m.phase === 'goal' || m.phase === 'inbound') { const own = HOOPS[1 - c.team], up = c.team === m.conceded ? 0.75 : 0.3 + c.slot * 0.2; const w = c.slot ? (c.slot % 2 ? 12 : -12) : 0; drive(m, c, own.x * up, own.z * up + w, { stop: 4, dash: true }); }
+    if (m.phase === 'goal') { const own = HOOPS[1 - c.team], up = c.team === m.conceded ? 0.75 : 0.3 + c.slot * 0.2; const w = c.slot ? (c.slot % 2 ? 12 : -12) : 0; drive(m, c, own.x * up, own.z * up + w, { stop: 4, dash: true }); }
     return out;
   }
 

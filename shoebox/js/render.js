@@ -1,5 +1,5 @@
 // The night court: a painted blacktop with neon rims, chain-link and a crowd, dropped into whichever town a setting builds round it.
-// A setting (strip.js, beach.js) brings the teams, the colours, the sky, the scenery and the kind of car. See the top of strip.js.
+// A setting (strip.js, beach.js, junkyard/js/rise.js) brings the teams, the colours, the sky, the scenery and the kind of car. See the top of strip.js.
 import * as T from '../../vendor/three.min.js';
 import { BOX, HOOP, BALL } from './config.js';
 import { HOOPS, RAMPS, HILLS, BUMPERS, WALLS, FLOOR, KICK, ground, laid } from './sim.js';
@@ -16,7 +16,7 @@ const NIGHT = { ...LOOK, dots: hot(0xfff0cc, 1.5), dotGlow: hot(0xffd890, 0.7), 
 // ── the paint on the ground ──
 // Each court has its own pattern under the lines, so you know it at a glance. Measured in court units from the middle. k: the setting's colours (base, line, spot)
 const see = (g, a, f) => { g.save(); g.globalAlpha = a; f(); g.restore(); }, both = (f) => { f(1); f(-1); };
-const strokes = (g, pts, close) => { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); if (close) g.closePath(); };
+export const strokes = (g, pts, close) => { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); if (close) g.closePath(); };
 const star = (g, x, z, n, r0, r1, a = 0) => { g.beginPath(); for (let i = 0; i < n * 2; i++) { const q = a + i / n * PI, r = i % 2 ? r0 : r1; g.lineTo(x + cos(q) * r, z + sin(q) * r); } g.closePath(); };
 const ART = {
   // a road all the way round, because there is so much room
@@ -49,16 +49,17 @@ const ART = {
       see(g, 0.9, () => { g.strokeStyle = k.line; g.lineWidth = 0.9; for (const x of [-3, -6, -9]) { strokes(g, [[x - 1.6, -2.4], [x, 0], [x - 1.6, 2.4]]); g.stroke(); } }); g.restore(); }
   },
 };
+export const art = (g, k, teams) => ART[laid()]?.(g, k, teams);
 const X = (x) => (x + L) * S, Z = (z) => (z + W) * S;
 const path = (g, pts) => { g.beginPath(); pts.forEach(([x, z], i) => i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z))); g.closePath(); };
-const shrink = (pts, d) => pts.map((p, i) => { // the same outline, d further in
+export const shrink = (pts, d) => pts.map((p, i) => { // the same outline, d further in
   const a = pts.at(i - 1), b = pts[(i + 1) % pts.length], l = hypot(p[0] - a[0], p[1] - a[1]), k = hypot(b[0] - p[0], b[1] - p[1]), n = [(a[1] - p[1]) / l, (p[0] - a[0]) / l], q = [(p[1] - b[1]) / k, (b[0] - p[0]) / k], f = d / (1 + n[0] * q[0] + n[1] * q[1]); return [p[0] + (n[0] + q[0]) * f, p[1] + (n[1] + q[1]) * f];
 });
 function speckle(g, w, h, n, dark, light) { for (let i = 0; i < n; i++) { const d = rnd() < 0.55; g.fillStyle = d ? `rgba(4,5,14,${rnd() * dark})` : `rgba(210,220,255,${rnd() * light})`; const s = 0.7 + rnd() * 1.8; g.fillRect(rnd() * w, rnd() * h, s, s); } }
 function courtPaint(stage) {
   const { teams, setting } = stage, k = setting.court, w = L * 2 * S, h = W * 2 * S, [c, g] = cv(w, h); g.fillStyle = k.base; g.fillRect(0, 0, w, h); k.mural?.(g, X, Z, S); // a setting can paint what it likes under the lines
   const lines = (f, width = 0.42) => { g.lineWidth = width * S; g.strokeStyle = k.line; g.lineCap = 'butt'; g.beginPath(); f(); g.stroke(); };
-  const art = ART[laid()]; if (WALLS.length) { g.save(); path(g, FLOOR); g.clip(); } if (art) { g.save(); g.setTransform(S, 0, 0, S, L * S, W * S); art(g, k, teams); g.restore(); } // each court's own pattern, measured from the middle
+  if (WALLS.length) { g.save(); path(g, FLOOR); g.clip(); } g.save(); g.setTransform(S, 0, 0, S, L * S, W * S); art(g, k, teams); g.restore(); // each court's own pattern, measured from the middle
   for (const [i, t] of [[1, teams[0]], [0, teams[1]]]) { // the paint round a hoop, drawn as if the middle of its ring was 0, with the wall behind it at +x
     const h = HOOPS[i], wall = h.back - h.x * h.nx - h.z * h.nz + 1.6, key = -13.6; g.save(); g.translate(X(h.x), Z(h.z)); g.rotate(atan2(h.nz, h.nx)); g.save(); g.globalAlpha = 0.2; g.fillStyle = t.css; g.beginPath(); g.arc(0, 0, HOOP.three * S, 0, 7); g.fill(); g.restore();
     g.save(); g.globalAlpha = 0.86; g.fillStyle = t.dark; g.fillRect(key * S, -7.5 * S, (wall - key) * S, 15 * S); g.globalAlpha = 0.5; g.fillStyle = t.css; g.fillRect(key * S, -7.5 * S, (wall - key) * S, 15 * S); g.restore();
@@ -97,13 +98,17 @@ export class Night extends Stage {
   }
   desk() { const w = new World(this.setting.skin); this.move = this.setting.build(this, w); }
   floor() {
-    const mask = puddles(1024, 624, 26, 46), m = mat(0xffffff, courtPaint(this), { roughness: 0.8 }); this.mirror.wet(m, mask, { dry: 0.12, wet: 0.6 }); const g = WALLS.length ? new T.ShapeGeometry(flatShape(FLOOR.map(([x, z]) => [x, -z]))) : new T.PlaneGeometry(L * 2, W * 2);
-    if (WALLS.length) { const p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + L) / 2 / L, (p.getY(i) + W) / 2 / W); } const f = this.add(g.rotateX(-PI / 2), m, 0, 0, 0); f.castShadow = false; if (HILLS.length) this.hill(m.map);
+    const mask = puddles(1024, 624, 26, 46), m = mat(0xffffff, courtPaint(this), { roughness: 0.8 }); this.mirror.wet(m, mask, { dry: 0.12, wet: 0.6 }); this.sheet(m); if (HILLS.length) this.hill(mat(0xffffff, m.map, { roughness: 0.85 }));
+  }
+  // the floor in the shape of the court, with one picture over all of it
+  sheet(m) {
+    const g = WALLS.length ? new T.ShapeGeometry(flatShape(FLOOR.map(([x, z]) => [x, -z]))) : new T.PlaneGeometry(L * 2, W * 2);
+    if (WALLS.length) { const p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + L) / 2 / L, (p.getY(i) + W) / 2 / W); } const f = this.add(g.rotateX(-PI / 2), m, 0, 0, 0); f.castShadow = false; return f;
   }
   // The hill, with the paint of the floor running up over it
-  hill(map) {
+  hill(m) {
     const { r } = HILLS[0], N = 14, M = 56, p = [], n = [], uv = [], ix = [], q = { x: 0, z: 0 }; for (let i = 0; i <= N; i++) for (let j = 0; j <= M; j++) { const a = j / M * PI * 2, d = r * i / N, x = cos(a) * d, z = sin(a) * d, h = ground(x, z, q), l = hypot(q.x, 1, q.z); p.push(x, h + 0.02, z); n.push(-q.x / l, 1 / l, -q.z / l); uv.push((x + L) / 2 / L, (W - z) / 2 / W); if (i < N && j < M) { const k = i * (M + 1) + j; ix.push(k, k + 1, k + M + 1, k + 1, k + M + 2, k + M + 1); } }
-    const g = new T.BufferGeometry(); for (const [k, v, s] of [['position', p, 3], ['normal', n, 3], ['uv', uv, 2]]) g.setAttribute(k, new T.Float32BufferAttribute(v, s)); g.setIndex(ix); this.add(g, mat(0xffffff, map, { roughness: 0.85 }));
+    const g = new T.BufferGeometry(); for (const [k, v, s] of [['position', p, 3], ['normal', n, 3], ['uv', uv, 2]]) g.setAttribute(k, new T.Float32BufferAttribute(v, s)); g.setIndex(ix); this.add(g, m);
   }
   // Kerb, fence and crowd, low on whichever side you look over. up = portrait, where the court runs away from you.
   box(up) {
@@ -124,10 +129,10 @@ export class Night extends Stage {
     w.mesh(G); if (f.p.length) { const uv = f.uv, m = f.mesh(G, null, this.links); m.geometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); } G.userData.fans = []; return G;
   }
   kickers() {
-    this.chev = []; const w = new World(this.setting.skin), k = this.setting.ramp; w.lamp([0, 26, 10], 0xffe2b8, 1.3, 70);
+    this.chev = []; const w = new World(this.setting.skin), k = { glow: 2.8, ...this.setting.ramp }; w.lamp([0, 26, 10], 0xffe2b8, 1.3, 70);
     for (const r of RAMPS) {
       const { len, wid, h, hw } = r, a = Math.atan(h / len), l = hypot(h, len), m = place(r.x, 0, r.z, -r.a), o = { within: m }; w.slab(k.side, [[0.1, 0.02], [len, 0.02], [len, h - 0.05]], wid - 0.3, [0, 0, -hw + 0.15], undefined, o); w.put(new T.BoxGeometry(l, 0.12, wid), k.top, undefined, [len / 2, h / 2 + 0.03, 0], [0, 0, a], { ...o, shade: 0 });
-      for (const s of [-1, 1]) w.neon([[0, 0.14, s * hw], [len, h + 0.12, s * hw]], k.neon, { r: 0.11, glow: 2.8, ...o }); w.neon([[len, h + 0.12, -hw], [len, h + 0.12, hw]], k.neon, { r: 0.11, glow: 2.8, ...o });
+      for (const s of [-1, 1]) w.neon([[0, 0.14, s * hw], [len, h + 0.12, s * hw]], k.neon, { r: 0.11, glow: k.glow, ...o }); w.neon([[len, h + 0.12, -hw], [len, h + 0.12, hw]], k.neon, { r: 0.11, glow: k.glow, ...o });
       const cm = mat(k.chev, null, { roughness: 0.6 }), t = new T.Group(), q = new T.Group(), big = wid / 7, n = Math.round((l - 1.1) / 2.2 / big); this.chev.push(cm); q.position.set(r.x, 0, r.z); q.rotation.y = -r.a; t.rotation.z = a; q.add(t); this.scene.add(q); for (let i = 0; i < n; i++) { const c = this.add(new T.ExtrudeGeometry(flatShape([[0, -1.9], [1.1, 0], [0, 1.9], [0.8, 1.9], [1.9, 0], [0.8, -1.9]].map(([x, y]) => [x * big, y * big])), { depth: 0.05, bevelEnabled: false }).rotateX(-PI / 2), cm, 1.1 + i * 2.2 * big, 0.12, 0, t, false); c.receiveShadow = false; }
       const sh = this.add(new T.ExtrudeGeometry(flatShape([[0, 0.02], [len, 0.02], [len, h]]), { depth: wid, bevelEnabled: false }).translate(0, 0, -hw), new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), 0, 0, 0, q); sh.receiveShadow = false; // only there for its shadow
     }
@@ -149,12 +154,13 @@ export class Night extends Stage {
   }
   hoops() { // drawn as if the middle of the ring was 0 and the wall behind it at +x, then stood where it belongs
     this.nets = []; this.rims = []; const w = new World(this.setting.skin); w.lamp([0, 30, 10], 0xffe2b8, 1.4, 90);
+    const k = { frame: 'team', frameGlow: 2.6, inner: 0xfff3d8, innerGlow: 1.8, pole: 0x596079, base: 0x2a2f44, ...this.setting.hoop };
     HOOPS.forEach((h, team) => {
-      const t = this.teams[1 - team], bw = HOOP.boardW, lo = HOOP.boardLo, hi = HOOP.boardHi, far = HOOP.board - HOOP.x, B = far + 0.3, face = far + 0.02, ry = -atan2(h.nz, h.nx), within = place(h.x, 0, h.z, ry), up = lo - 8, stand = new T.Group(); stand.position.set(h.x, 0, h.z); stand.rotation.y = ry; this.scene.add(stand);
+      const t = this.teams[1 - team], own = (c) => c === 'team' ? t.color : c, bw = HOOP.boardW, lo = HOOP.boardLo, hi = HOOP.boardHi, far = HOOP.board - HOOP.x, B = far + 0.3, face = far + 0.02, ry = -atan2(h.nz, h.nx), within = place(h.x, 0, h.z, ry), up = lo - 8, stand = new T.Group(); stand.position.set(h.x, 0, h.z); stand.rotation.y = ry; this.scene.add(stand);
       // the pole, its pad and the arm that holds the board out over the court
-      w.box(0x2a2f44, [2.6, 5.6, 2.4], [9, 2.8, 0], undefined, { within }).box(t.color, [2.7, 0.5, 2.5], [9, 4.4, 0], undefined, { within }).can(0x596079, 0.6, 12 + up, [9.2, 6 + up / 2, 0], undefined, { within }); for (const z of [-1, 1]) w.bar(0x596079, [9.2, 11.6 + up, z * 0.3], [B, hi - 1.4, z * 3], 0.24, { within }).bar(0x596079, [9.2, 8.2 + up, z * 0.3], [B, lo + 1.2, z * 1.6], 0.24, { within });
+      w.box(k.base, [2.6, 5.6, 2.4], [9, 2.8, 0], undefined, { within }).box(t.color, [2.7, 0.5, 2.5], [9, 4.4, 0], undefined, { within }).can(k.pole, 0.6, 12 + up, [9.2, 6 + up / 2, 0], undefined, { within }); for (const z of [-1, 1]) w.bar(k.pole, [9.2, 11.6 + up, z * 0.3], [B, hi - 1.4, z * 3], 0.24, { within }).bar(k.pole, [9.2, 8.2 + up, z * 0.3], [B, lo + 1.2, z * 1.6], 0.24, { within });
       const glass = new T.Mesh(new T.BoxGeometry(0.24, hi - lo, bw * 2), new T.MeshStandardMaterial({ color: 0xbcd2ff, transparent: true, opacity: 0.3, roughness: 0.25 })); glass.position.set(B, (hi + lo) / 2, 0); glass.castShadow = true; stand.add(glass);
-      const frame = (y0, y1, z, c, r, glow) => w.neon([[face, y0, -z], [face, y0, z], [face, y1, z], [face, y1, -z]], c, { r, glow, closed: true, within }); frame(lo, hi, bw, t.color, 0.24, 2.6); frame(h.y + 0.7, h.y + 3.6, 2, 0xfff3d8, 0.13, 1.8);
+      const frame = (y0, y1, z, c, r, glow) => w.neon([[face, y0, -z], [face, y0, z], [face, y1, z], [face, y1, -z]], c, { r, glow, closed: true, within }); frame(lo, hi, bw, own(k.frame), 0.24, k.frameGlow); frame(h.y + 0.7, h.y + 3.6, 2, own(k.inner), 0.13, k.innerGlow);
       const orange = mat(this.look.rim, null, { emissive: new T.Color(this.look.rimGlow), roughness: 0.4 }); this.rims.push(orange); this.add(new T.TorusGeometry(HOOP.R, 0.27, 8, 44).rotateX(PI / 2), orange, 0, h.y, 0, stand); this.add(new T.BoxGeometry(far - HOOP.R + 0.5, 0.35, 1.6), orange, HOOP.R + 0.25, h.y, 0, stand);
       const N = 12, R = 5, net = new T.InstancedMesh(new T.CylinderGeometry(0.075, 0.075, 1, 4), mat(0xffffff, null, { emissive: 0x6a6a78 }), N * R * 2), o = new T.Object3D(), A = new T.Vector3(), C = new T.Vector3(), U = new T.Vector3(0, 1, 0), D = new T.Vector3(); net.castShadow = true; net.frustumCulled = false; net.position.set(h.x, h.y, h.z); this.scene.add(net);
       net.userData.shape = (k) => { let n = 0; const pt = (v, i, j) => { const t = j / R, a = (i + (j % 2) / 2) / N * PI * 2, r = HOOP.R * (1 - 0.42 * Math.sqrt(t) + k * sin(t * PI) * 0.28); return v.set(cos(a) * r, -t * (4.1 + k * 1.2), sin(a) * r); }; for (let j = 0; j < R; j++) for (let i = 0; i < N; i++) for (const q of [0, 1]) { pt(A, i, j); pt(C, i + (j % 2 ? q : q - 1), j + 1); D.subVectors(C, A); o.position.copy(A).addScaledVector(D, 0.5); o.scale.set(1, D.length(), 1); o.quaternion.setFromUnitVectors(U, D.normalize()); o.updateMatrix(); net.setMatrixAt(n++, o.matrix); } net.instanceMatrix.needsUpdate = true; }; net.userData.shape(0); this.nets.push(net);

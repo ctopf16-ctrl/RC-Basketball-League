@@ -1,4 +1,4 @@
-// The courts for Night Court, Block Party and Junkyard. Plain numbers, no drawing: the rules (shoebox/js/sim.js), the drawing (shoebox/js/render.js) and the little maps on the menu all read them from here.
+// The courts for Night Court, Block Party and High Rise. Plain numbers, no drawing: the rules (shoebox/js/sim.js), the drawing (shoebox/js/render.js) and the little maps on the menu all read them from here.
 // Only one end is written down, the one at +x. The other is the same thing turned half way round, so no side is ever better off.
 //   halfL, halfW    from the middle to the end wall and to the side wall
 //   hoop            x, z: the middle of the ring. turn: which way its back points, in radians (0 = at the end wall). y: how high. three: where three points start

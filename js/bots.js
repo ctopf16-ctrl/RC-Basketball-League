@@ -83,7 +83,7 @@ function carry(m, c, dt) { // with the ball
     return;
   }
   if (k.up) { k.up = false; dunkPlan(m, c); } // that didn't work: again
-  if (D < (m.shot === 'ramp' ? 9 : 13) && !c.dunk.squat) k.out = true; if (k.out) { k.out = D < 32; const q = from(h, 46, wing(h, c.p) > 0 ? 17 : -17); drive(m, c, q.x, q.z); return; }
+  if (D < (m.shot === 'ramp' ? 9 : 13) && !c.dunk.squat) k.leave = true; if (k.leave) { k.leave = D < 32; const q = from(h, 46, wing(h, c.p) > 0 ? 17 : -17); drive(m, c, q.x, q.z); return; }
   if (m.shot === 'ramp') { // line up behind a ramp, then straight up it
     const r = ramps[k.ramp], x = c.p.x - r.x, z = c.p.z - r.z, u = x * r.dx + z * r.dz, w = z * r.dx - x * r.dz, on = u < -r.long * 0.3 && abs(w) < (-u - r.long) * 0.3 + 3 && u > -r.long - 42, back = r.long + 13;
     if (u > -r.long * 0.3 && u < r.down) { drive(m, c, r.x + r.dx * 30, r.z + r.dz * 30); return; }
@@ -91,7 +91,7 @@ function carry(m, c, dt) { // with the ball
     drive(m, c, r.x - r.dz * k.wide, r.z + r.dx * k.wide); out.throttle = 1; if (!c.was && c.dunk.wait <= 0 && u < -r.long - 2 && u > -r.long - 26 && abs(out.steer) < 0.2 && (m.skill || k.seed > 0.3)) out.action = true; return;
   }
   drive(m, c, h.x, h.z); const ang = abs(toward(c, h)), ready = ahead && ang * D < 7 && c.speed > 18;
-  if (c.dunk.squat) out.action = D > k.go && D < 60 && ang < 1; else if (ready && D < k.go + 20 && D > k.go - 4) out.action = !c.was; else if (D < k.go - 4) k.out = true; // hold to squat, let go at the spot
+  if (c.dunk.squat) out.action = D > k.go && D < 60 && ang < 1; else if (ready && D < k.go + 20 && D > k.go - 4) out.action = !c.was; else if (D < k.go - 4) k.leave = true; // hold to squat, let go at the spot
 }
 function fetch(m, c, dt) { // our lob is up: whoever it is for goes and gets it. False: that is somebody else
   const k = c.bot, o = m.ball.oop; if ((o.to || o.by) !== c) return false; if (o.t < dt * 2) { const S = m.cars.some((q) => q.team === c.team && !q.bot) ? max(1, m.skill) : m.skill; k.slip = m.rand() * LATE[S] + (m.rand() < [0.3, 0.15, 0.08][S] ? 0.4 : 0); } // now and then they are late, but less so for you
@@ -119,9 +119,9 @@ function decide(m, c, dt) {
   const b = m.ball, k = c.bot, S = m.skill, h = m.owner;
   Object.assign(out, { steer: 0, throttle: 0, drift: false, action: false, pass: false, side: 0 });
   k.wait = max(0, (k.wait || 0) - dt); k.cool = max(0, (k.cool ?? 1) - dt);
-  if (m.phase !== 'play') { // after a basket everyone heads back to their own end; the scorers get set to defend
+  if (m.phase !== 'play') { // after a basket everyone heads back to their own end until they line up
     Object.assign(k, { mode: '', fire: false, tap: 0, near: 0 });
-    if (m.phase === 'goal' || m.phase === 'inbound') { const own = HOOPS[1 - c.team], up = c.team === m.conceded ? 0.75 : 0.3 + c.slot * 0.2; const w = c.slot ? (c.slot % 2 ? 12 : -12) : 0; drive(m, c, own.x * up, own.z * up + w, { stop: 4, dash: true }); }
+    if (m.phase === 'goal') { const own = HOOPS[1 - c.team], up = c.team === m.conceded ? 0.75 : 0.3 + c.slot * 0.2; const w = c.slot ? (c.slot % 2 ? 12 : -12) : 0; drive(m, c, own.x * up, own.z * up + w, { stop: 4, dash: true }); }
     return out;
   }
 

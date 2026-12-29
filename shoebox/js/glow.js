@@ -12,7 +12,7 @@ const target = (o = {}) => new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType
 
 export class Glow {
   constructor(r, mobile) {
-    this.r = r; this.on = true; this.levels = mobile ? 4 : 5; this.scene = target({ depthBuffer: true, samples: mobile ? 2 : 4 }); this.mips = Array.from({ length: this.levels }, () => target());
+    this.r = r; this.on = true; this.gain = 0.55; this.levels = mobile ? 4 : 5; this.scene = target({ depthBuffer: true, samples: mobile ? 2 : 4 }); this.mips = Array.from({ length: this.levels }, () => target());
     // only what is brighter than white, and never one stray pixel (a weighted average keeps fireflies down)
     this.pick = pass('vec3 f(vec2 o) { vec3 c = min(texture2D(src, v + o * px).rgb, vec3(24.)); float m = max(c.r, max(c.g, c.b)); return c * max(0., m - .95) / max(m, 1e-4); } void main() { vec3 c = f(vec2(-1.)) + f(vec2(1.)) + f(vec2(-1., 1.)) + f(vec2(1., -1.)); gl_FragColor = vec4(c * .25, 1.); }');
     this.down = pass('void main() { vec3 c = texture2D(src, v).rgb * 4.; for (int i = 0; i < 4; i++) { vec2 o = vec2(i < 2 ? -1. : 1., i == 0 || i == 2 ? -1. : 1.); c += texture2D(src, v + o * px).rgb; } gl_FragColor = vec4(c / 8., 1.); }');
@@ -27,7 +27,7 @@ export class Glow {
   render(scene, camera) {
     const r = this.r, M = this.mips, auto = r.autoClear; r.setRenderTarget(this.scene); r.render(scene, camera); const info = { calls: r.info.render.calls, triangles: r.info.render.triangles };
     if (this.on) { this.blit(this.pick, this.scene, M[0]); for (let i = 1; i < M.length; i++) this.blit(this.down, M[i - 1], M[i]); r.autoClear = false; for (let i = M.length - 1; i > 0; i--) this.blit(this.up, M[i], M[i - 1]); r.autoClear = auto; }
-    this.out.uniforms.glow.value = M[0].texture; this.out.uniforms.gain.value = this.on ? 0.55 : 0; this.blit(this.out, this.scene, null); this.last = info;
+    this.out.uniforms.glow.value = M[0].texture; this.out.uniforms.gain.value = this.on ? this.gain : 0; this.blit(this.out, this.scene, null); this.last = info;
   }
 }
 

@@ -1,0 +1,20 @@
+/* The loading screen of every page: the ball rolls along the line as the game loads, and drops through the hoop when it is ready.
+   fresh.js moves it. --k: how far along, 0 to 1. data-type colours it like the game's tile. */
+#load{--type:#ffd166;--ink:#1d1b4b;--chalk:#fff8ea;position:fixed;inset:0;z-index:60;display:grid;align-content:center;justify-items:center;gap:8px;padding:20px;background:linear-gradient(160deg,#2b2968,#1d1b4b 60%);color:var(--chalk);font:600 20px/1.3 Barlow,"Arial Narrow",sans-serif;text-align:center;opacity:1;touch-action:none}
+#load[data-type=classic]{--type:#ffb52e}#load[data-type=dunk]{--type:#9fe05a}#load[data-type=street]{--type:#ff7d9c}#load[data-type=sticks]{--type:#3fd0e4}
+#load[hidden]{display:none!important}
+#load b{font-weight:800;font-style:italic;font-size:clamp(44px,8vw,84px);line-height:1;color:var(--type)}#load p{margin:0;max-width:24em;min-height:1.3em}
+#load .lane{position:relative;width:min(440px,72vw);height:112px;margin:12px 0 0 -46px}
+#load .lane::before,#load .bar{content:"";position:absolute;left:0;right:0;top:56px;height:6px;border-radius:3px;background:#ffffff26}
+#load .bar{background:var(--type);transform-origin:0 50%;transform:scaleX(var(--k,0));transition:transform .5s ease-out}
+/* the hoop hangs at the end of the line */
+#load .lane::after{content:"";position:absolute;z-index:2;left:100%;top:52px;width:64px;height:54px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 54' fill='none' stroke-linecap='round'%3E%3Cpath d='M7 8l9 40M20 8l6 42M32 8v42M44 8l-6 42M57 8l-9 40M9 20l46 0M12 34l40 0' stroke='%23fff8ea' stroke-width='2' opacity='.8'/%3E%3Cpath d='M4 7h56' stroke='%23ff7a22' stroke-width='7'/%3E%3C/svg%3E") no-repeat}
+#load .run{position:absolute;inset:0;transform:translateX(calc((var(--k,0) - 1)*100%));transition:transform .5s ease-out}
+#load .drop{position:absolute;right:-22px;top:12px;width:44px;height:44px}
+#load .ball{width:44px;height:44px;animation:loadroll 1s linear infinite;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44' fill='none' stroke='%232a1712' stroke-width='2'%3E%3Ccircle cx='22' cy='22' r='21' fill='%23f07a22'/%3E%3Cpath d='M22 1v42M1 22h42M7 7c9 9 9 21 0 30M37 7c-9 9-9 21 0 30'/%3E%3C/svg%3E")}
+@keyframes loadroll{to{transform:rotate(1turn)}}
+#load.in{opacity:0;transition:opacity .22s .3s}#load.in .drop{transform:translate(54px,70px);opacity:0;transition:transform .34s cubic-bezier(.5,0,.9,.6),opacity .1s .26s}
+#load .again{display:none;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px}#load .again>*{font:inherit;min-height:48px;padding:10px 24px;border:0;border-radius:6px;background:#ffffff24;color:inherit;text-decoration:none;cursor:pointer;clip-path:none}#load .again button{background:var(--type);color:var(--ink)}
+#load.stuck .lane{display:none}#load.stuck .again{display:flex}
+@media(max-height:430px){#load .lane{margin-top:0}}
+@media(prefers-reduced-motion:reduce){#load .ball{animation:none}#load.in .drop{transition:none}}

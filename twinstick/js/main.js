@@ -33,7 +33,7 @@ let where = 'home'; try { if (!net) where = COURTS.known(query.get('court') || l
 const look = () => dark.look === 'night' ? ver.night : ver.look;
 let ver = dress(save.version, dark.look === 'night');
 let stage, m, crew = null, sync = null, mine = 0, looks = null, acc = 0, last = 0, paused = false, view = 'menu', toastT = 0;
-try { stage = new Stage($('view'), coarse, look()); } catch (e) { console.error(e); $('nogl').hidden = false; throw e; }
+try { stage = new Stage($('view'), coarse, look()); } catch (e) { console.error(e); loader.fail('This game needs WebGL. Try an up-to-date browser, or turn on hardware acceleration.'); throw e; }
 
 // ── screens ──
 const show = (v) => { view = v; body.dataset.view = v; document.querySelectorAll('[data-screen]').forEach(s => { s.hidden = s.dataset.screen !== v; }); };
@@ -51,7 +51,7 @@ function words() { // everything on screen that depends on the version
   $('howDrive').innerHTML = DRIVE.map(([a, b]) => `<li><b>${a}.</b> ${b}</li>`).join('');
   $('lead').textContent = ver.lead;
   $('howShoot').innerHTML = ver.how.map(([a, b]) => `<li><b>${a}.</b> ${b}</li>`).join('');
-  $('howName').textContent = 'How to play: ' + ver.name; $('padlink').href = '../controls/index.html?g=' + save.version; game(save.version);
+  $('howName').textContent = 'How to play: ' + ver.name; $('padlink').href = '../controls/index.html?g=' + save.version; $('friends').href = '../online/index.html?game=' + save.version; game(save.version);
 }
 function play() {
   audio.wake(); keep(); const practice = save.mode === '0';
@@ -66,7 +66,7 @@ const pause = (v) => { if (view !== 'play' && view !== 'pause') return; paused =
 
 // ── option pickers ──
 const lookBox = document.querySelector('[data-look]'), drawLook = () => lookBox.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.value === dark.look));
-lookBox.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || b.value === dark.look) return; dark.look = b.value; try { localStorage.setItem('rcbl-look', b.value); } catch {} drawLook(); version(save.version); }); drawLook();
+lookBox.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || b.value === dark.look) return; dark.look = b.value; try { localStorage.setItem('rcbl-look', b.value); } catch {} drawLook(); loader.over({ name: ver.name, type: 'sticks', line: b.value === 'night' ? 'Waiting for the sun to go down' : 'Waiting for the sun to come up' }, () => version(save.version)); }); drawLook();
 const picks = (box) => { const k = box.dataset.pick; const draw = () => box.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(save[k]) === b.value)); box.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; save[k] = b.value; keep(); draw(); $('rules').dataset.free = save.mode === '0'; }); draw(); };
 document.querySelectorAll('[data-pick]').forEach(picks);
 picker($('court'), COURTS, () => where, (id) => { where = id; try { localStorage.setItem('rcbl-court', id); } catch {} menu(); version(save.version); stage.tour = TOUR; }); // you see the whole court for a moment
@@ -116,7 +116,7 @@ function announce(e) {
     case 'wreck': if (e.by === me) toast('Rolled them', '', `t${me.team} small`, 1); break;
     case 'count': $('count').textContent = e.n; $('count').className = ''; void $('count').offsetWidth; $('count').className = 'on'; break;
     case 'go': $('count').textContent = 'Go'; $('count').className = ''; void $('count').offsetWidth; $('count').className = 'on'; setTimeout(() => { $('count').className = ''; $('count').textContent = ''; }, 700); break;
-    case 'inbound': if (e.car === me) toast('Your ball', 'Get ready', 't' + me.team + ' small', 1.3); else if (e.car.team === me.team) toast('Your side\'s ball', '', 't' + me.team + ' small', 1.3); else toast('Their ball', 'Get back', 't' + e.car.team + ' small', 1.3); break;
+    case 'inbound': stage.fresh = true; if (e.car === me) toast('Your ball', 'Get ready', 't' + me.team + ' small', 1.3); else if (e.car.team === me.team) toast('Your side\'s ball', '', 't' + me.team + ' small', 1.3); else toast('Their ball', 'Get ready', 't' + e.car.team + ' small', 1.3); break;
     case 'overtime': toast('Overtime', 'Next basket wins', '', 2.2); break;
     case 'over': setTimeout(results, 1300, m); break;
   }
@@ -166,5 +166,5 @@ if (net) {
 }
 if (!net) menu(history.state.v === 'how' ? 'how' : 'menu');
 addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); }); // settings may have changed in another game meanwhile
-$('load').remove(); requestAnimationFrame(frame);
+requestAnimationFrame(frame); requestAnimationFrame(() => requestAnimationFrame(loader.done));
 window.rcbl = { get match() { return m; }, stage, save }; // handy in the browser console

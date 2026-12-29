@@ -1,4 +1,4 @@
-// The courts of the rooftop games: Rooftop, Flip Shot, Pop Shot, the dunk games, Quick Flick and Slingshot. This is the sheet to change to alter one or add one.
+// The courts of the rooftop games: Long Shot, Flip Shot, Pop Shot, the dunk games, Quick Flick and Slingshot. This is the sheet to change to alter one or add one.
 // No drawing in here and nothing about the rules, so it also runs in Node. The shoebox games have their own sheet, box.js.
 //
 // Every court is the same seen from both ends: turn it half round and it lands on itself. So whatever is at (x, z) is also at (-x, -z), and only one of the two is written down.

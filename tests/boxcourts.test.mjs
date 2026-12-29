@@ -1,4 +1,4 @@
-// The courts of Night Court, Block Party and Junkyard (courts/box.js): fair, playable by computers and people, and home stays exactly home.
+// The courts of Night Court, Block Party and High Rise (courts/box.js): fair, playable by computers and people, and home stays exactly home.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { COURTS, plan, sketch, RAMP as USUAL } from '../courts/box.js';

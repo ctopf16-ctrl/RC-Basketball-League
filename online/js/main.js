@@ -13,18 +13,18 @@ const VERSION = 6; // change this when the messages between the pages change
 const FULL = 6;    // people in a room
 const PATIENCE = 8; // with three or more playing, seconds before the computer drives for somebody who has gone quiet
 const ROOF = '../index.html?net', TWIN = '../twinstick/index.html?net';
-const GAMES = { // max: cars on each side. min: the fewest, if one is not enough
-  aim: { name: 'Rooftop', type: 'classic', max: 3, page: ROOF, teams: ['Volts', 'Blaze'] },
-  flip: { name: 'Flip Shot', type: 'classic', max: 3, page: ROOF, teams: ['Limes', 'Violets'] },
-  pop: { name: 'Pop Shot', type: 'classic', max: 3, page: ROOF, teams: ['Splash', 'Punch'] },
+const GAMES = { // the six main games, then the others. max: cars on each side. min: the fewest, if one is not enough
+  aim: { name: 'Long Shot', type: 'classic', max: 3, page: ROOF, teams: ['Volts', 'Blaze'] },
   jump: { name: 'Jump Slam', type: 'dunk', max: 3, page: ROOF, teams: ['Springs', 'Rockets'] },
-  ramp: { name: 'Ramp Slam', type: 'dunk', max: 3, page: ROOF, teams: ['Grinders', 'Rollers'] },
+  blocks: { name: 'Block Party', type: 'street', max: 2, page: '../shoebox/index.html?v=blocks&net', teams: ['Sharks', 'Flamingos'] },
+  pop: { name: 'Pop Shot', type: 'classic', max: 3, page: ROOF, teams: ['Splash', 'Punch'] },
   oop: { name: 'Alley-Oop', type: 'dunk', min: 2, max: 3, page: ROOF, teams: ['Kings', 'Aces'] },
+  junkyard: { name: 'High Rise', type: 'street', max: 2, page: '../junkyard/index.html?net', teams: ['Cranes', 'Towers'] },
+  flip: { name: 'Flip Shot', type: 'classic', max: 3, page: ROOF, teams: ['Limes', 'Violets'] },
+  ramp: { name: 'Ramp Slam', type: 'dunk', max: 3, page: ROOF, teams: ['Grinders', 'Rollers'] },
+  shoebox: { name: 'Night Court', type: 'street', max: 2, page: '../shoebox/index.html?net', teams: ['Coyotes', 'Rattlers'] },
   quick: { name: 'Quick Flick', type: 'sticks', max: 3, page: TWIN, teams: ['Tangerines', 'Plums'] },
   sling: { name: 'Slingshot', type: 'sticks', max: 3, page: TWIN, teams: ['Cobalts', 'Jades'] },
-  shoebox: { name: 'Night Court', type: 'street', max: 2, page: '../shoebox/index.html?net', teams: ['Coyotes', 'Rattlers'] },
-  blocks: { name: 'Block Party', type: 'street', max: 2, page: '../shoebox/index.html?v=blocks&net', teams: ['Sharks', 'Flamingos'] },
-  junkyard: { name: 'Junkyard', type: 'street', max: 2, page: '../junkyard/index.html?net', teams: ['Bolts', 'Rust'] },
 };
 const least = (g) => GAMES[g].min || 1;
 const MINUTES = [2, 3, 5];
@@ -164,10 +164,12 @@ function heard(m, line) { // host: from one of the guests
 }
 
 // ── the lobby: everybody can choose ──
-$('games').innerHTML = Object.entries(GAMES).map(([k, g]) => `<button value="${k}" data-type="${g.type}"><b>${g.name}</b></button>`).join('');
+const MAIN = 6; // the games after these stay folded away until somebody asks for them
+$('games').innerHTML = Object.entries(GAMES).map(([k, g], i) => `<button value="${k}" data-type="${g.type}"${i < MAIN ? '' : ' class="other"'}><b>${g.name}</b></button>`).join('') + '<button id="rest">Other games</button>';
+const unfold = (v) => { $('games').classList.toggle('all', v); $('rest').textContent = v ? 'Fewer games' : 'Other games'; $('rest').setAttribute('aria-expanded', v); }; unfold(false);
 const press = (box, v) => $(box).querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.value === String(v)));
 function draw() {
-  if (!room) return; const g = GAMES[room.game], n = room.people.filter((p) => !p.gone).length; press('games', room.game); press('size', room.size); press('minutes', room.minutes); drawCourt(courts(room.game));
+  if (!room) return; const g = GAMES[room.game]; if (Object.keys(GAMES).indexOf(room.game) >= MAIN) unfold(true); const n = room.people.filter((p) => !p.gone).length; press('games', room.game); press('size', room.size); press('minutes', room.minutes); drawCourt(courts(room.game));
   $('size').querySelector('[value="3"]').hidden = g.max < 3; $('size').querySelector('[value="1"]').hidden = least(room.game) > 1; { const c = $('roomCode'); if (c) c.textContent = code; } $('invite').hidden = n >= FULL;
   $('sides').replaceChildren(...[0, 1].map((t) => {
     const box = document.createElement('section'), h = document.createElement('h3'); h.textContent = g.teams[t]; box.append(h);
@@ -179,11 +181,11 @@ function draw() {
   $('lobby').dataset.on = room.on; $('play').textContent = room.on ? 'Back to the match' : 'Play ' + g.name; $('play').disabled = !room.on && room.seats.every((x) => x === null);
   api?.again?.(next());
 }
-const next = () => up() ? 'Next match' : 'Rematch', up = () => room && !room.on && match?.over && room.seats.some((id) => id !== null && match.cars[id] === undefined);
+const next = () => up() ? 'Next match' : 'Play again', up = () => room && !room.on && match?.over && room.seats.some((id) => id !== null && match.cars[id] === undefined);
 function chip(id, i) { if (id === null) return button('Computer', i); const e = document.createElement('span'); e.className = 'chip' + (id === me ? ' me' : ''); e.textContent = called(id) + (id === me ? ' (you)' : ''); return e; }
 function button(text, v) { const b = document.createElement('button'); b.className = 'chip free'; b.textContent = text; b.disabled = room.on; b.addEventListener('click', () => pick('seat', v)); return b; }
 function pick(k, v) { if (host()) change(0, k, v); else send({ t: 'ask', k, v }); }
-for (const k of ['games', 'size', 'minutes']) $(k).addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && !room.on) pick(k === 'games' ? 'game' : k, k === 'games' ? b.value : +b.value); });
+for (const k of ['games', 'size', 'minutes']) $(k).addEventListener('click', (e) => { const b = e.target.closest('button'); if (b?.id === 'rest') return unfold(!$('games').classList.contains('all')); if (b && !room.on) pick(k === 'games' ? 'game' : k, k === 'games' ? b.value : +b.value); });
 const drawCourt = picker($('court'), ROOFS, () => room?.court, (id) => { if (!room.on) pick('court', id); });
 function lobby(text = '') { match = null; api?.stop(); said = ''; $('lobbyText').textContent = text; draw(); show('lobby'); }
 
@@ -196,7 +198,7 @@ function begin() {
 }
 function stop(text) { if (!host() || !match) return; send({ t: 'lobby', round: match.round, text }); tidy(); if (room.people.length < 2) return alone(); fill(); lobby(text); tell(); }
 function load(o) {
-  api?.stop(); match = { ...o, names: Object.fromEntries(Object.entries(o.names || {}).map(([k, n]) => [k, cleanName(n)])), on: false, over: false, ready: {}, t: Date.now() }; round = o.round; const page = GAMES[o.game].page, mine = match; show('game'); banner('Loading ' + GAMES[o.game].name + '…');
+  api?.stop(); match = { ...o, names: Object.fromEntries(Object.entries(o.names || {}).map(([k, n]) => [k, cleanName(n)])), on: false, over: false, ready: {}, t: Date.now() }; round = o.round; const page = GAMES[o.game].page, mine = match; show('game'); banner('');
   if (host()) { setTimeout(() => { if (match === mine && !mine.on) maybe(true); }, 15000); }
   setTimeout(() => { if (match !== mine || mine.on) return; if (!api) { frame?.remove(); frame = null; } const t = 'That game didn’t load on enough devices. Try again, or pick another.'; if (host()) stop(t); else rcnet.lobby(); }, 30000);
   if (frame && frame.dataset.page === page) { if (api) loaded(); return; }

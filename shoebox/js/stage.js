@@ -1,4 +1,4 @@
-// What Night Court, Block Party and Junkyard share: the camera, the shot cue, the ball, the scraps that fly about, and drawing a match.
+// What Night Court, Block Party and High Rise share: the camera, the shot cue, the ball, the scraps that fly about, and drawing a match.
 // A game extends Stage with its own lights(), desk() (everything outside the court), floor(), box(up) (the walls and crowd), kickers(), hoops(), car() and pose().
 import * as T from '../../vendor/three.min.js';
 import { BOX, BALL, SHOT, GRAVITY } from './config.js';

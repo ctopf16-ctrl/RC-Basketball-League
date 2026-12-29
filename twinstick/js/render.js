@@ -117,7 +117,7 @@ export class Stage {
     const r = this.r, s = this.scene = new T.Scene(); this.cars = []; this.settled = false; this.before = null; this.n = this.sum = 0;
     const N = this.night = k.night ? new Night(this, k = nightLook(k), { COURT, HOOP, HOOPS, THROW, TEAMS, ARM, sweep, perimeter, hoopLine, makeNet }) : null; this.k = k;
     const sun = this.sun = N ? N.sky() : this.day(k); sun.castShadow = true; const q = 2048; sun.shadow.mapSize.set(q, q); Object.assign(sun.shadow.camera, { left: -max(66, COURT.halfL) - 6, right: max(66, COURT.halfL) + 6, top: max(42, COURT.halfW) + 12, bottom: -max(42, COURT.halfW) - 12, near: 5, far: COURT.halfL > 80 ? 190 : 160 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; s.add(sun, sun.target);
-    if (N) N.build(); else { this.court(); this.outside(); this.crowd(); this.hoops(); }
+    if (N) N.build(); else { this.court(); this.skyline(); this.crowd(); this.hoops(); }
     const kicks = (COURT.bumps || []).filter((q) => q.kick); if (kicks.length) ramped(this.scene, kicks, { ply: N ? '#4d5a66' : '#c98f52' }, TEAMS, N ? 2.2 : 1);
     const ball = this.ball = new T.Mesh(new T.SphereGeometry(BALL.radius, 28, 20), new T.MeshStandardMaterial({ map: ballTexture(k), roughness: 0.7 })); ball.castShadow = true; if (N) ball.material.emissive.set(k.ball).multiplyScalar(k.ballGlow); this.ballBox = new T.Group(); this.ballBox.add(ball); s.add(this.ballBox);
     this.mark = new T.Mesh(new T.RingGeometry(1.5, 1.85, 32).rotateX(-PI / 2), new T.MeshBasicMaterial({ color: 0xfff3c4, transparent: true, opacity: 0.8, depthWrite: false })); s.add(this.mark);
@@ -157,7 +157,7 @@ export class Stage {
     const im = new T.InstancedMesh(new T.BoxGeometry(0.3, H, 0.3), giveWay(new T.MeshLambertMaterial({ color: this.k.steel })), posts.length), o = new T.Object3D(); posts.forEach((q, i) => { o.position.set(q[0] + q[2] * 0.25, H / 2, q[1] + q[3] * 0.25); o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); this.scene.add(fence(COURT, im, posts));
   }
 
-  outside() { // a rooftop above a skyline
+  skyline() { // a rooftop above a skyline
     const k0 = this.k, s = this.scene, o = new T.Object3D(), roof = new T.Mesh(new T.CircleGeometry(135, 40).rotateX(-PI / 2), new T.MeshLambertMaterial({ color: k0.roof })); roof.position.y = -0.4; s.add(roof);
     let r = 91; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647, n = 90;
     const [c, g] = canvas(64, 128); g.fillStyle = '#ffffff'; g.fillRect(0, 0, 64, 128); for (let y = 4; y < 124; y += 9) for (let x = 4; x < 60; x += 9) { g.fillStyle = rnd() < k0.windows[2] ? k0.windows[0] : k0.windows[1]; g.fillRect(x, y, 5, 5); }

@@ -5,11 +5,11 @@ import { PUSH, REACT, HOOPS, flat, clamp, out, due, job, drive, weave, danger, t
 const { abs, hypot, max, min, sin, cos } = Math;
 
 //               rookie pro  all-star
-export const MISS  = [12, 8, 4.6];     // how far long or short a shot can be from 25 away. Closer in it is less, from far out more
+export const MISS  = [13, 7.8, 4.6];   // how far long or short a shot can be from 25 away. Closer in it is less, from far out more
 export const MOVE  = [6, 16, 28];        // how fast they dare to be going as they shoot
 export const HURRY = [0.6, 0.9, 1.5];    // with a rival close, points they think another second of driving costs them
 export const SLAM  = [0.15, 0.4, 0.65];  // how often they fancy a slam when they are already close
-export const PATIENT = [1.7, 3.2, 4.7]; // more than 1: they wait longer than usual before they flip for the ball
+export const PATIENT = [1.9, 2.8, 4.4]; // more than 1: they wait longer than usual before they flip for the ball
 export const LONG  = [3, 4, 4];        // how many of the nine spots they consider are outside the arc
 const KINDS = [...ROLL, LEAP], REACH = [16, 52]; // from here to there a shot can get to the hoop
 const off = (S, D) => MISS[S] * (0.45 + D / 45), pace = (S, D) => min(MOVE[S], clamp((D - 25) * 1.05, 0, 30)); // the most speed that still leaves a decent arc from here

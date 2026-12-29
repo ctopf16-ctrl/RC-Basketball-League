@@ -5,7 +5,7 @@ import { PUSH, REACT, HOOPS, flat, clamp, out, due, job, canFlip, drive, weave, 
 const { abs, hypot, min, max, sign, sqrt, exp, PI } = Math, G = BALL.gravity, REST = 0.6 + BALL.radius; // REST: how high the ball sits on a car
 
 //                   rookie pro  all-star
-export const MISS  = [13, 10, 7.3];       // how far long or short their shots drift. Close in it is less, from far out more
+export const MISS  = [15, 10, 7.3];       // how far long or short their shots drift. Close in it is less, from far out more
 export const THUMB = [0.11, 0.06, 0.03]; // Pop Shot: how many seconds off they hit the ball. It matters most while it is still shooting up
 export const WIDE  = [4.2, 3.2, 2.4];     // how far to the side of the middle they still think is lined up
 const BACK  = [0.3, 0.7, 0.95];    // how often they think of throwing it over their shoulder
@@ -105,16 +105,16 @@ export function moment(m, c, D, thr, soon, best) {
   }
   return best;
 }
-const look2 = (m, c, D, soon) => { const best = { v: -1, t: 0, sd: 5, thr: 0.9 }; for (const thr of D < 20 ? [1, 0.3, -1] : [1, 0.55, 0.1]) moment(m, c, D, thr, soon, best); return best; };
+const look2 = (m, c, D, soon) => { const best = { v: -1, t: 0, sd: 5, thr: 0.9 }; for (const thr of D < 22 ? [1, 0.3, -1] : [1, 0.55, 0.1]) moment(m, c, D, thr, soon, best); return best; };
 
 function carryPop(m, c, dt) {
   const k = c.bot, S = m.skill, b = m.ball, { hoop, D, ang, front, side } = look(m, c), up = b.pop === c;
-  if (job(k, 'ball') || k.miss === undefined) { roll(m, k); Object.assign(k, { since: m.time, pl: 0, want: [0.95, 1.25, 1.45][S] + m.rand() * 0.35, thr: 0.9, sd: 5, off: -99 }); }
+  if (job(k, 'ball') || k.miss === undefined) { roll(m, k); Object.assign(k, { since: m.time, pl: 0, want: [0.8, 1.2, 1.45][S] + m.rand() * 0.35, thr: 0.9, sd: 5, off: -99 }); }
   const soon = danger(m, c), hurry = soon < REACT[S] + 0.1, held = m.time - k.since, ready = canFlip(c);
   if (up) {
     // it is up: point at the hoop, and hit it when the distance is right. If it isn't, it drops back onto the car
     drive(m, c, hoop.x, hoop.z); out.drift = false;
-    if (due(k, 'pl', dt, [0.2, 0.12, 0.07][S])) { const q = look2(m, c, D, soon); if (q.v > 0) k.thr = q.thr; }
+    if (due(k, 'pl', dt, [0.2, 0.12, 0.07][S])) { const q = look2(m, c, D, soon), now = moment(m, c, D, k.thr, soon, { v: -1 }); if (q.v > now.v + 0.2) k.thr = q.thr; } // no changing their mind for nothing
     out.throttle = k.thr; const h = b.p.y - c.p.y, gap = reachPop(h, c.speed, c.p.y) - D, past = gap - target(k, k.sd), was = k.off; k.off = past;
     if (share(m, c, dt, hurry ? 0.5 : side > 12 ? 0.9 : 1.6)) return;
     if (!ready || !front) return;
@@ -132,7 +132,7 @@ function carryPop(m, c, dt) {
   if (D < 17 && abs(ang) < 1.3) { drive(m, c, hoop.x, hoop.z); out.throttle = -1; } else weave(m, c, front ? hoop.x : hoop.x - sign(hoop.x) * 14, 0, dt);
   // pop it early, while driving, if it can come down where it should before anybody is here
   if (front && c.p.y < 2.5 && D < 62 && ready && b.holdT > POPSHOT.wait + 0.01 && due(k, 'pl', dt, [0.24, 0.14, 0.08][S])) {
-    const q = look2(m, c, D, soon), three = m.score[1 - c.team] - m.score[c.team] === 3 && m.clock < 15 && !m.overtime && D < 36 ? 9 : 0, need = last(m) ? -1 : (k.want + three - held * 0.08) * (soon < 0.6 ? 0.5 : nearest(foes(m, c), c.p)[1] < 22 ? 0.8 : 1); // holding on to it with a rival next to us is no safer
+    const near = nearest(foes(m, c), c.p)[1] < 22, q = look2(m, c, D, soon), three = m.score[1 - c.team] - m.score[c.team] === 3 && m.clock < 15 && !m.overtime && D < 36 ? 9 : 0, need = last(m) ? -1 : (k.want + three - held * 0.08) * (D > 38 ? soon < 0.6 ? 0.8 : 1 : soon < 0.6 ? 0.5 : near ? 0.8 : 1) * (near ? clamp((D - 16) / 22, 0.15, 1) : 1); // with a rival on our tail, keeping it is no safer, and closer in it only gets harder
     if (q.v > need && abs(ang) < q.t * 1.4 + WIDE[S] / D) { out.action = true; out.throttle = k.thr = q.thr; k.sd = q.sd; }
   }
 }

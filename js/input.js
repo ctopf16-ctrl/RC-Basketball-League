@@ -36,7 +36,7 @@ export function listen({ onKind, onTap }) {
     b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); b.addEventListener('lostpointercapture', off);
   });
   // The tyre pad. Without the ball it is three buttons: roll left, flip, roll right.
-  // In Rooftop, with the ball, it is one: hold to raise the ball, slide up and down to set the distance and sideways
+  // In Long Shot, with the ball, it is one: hold to raise the ball, slide up and down to set the distance and sideways
   // to bend it, let go to shoot, slide off the bottom to fake. The height of your thumb is how far it goes.
   const tp = $('tyres');
   const zoneOf = (e) => { const r = tp.getBoundingClientRect(), x = (e.clientX - r.left) / r.width; return x < 0.29 ? 'left' : x > 0.71 ? 'right' : 'both'; };

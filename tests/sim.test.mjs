@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Match, STEP, HOOPS, shell, inHoop, moveBall } from '../js/sim.js';
+import { Match as Twin } from '../twinstick/js/sim.js';
 import { COURT, HOOP, CAR, FLIP, SCOOP, RESTART } from '../js/config.js';
 
 const idle = { steer: 0, throttle: 0, drift: false, left: false, right: false };
@@ -197,16 +198,17 @@ test('steering right turns right', () => {
 // ── after a basket ──
 const until = (m, phase, inp = idle, max = 5) => { for (let i = 0; m.phase !== phase && i < max / STEP; i++) m.step(typeof inp === 'function' ? inp(m) : inp); assert.equal(m.phase, phase); };
 const scored = (o, team, set = () => {}) => { const m = new Match({ seed: 5, ...o }); m.phase = 'play'; set(m); m.basket(team); return m; };
-test('after a basket the side that was scored on starts at its own end with the ball, and the scorers are not moved', () => {
-  for (const shot of ['aim', 'flip', 'pop']) for (const size of [1, 2, 3]) for (const team of [0, 1]) {
-    const m = scored({ shot, size, skill: 1 }, team), other = 1 - team, end = -HOOPS[other].x; let jump = 0; const at = m.cars.map(c => ({ ...c.p }));
-    const near = () => m.cars.forEach((c, i) => { if (c.team === team) jump = Math.max(jump, Math.hypot(c.p.x - at[i].x, c.p.z - at[i].z)); Object.assign(at[i], c.p); });
-    for (let i = 0; m.phase !== 'inbound' && i < 600; i++) { m.step(idle); near(); } const who = m.ball.holder, t0 = m.clock; assert.ok(who && who.team === other && m.phase === 'inbound');
-    assert.ok(Math.sign(who.p.x) === Math.sign(end) && Math.abs(who.p.x) > 30 && who.f.x * end < 0, 'own end, facing the other hoop'); for (const c of m.cars) if (c.team === other) assert.ok(c.p.x * end > 0);
-    const still = m.cars.map(c => ({ ...c.p })); let n = 0; while (m.phase === 'inbound') { m.step({ ...B2, throttle: 1 }); near(); n++; } assert.ok(Math.abs(n * STEP - RESTART.wait) < 0.03);
-    m.cars.forEach((c, i) => { const d = Math.hypot(c.p.x - still[i].x, c.p.z - still[i].z); if (c.team === other) assert.ok(d < 0.8, `waits ${d}`); else if (c.human) assert.ok(d > 5, `can drive ${d}`); }); assert.ok(jump < 1, `scorer jumped ${jump}`);
-    assert.equal(m.phase, 'play'); assert.equal(m.ball.holder, who); assert.ok(who.safe > 0.4 && who.safe < 1, `safe for a moment, not for long: ${who.safe}`); assert.ok(m.clock > t0 - 0.02, 'the clock waits');
-    if (who.human) { m.step({ ...B2, throttle: 1 }); run(m, 0.5, { ...B2, throttle: 1 }); assert.equal(m.ball.holder, who, 'a button held through the wait never throws the ball away'); }
+test('after a basket everybody lines up again: the side that was scored on with the ball, the scorers in front of their own hoop', () => {
+  for (const [Kind, shots] of [[Match, ['aim', 'flip', 'pop', 'jump', 'ramp', 'oop']], [Twin, ['flip', 'aim']]]) for (const shot of shots) for (const size of [1, 2, 3]) for (const team of [0, 1]) {
+    const m = new Kind({ seed: 5, shot, size, skill: 1 }), other = 1 - team, end = -HOOPS[other].x, held = { ...B2, throttle: 1 }, at = `${shot} ${size}v${size} ${team}`; m.phase = 'play'; for (const c of m.cars) Object.assign(c.p, { x: HOOPS[team].x * 0.6 + c.slot * 4, z: c.team * 12 }); m.basket(team);
+    until(m, 'inbound'); const who = m.ball.holder, t0 = m.clock; assert.ok(who && who.team === other, at);
+    assert.ok(who.p.x * end > 0 && Math.abs(who.p.x) > 30 && who.f.x * end < 0, 'own end, facing the other hoop');
+    for (const c of m.cars) { assert.ok(c.p.x * end * (c.team === other ? 1 : -1) > 0, `${at}: each side in its own half`); assert.ok(c.f.x * HOOPS[c.team].x > 0, 'facing the hoop it shoots at'); for (const o of m.cars) assert.ok(o === c || Math.hypot(c.p.x - o.p.x, c.p.z - o.p.z) > 8, `${at}: room for everybody`); }
+    assert.ok(m.cars.some((c) => c.team === team && Math.abs(c.p.z - who.p.z) < 1), 'somebody stands in front of the ball');
+    const still = m.cars.map((c) => ({ ...c.p })); let n = 0; while (m.phase === 'inbound') { m.step(held); n++; } assert.ok(Math.abs(n * STEP - RESTART.wait) < 0.03);
+    m.cars.forEach((c, i) => { const d = Math.hypot(c.p.x - still[i].x, c.p.y - still[i].y, c.p.z - still[i].z); assert.ok(d < 0.8, `${at}: waits ${d}`); });
+    assert.equal(m.phase, 'play'); assert.equal(m.ball.holder, who); assert.ok(who.safe > 0.7 && who.safe < 1.3, `safe for a moment, not for long: ${who.safe}`); assert.ok(m.clock > t0 - 0.02, 'the clock waits');
+    if (m.cars[0].human) { m.events.length = 0; m.step(held); run(m, 0.5, held); if (who.human) assert.equal(m.ball.holder, who, 'a button held through the wait never throws the ball away'); else assert.ok(!m.events.some((e) => e.type === 'flip' && e.car === m.cars[0]), 'and never flips a defender'); }
   }
 });
 test('only the start of the game and overtime are a race for the middle', () => {
@@ -215,17 +217,14 @@ test('only the start of the game and overtime are a race for the middle', () => 
   const n = scored({ size: 1 }, 0, (m) => { m.clock = 0; }); until(n, 'over'); assert.equal(n.winner, 0);
   const p = scored({ practice: true }, 0); until(p, 'ready'); assert.ok(!p.owner);
 });
-test('a rival parked on the spot or flipping into the car that waits gains nothing', () => {
-  const m = scored({ size: 1, skill: 0 }, 1, (m) => { m.cars[1].bot = null; Object.assign(m.cars[1].p, { x: RESTART.back - COURT.halfL, y: CAR.rideHeight, z: 0 }); m.cars[1].f = { x: -1, y: 0, z: 0 }; }), [c, o] = m.cars; until(m, 'inbound'); assert.ok(Math.hypot(c.p.x - o.p.x, c.p.z - o.p.z) > 8);
-  const at = { ...c.p }; Object.assign(o.p, { x: c.p.x + 7, z: c.p.z }); Object.assign(o.f, { x: -1, y: 0, z: 0 }); while (m.phase === 'inbound') m.step({ ...idle, throttle: 1, left: m.time % 0.6 < 0.1, right: m.time % 0.6 < 0.1 });
-  assert.ok(Math.hypot(c.p.x - at.x, c.p.z - at.z) < 0.01, 'not shoved'); assert.equal(m.ball.holder, c); assert.equal(c.stun, 0); assert.ok(Math.hypot(c.v.x, c.v.z) < 2);
+test('a rival parked on the spot is moved away, and nobody can flip or shove during the wait', () => {
+  const m = scored({ size: 1, skill: 0 }, 1, (m) => { m.cars[1].bot = null; Object.assign(m.cars[1].p, { x: RESTART.back - COURT.halfL, y: CAR.rideHeight, z: 0 }); m.cars[1].f = { x: -1, y: 0, z: 0 }; }), [c, o] = m.cars; until(m, 'inbound'); assert.ok(Math.hypot(c.p.x - o.p.x, c.p.z - o.p.z) > 40);
+  const at = { ...c.p }, from = { ...o.p }; while (m.phase === 'inbound') m.step({ ...idle, throttle: 1, left: m.time % 0.6 < 0.1, right: m.time % 0.6 < 0.1 });
+  for (const [k, p] of [[c, at], [o, from]]) assert.ok(Math.hypot(k.p.x - p.x, k.p.z - p.z) < 0.7); assert.equal(m.ball.holder, c); assert.equal(c.stun, 0);
 });
 test('team-mates take turns to start with the ball, and a person starts before a computer driver', () => {
   const who = (o, team) => { const m = new Match({ seed: 3, size: 3, ...o }), l = []; for (let i = 0; i < 3; i++) { m.phase = 'play'; m.basket(team); until(m, 'inbound'); l.push(m.ball.holder.slot); } return l.join(''); };
   assert.equal(who({}, 0), '012'); assert.equal(who({}, 1), '000');
-});
-test('computer drivers get back on defence while the other side waits', () => {
-  const m = scored({ size: 1, skill: 1 }, 1, (m) => { m.cars[1].p.x = -45; }); until(m, 'inbound'); until(m, 'play'); console.log(`rival gets back to ${m.cars[1].p.x.toFixed(0)}`); assert.ok(m.cars[1].p.x > -10);
 });
 
 for (const shot of ['aim', 'flip', 'pop']) test(`${shot}: bot games finish with believable scores`, () => {

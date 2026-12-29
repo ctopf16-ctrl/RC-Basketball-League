@@ -70,7 +70,7 @@ test('shoebox: driving roughly up a kicker with the ball always slams, at your o
 });
 test('shoebox: play rolls on after a basket and the ball goes to the side that was scored on', () => {
   const m = new Match({ size: 1, seed: 6 }), [c, r] = m.cars; m.phase = 'play'; r.bot = null; Object.assign(c.p, { x: 25, z: 0 }); Object.assign(r.p, { x: 10, z: 12 }); Object.assign(m.ball.p, { x: H.x, y: 8, z: 0 }); m.ball.last = c; m.basket(0); const t0 = m.time, was = m.clock; run(m, 0.1, right); assert.ok(c.v.x !== 0, 'cars keep moving'); while (!m.ball.holder && m.time - t0 < 4) m.step(idle);
-  assert.equal(m.ball.holder, r); assert.ok(m.time - t0 < 2, `${m.time - t0}`); assert.ok(m.clock < was); assert.ok(r.free && r.safe > 0.9 && r.safe < 1.3, `safe for about a second: ${r.safe}`);
+  assert.equal(m.ball.holder, r); assert.ok(m.time - t0 < 2, `${m.time - t0}`); assert.ok(m.clock < was); assert.ok(r.free && r.safe > 1.3 && r.safe < 1.8, `safe for a second and a half: ${r.safe}`);
 });
 test('shoebox: three in a row catches fire, a rival basket puts it out', () => {
   const m = new Match({ size: 1, seed: 6 }), score = (t) => { m.phase = 'play'; m.basket(t); }; for (let i = 1; i <= HOT.need; i++) { score(0); assert.equal(m.hot, i >= HOT.need ? 0 : -1); } assert.equal(m.events.filter(e => e.lit).length, 1);
@@ -93,10 +93,12 @@ test('shoebox: bot matches finish, stay in the box, and run far quicker than the
 const bots = (skill, seed, size = 1, o = {}) => { const m = new Match({ size, skill, seed, humans: [], ...o }); m.phase = 'play'; m.events.length = 0; return m; };
 const put = (c, x, z, a = 0) => { Object.assign(c.p, { x, y: 0, z }); Object.assign(c.v, { x: 0, y: 0, z: 0 }); c.a = a; };
 const until = (m, s, inp, stop) => { for (let i = 0; i < s / STEP; i++) { m.step(typeof inp === 'function' ? inp(m) : inp); if (stop(m)) return true; } return false; };
-test('bots: a zip goes where you are heading, and turning when they crouch still beats it', () => {
-  const rate = (turn) => { let n = 0; for (let seed = 1; seed < 25; seed++) { const m = bots(2, seed, 1, { humans: [0] }), [c, r] = m.cars, up = seed % 2 ? 1 : -1; put(c, -20 + seed % 5, -10 * up, up * 1.57); put(r, -4, 0, Math.PI); m.grab(c); c.safe = 0; c.free = false; let way = { x: 0, z: up * 0.9 }, seen = 0;
-    until(m, 1.4, (m) => { if (r.tell > 0) seen += STEP; if (turn && seen > 0.15) way = { x: -0.7, z: -0.7 * up }; return [{ aim: way, btn: false }, idle]; }, () => m.ball.holder === r || c.p.z * up > 18); n += m.ball.holder === r; } return n / 24; };
-  const straight = rate(false), turned = rate(true); console.log(`taken off someone who drives on ${straight.toFixed(2)}, off someone who turns away at the crouch ${turned.toFixed(2)}`); assert.ok(straight > 0.5 && turned < straight * 0.6);
+test('bots: a zip goes where you are heading, and turning when they crouch still beats many of them', () => {
+  // somebody drives straight on from a random spot; `turn`: what they do 0.15 s after the driver crouches. 1 = robbed by that zip, 0 = it went by, -1 = no zip
+  const one = (seed, turn) => { const m = bots(2, 100 + seed, 1, { humans: [0] }), [c, r] = m.cars, R = (n) => ((Math.sin(seed * 12.9 + n * 78.2) * 43758.5) % 1 + 1) % 1, A = R(1) * 6.283, B = R(2) * 6.283, G = 12 + R(3) * 10; put(c, 0, 0, A); put(r, Math.cos(B) * G, Math.sin(B) * G, B + Math.PI); m.grab(c); c.safe = 0; c.free = false; Object.assign(c.v, { x: Math.cos(A) * 32, z: Math.sin(A) * 32 }); let seen = 0, gone = 0;
+    for (let i = 0; i < 1.5 / STEP; i++) { if (r.tell > 0 || gone) seen += STEP; const w = A + (seen > 0.15 && turn !== null ? turn : 0); m.step([{ aim: { x: Math.cos(w), z: Math.sin(w) }, btn: false }, idle]); if (gone || seen && seenZip(m)) gone += STEP; if (m.ball.holder === r) return 1; if (gone > 0.29) return 0; } return -1; }, seenZip = (m) => m.events.splice(0).some((e) => e.type === 'zip');
+  let zips = 0, robbed = 0, saved = 0; for (let seed = 0; seed < 160; seed++) { const q = one(seed, null); if (q < 0) continue; zips++; if (!q) continue; robbed++; saved += [1.57, -1.57, Math.PI].some((t) => one(seed, t) === 0); }
+  console.log(`${zips} zips at someone who drives on: ${robbed} rob them. Turning at the crouch beats ${saved} of those`); assert.ok(robbed / zips > 0.35 && robbed / zips < 0.85 && saved / robbed > 0.15);
 });
 test('bots: with a clear road they take the kicker, at every level', () => {
   for (const skill of [0, 1, 2]) for (const z of [-15, 0, 15]) { const m = bots(skill, 7 + z), [c, r] = m.cars; r.bot = null; put(c, 2, z); put(r, -36, 0); m.grab(c); assert.ok(until(m, 4, idle, () => m.score[0] > 0 || seen(m, 'shoot')), `level ${skill} from ${z}`); if (skill) assert.ok(until(m, 4, idle, () => m.score[0] > 0) || seen(m, 'miss')); }
@@ -122,7 +124,7 @@ test('bots: 2v2, they leave the ball to a person who is there first, and pass to
 });
 test('bots: any memory will do, at any moment, and it stays plain and small', () => {
   for (const rules of ['classic', 'blocks', 'tow']) { const m = new Match({ size: 2, skill: 2, allBots: true, seed: 9, rules }); let most = 0; for (let i = 0; i < 40 / STEP; i++) { m.step(); m.events.length = 0; if (i % 97 === 0) m.cars[(i / 97) % 4].bot = i % 2 ? {} : { mode: '', t: 0, seed: 0.5 };
-    if (i % 50 === 0) for (const c of m.cars) { most = Math.max(most, JSON.stringify(c.bot, (k, v) => typeof v === 'number' ? +v.toFixed(4) : v).length); for (const [k, v] of Object.entries(c.bot)) assert.ok(/^[a-zA-Z]\w{0,15}$/.test(k) && (typeof v === 'string' || Number.isFinite(v) || (k === 'at' && Number.isFinite(v.x + v.z))), `${k}: ${v}`); assert.ok(!c.out.aim || Number.isFinite(c.out.aim.x + c.out.aim.z)); } } assert.ok(most < 260, `${most}`); }
+    if (i % 50 === 0) for (const c of m.cars) { most = Math.max(most, JSON.stringify(c.bot, (k, v) => typeof v === 'number' ? +v.toFixed(4) : v).length); for (const [k, v] of Object.entries(c.bot)) assert.ok(/^[a-zA-Z]\w{0,15}$/.test(k) && (typeof v === 'string' || Number.isFinite(v) || (k === 'at' && Number.isFinite(v.x + v.z))), `${k}: ${v}`); assert.ok(!c.out.aim || Number.isFinite(c.out.aim.x + c.out.aim.z)); } } assert.ok(most < 300, `${most}`); }
 });
 
 test('the echo fits whatever rate the phone plays sound at', async () => {

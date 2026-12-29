@@ -6,25 +6,26 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="description" content="Car basketball from the side: jump, fly and hit a heavy ball into tall arcs.">
 <meta name="theme-color" content="#ffbf1f"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="icon" href="icon.svg"><link rel="stylesheet" href="css/style.css">
+<link rel="icon" href="icon.svg"><link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="../css/load.css">
 </head>
 <body data-view="menu" data-input="keys">
 <canvas id="view" aria-label="Game view"></canvas>
+<div id="load" data-type="other" data-name="Big Air" data-line="From the side. Hit it high"></div>
 <main data-screen="menu" class="poster">
   <h1><span>Big</span><span>Air</span></h1>
   <p class="lead">Car basketball. Nobody holds the ball. Get under it and hit it high.</p>
   <div class="foot">
     <div class="opts" id="opts">
-      <div data-pick="mode" role="group" aria-label="Mode"><button value="1">1v1</button><button value="2">2v2</button><button value="0">Free shoot</button></div>
-      <div class="vs" data-pick="skill" role="group" aria-label="Rivals"><button value="0">Rookie</button><button value="1">Pro</button><button value="2">All-star</button></div>
+      <div data-pick="mode" role="group" aria-label="Mode"><button value="1">1v1</button><button value="2">2v2</button><button value="0">Practice</button></div>
+      <div class="vs" data-pick="skill" role="group" aria-label="Rivals"><button value="0">Easy</button><button value="1">Medium</button><button value="2">Hard</button></div>
       <div class="vs" data-pick="minutes" role="group" aria-label="Match length"><button value="2">2 min</button><button value="3">3 min</button></div>
     </div>
     <button class="go" data-do="play">Play</button>
-    <nav><button data-do="how">Controls</button><a href="../controls/index.html?g=bigair">Controller</a><a href="../index.html">All games</a><a href="../index.html?s=other">Other games</a></nav>
+    <nav><a href="../index.html?s=other" data-back>Back</a><button data-do="how">How to play</button><a id="padlink" href="../controls/index.html?g=bigair">Controller</a></nav>
   </div>
 </main>
 <main data-screen="how" class="sheet" hidden>
-  <h2>Controls</h2>
+  <h2>How to play</h2>
   <div class="cols"><table>
     <tr><th></th><th>Keyboard</th><th>Phone</th><th>Xbox controller</th></tr>
     <tr><th>Drive, steer in the air</th><td>WASD, arrows</td><td>Left thumb</td><td data-pad="move"></td></tr>
@@ -50,8 +51,8 @@
   <div id="stick"><i id="nub"></i></div>
   <button class="hold" id="jump" data-hold="jump">Jump</button><button class="hold" id="jets" data-hold="jets"><span>Jets</span></button>
 </section>
-<main data-screen="pause" class="sheet mid dark" hidden><h2>Paused</h2><button class="go" data-do="resume">Resume</button><div class="sets"><label><input type="checkbox" data-set="sound"> Sound</label><label><input type="checkbox" data-set="music"> Music</label><label><input type="checkbox" data-set="calm"> Less motion</label></div><nav><button data-do="play">Restart</button><button data-do="menu">Quit to menu</button></nav></main>
-<main data-screen="over" id="end" class="sheet mid" hidden><div id="over"><h2 id="verdict"></h2><p id="final"></p></div><table><thead><tr><th></th><th>Points</th><th>Hits</th><th>Threes</th><th>Alleys</th><th>Blocks</th></tr></thead><tbody id="box"></tbody></table><button class="go" data-do="play">Rematch</button><nav><button data-do="menu">Menu</button></nav></main>
-<script src="../fresh.js" data-files="main bots config draw sim ../../pad/pad ../../pad/touch ../../pad/controls ../../js/pages ../../sound/index ../../sound/desk ../../sound/band ../../sound/draw ../../sound/family ../../sound/inst ../../sound/worker ../../sound/sets/air ../../sound/sets/air.songs"></script>
+<main data-screen="pause" class="sheet mid dark" hidden><h2>Paused</h2><button class="go" data-do="resume">Resume</button><div class="sets"><label><input type="checkbox" data-set="sound"> Sound</label><label><input type="checkbox" data-set="music"> Music</label><label><input type="checkbox" data-set="calm"> Less motion</label></div><nav><button data-do="play">Restart</button><button data-do="menu">Quit</button></nav></main>
+<main data-screen="over" id="end" class="sheet mid" hidden><div id="over"><h2 id="verdict"></h2><p id="final"></p></div><table><thead><tr><th></th><th>Points</th><th>Hits</th><th>Threes</th><th>Alleys</th><th>Blocks</th></tr></thead><tbody id="box"></tbody></table><button class="go" data-do="play">Play again</button><nav><button data-do="menu">Change options</button><a href="../index.html">All games</a></nav></main>
+<script src="../fresh.js?2" data-files="main bots config draw sim ../../pad/pad ../../pad/touch ../../pad/controls ../../js/pages ../../sound/index ../../sound/desk ../../sound/band ../../sound/draw ../../sound/family ../../sound/inst ../../sound/worker ../../sound/sets/air ../../sound/sets/air.songs"></script>
 </body>
 </html>

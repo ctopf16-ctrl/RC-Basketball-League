@@ -41,14 +41,14 @@ test('junkyard: the hook pulls a slam down too, and leaves your own side alone',
   { const [m, c] = pair('tow'); shoot(m, c, 60, 0); m.step([press, idle]); assert.ok(!m.threat(c) && !c.hook); }
 });
 test('classic shoebox has neither', () => { const [m, c, r] = pair('classic'); shoot(m, r, 20, 0); Object.assign(c.p, { x: HOOPS[1].x + 10, z: 0 }); m.step([press, idle]); assert.ok(!c.hook && !c.vault && c.zip > 0); });
-test('bots: in Block Party they go up the ramp and meet a shot, in Junkyard they drive under it', () => {
+test('bots: in Block Party they go up the ramp and meet a shot, in High Rise they drive under it', () => {
   for (const [rules, at, floor] of [['blocks', [-13, -14], 0.45], ['tow', [-22, 4], 0.4]]) for (const skill of [0, 2]) { let n = 0; for (let seed = 1; seed < 25; seed++) { const m = new Match({ rules, seed, skill }), [r, c] = m.cars; r.bot = null; // the person shoots at the hoop on the right
     m.phase = 'play'; Object.assign(c.p, { x: -at[0], y: 0, z: -at[1] }); c.a = 0; Object.assign(r.p, { x: HOOPS[0].x - 32, y: 0, z: 3 }); m.grab(r); r.loadT = SHOT.beat; r.arm = Math.atan2(-3, 32); m.tries++; m.shoot(r); m.events.length = 0; for (let i = 0; i < 220 && m.phase === 'play' && !blocked(m); i++) m.step(idle); n += blocked(m); }
     console.log(`${rules} level ${skill}: blocks ${n} of 24 sure shots`); assert.ok(skill ? n / 24 > floor : n / 24 < 0.45, `${rules} ${skill}: ${n}`); }
 });
-test('bots: Junkyard drivers shoot over a car that has just missed, not over one whose arms are ready', () => {
+test('bots: High Rise drivers shoot over a car that has just missed, not over one whose arms are ready', () => {
   const go = (reel) => { let n = 0; for (let seed = 1; seed < 21; seed++) { const m = new Match({ rules: 'tow', seed, skill: 2, humans: [] }), [c, r] = m.cars; m.phase = 'play'; r.bot = null; Object.assign(c.p, { x: 8, y: 0, z: 0 }); Object.assign(r.p, { x: 23, y: 0, z: 0 }); m.grab(c); r.reel = reel; r.rest = 0.7; m.events.length = 0; for (let i = 0; i < 50 && !m.events.some((e) => e.type === 'shoot'); i++) { m.step(idle); if (c.loading) { n++; break; } } } return n; };
-  const ready = go(0), after = go(2.3); console.log(`Junkyard: ${after} of 20 shoot over arms that are folding, ${ready} of 20 over arms that are ready`); assert.ok(after > ready + 4);
+  const ready = go(0), after = go(2.3); console.log(`High Rise: ${after} of 20 shoot over arms that are folding, ${ready} of 20 over arms that are ready`); assert.ok(after > ready + 4);
 });
 for (const rules of ['blocks', 'tow']) for (const size of [1, 2]) test(`${rules} ${size}v${size}: computer matches finish, stay in the box, block now and then and still score`, () => {
   for (const skill of [0, 1, 2]) { let T = 0, pts = 0, blocks = 0, tries = 0; for (let seed = 1; seed < 7; seed++) { const m = new Match({ rules, size, skill, allBots: true, seed: seed * 7 }); let t = 0; while (m.phase !== 'over' && t < 700) { m.step(); t += STEP; for (const e of m.events.splice(0)) { blocks += e.type === 'swat' && e.block; tries += e.type === 'shoot' || e.type === 'leap'; } for (const p of [m.ball.p, ...m.cars.map((c) => c.p)]) assert.ok(Number.isFinite(p.x + p.y + p.z) && Math.abs(p.x) <= BOX.halfL && Math.abs(p.z) <= BOX.halfW && p.y > -0.01 && p.y < 60); } assert.equal(m.phase, 'over'); T += t / 60; pts += m.score[0] + m.score[1]; }

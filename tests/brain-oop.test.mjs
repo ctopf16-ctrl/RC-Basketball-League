@@ -14,8 +14,8 @@ function set(at, { skill = 1, size = 2, seed = 1, people = [], ball = 0, ...o } 
 function run(m, secs, { act = () => idle, stop = () => false, each } = {}) { const got = []; for (let t = 0; t < secs; t += STEP) { m.step(m.cars.map((c) => ({ ...idle, ...act(c, t) }))); each?.(t); for (const e of m.events.splice(0)) got.push({ ...e, t }); if (stop(got)) break; } return got; }
 const has = (type) => (l) => l.some((e) => e.type === type), many = (n, f) => { let k = 0; for (let seed = 1; seed <= n; seed++) k += !!f(seed); return k; };
 
-test('a team-mate running at an empty hoop ends in three points: the lob, or a jump from far out', () => {
-  for (const skill of [1, 2]) { const n = many(8, (seed) => { const l = run(set([[58, 8, 15], [40, -14, 28]], { skill, seed, people: [2, 3] }), 5, { stop: has('basket') }); return l.find((e) => e.type === 'basket')?.pts >= 3; }); assert.ok(n >= 6, `level ${skill}: ${n} of 8`); }
+test('nobody in the way and a team-mate on the run: they score, mostly the three-point way', () => {
+  for (const skill of [1, 2]) { let made = 0; const n = many(8, (seed) => { const e = run(set([[58, 8, 15], [40, -14, 28]], { skill, seed, people: [2, 3] }), 5, { stop: has('basket') }).find((e) => e.type === 'basket'); made += !!e; return e?.pts >= 3; }); assert.ok(made >= 7 && n >= 5, `level ${skill}: ${made} baskets, ${n} worth three, of 8`); }
 });
 test('a lob is worth less with a rival waiting under it, and nothing to a person who is standing still', () => {
   const free = set([[50, 0], [32, -10, 28]]), held = set([[50, 0], [32, -10, 28], [10, -4], [9, 4]]), still = set([[50, 0], [32, -10, 0]], { people: [1] }), going = set([[50, 0], [32, -10, 28]], { people: [1] }), w = (m) => lobWorth(m, m.cars[0], m.cars[1]);

@@ -36,10 +36,10 @@ export function flip(m, c) { if (!canFlip(c)) return false; out.action = true; c
 export function drive(m, c, x, z, { stop = 0, dash = false, late = 0 } = {}) {
   const k = c.bot, S = m.skill, to = inside(x, z, 3), dx = to.x - c.p.x, dz = to.z - c.p.z, D = hypot(dx, dz), a = steerToward(c, dx, dz), A = abs(a);
   out.steer = clamp(a * 2.4, -1, 1); let t = PUSH[S];
-  if (dash && c.grounded && c.p.y < 3 && !(k.cool > 0) && canFlip(c) && !(late > 0.6)) {
+  if (dash && c.grounded && c.p.y < 3 && canFlip(c) && !(late > 0.6)) {
     // it is behind us: flip while pulling back, and the car lands facing the other way at full speed
     if (A > 2.25 && D > 9 && !(k.no > m.time)) { if (m.rand() < TURN[S]) { flip(m, c); out.throttle = -1; out.steer = 0; return D; } k.no = m.time + 1.5; }
-    if (A < 0.3 && D > (stop ? 32 : 19) && !(late > 0.25)) flip(m, c); // a clear run, and room to slow down again
+    if (A < 0.3 && !(k.cool > 0) && D > (stop ? 32 : 19) && !(late > 0.25)) flip(m, c); // a clear run, and room to slow down again
   }
   if (A > 1.3) t *= D < 9 ? 0.15 : 0.5; // too tight to make at speed
   if (D < stop) t = c.speed > 6 ? -0.4 : 0; else if (stop && D < stop + 6) t *= 0.55; else if (late > 0.5) t *= 0.6;

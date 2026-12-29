@@ -122,6 +122,7 @@ export function meet(m, o) {
 // Loose ball: whoever gets there first goes. The others cover, and somebody always stays between the ball and our hoop
 export function loose(m, c, dt) {
   const k = c.bot, S = m.skill, own = HOOPS[1 - c.team], b = m.ball;
+  if (!m.path.length) { k.lk = 0; out.throttle = PUSH[S]; return; } // it has only just left somebody: nobody can tell yet where it is going
   if (due(k, 'lk', dt, 0.1) || k.gx === undefined) {
     const q = meet(m, c); let rank = 0; for (const o of mates(m, c)) { const e = meet(m, o).e - (o.bot ? 0 : 0.25); if (e < q.e - 0.02 || (abs(e - q.e) <= 0.02 && o.id < c.id)) rank++; } // a person gets the benefit of the doubt
     const rival = min(9, ...foes(m, c).map((o) => meet(m, o).e)); Object.assign(k, { gx: q.x, gz: q.z, gt: q.t, ge: q.e, rank, beat: rival < q.e - 0.45 });

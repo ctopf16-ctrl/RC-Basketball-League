@@ -47,7 +47,7 @@ const solid = (x, z, gap) => outside(COURT, x, z, gap) || COURT.round.some((q) =
 
 // ── driving ──
 export const canFlip = (c) => !c.was && c.stun <= 0 && c.flip.t > FLIP.time + FLIP.rest;
-export function flip(m, c) { if (!canFlip(c)) return false; out.action = true; c.bot.cool = COOL[m.skill] * (0.8 + m.rand() * 0.4); return true; }
+export function flip(m, c) { if (!canFlip(c)) return false; out.action = true; out.throttle = 1; /* pulling back would turn the car round */ c.bot.cool = COOL[m.skill] * (0.8 + m.rand() * 0.4); return true; }
 // Go to a spot. stop: ease off this close to it. dash: flips for speed are fine (never with the ball). late: seconds until it matters, so there is no need to rush
 export function drive(m, c, x, z, { stop = 0, dash = false, late = 0 } = {}) {
   const k = c.bot, S = m.skill, at = inside(x, z, 3), to = COURT.round.length ? past(c.p, at.x, at.z) : at, dx = to.x - c.p.x, dz = to.z - c.p.z, D = hypot(dx, dz), a = steerToward(c, dx, dz), A = abs(a);
@@ -172,7 +172,7 @@ export function meet(m, o) {
 // Loose ball: whoever gets there first goes. The others cover, and somebody always stays between the ball and our hoop
 export function loose(m, c, dt) {
   const k = c.bot, S = m.skill, own = HOOPS[1 - c.team], goal = HOOPS[c.team], b = m.ball; if (!m.path.length) { k.lk = 0; out.throttle = PUSH[S]; return; } // it left somebody's hands this very moment: nobody knows yet where it goes
-  if (b.shot && b.shot.by.team !== c.team && canFlip(c) && b.p.y - c.p.y < 6 && flat(b.p, c.p) < 5 && m.rand() < BLOCK[S] * dt) { flip(m, c); k.lk = 0; } // right next to a shot that is still low: up for the block
+  if (b.shot && b.shot.by.team !== c.team && canFlip(c) && b.p.y - c.p.y < 6 && flat(b.p, c.p) < 5 && m.rand() < BLOCK[S] * dt) { flip(m, c); k.lk = 0; return; } // right next to a shot that is still low: up for the block
   if (due(k, 'lk', dt, 0.1) || k.gx === undefined) {
     const q = meet(m, c); let rank = 0; for (const o of mates(m, c)) { const e = meet(m, o).e - (o.bot ? 0 : 0.25); if (e < q.e - 0.02 || (abs(e - q.e) <= 0.02 && o.id < c.id)) rank++; } // a person gets the benefit of the doubt
     const rival = min(9, ...foes(m, c).map((o) => meet(m, o).e)); Object.assign(k, { gx: q.x, gz: q.z, gt: q.t, ge: q.e, rank, beat: rival < q.e - 0.45 });
@@ -200,7 +200,7 @@ export function defend(m, c, h, dt, { want = 20, nerve = 1 } = {}) {
     // goal side and close: right at them. Otherwise to the spot where our ways cross
     if (near || D < 9) drive(m, c, h.p.x + h.v.x * lead + (own.x - h.p.x) * pull, h.p.z + h.v.z * lead + (own.z - h.p.z) * pull, { dash: false }); else drive(m, c, h.p.x + (k.gx - h.p.x) * (0.4 + 0.6 * AHEAD[S]), h.p.z + (k.gz - h.p.z) * (0.4 + 0.6 * AHEAD[S]), { dash: D > 30 }); // a flip for speed from closer than that would be a steal without waiting for the moment
     if (near && D < 9 && abs(steerToward(c, h.p.x - c.p.x, h.p.z - c.p.z)) < 0.7) out.throttle = -PUSH[S]; // nose to nose: give way a little, instead of leaning on them, and wait for the moment
-    steal(m, c, h, dt, nerve * (0.85 + m.size * 0.15) * (hypot(h.v.x, h.v.z) < 7 ? 0.5 : 1)); return; // somebody standing still is asking for it
+    steal(m, c, h, dt, nerve * (0.85 + m.size * 0.15) * (hypot(h.v.x, h.v.z) < 7 ? 0.5 : 1) / (1 + max(0, m.ball.holdT - 6) * 0.2)); return; // somebody standing still is asking for it, and the longer they keep it the less we wait
   }
   const [man] = nearest(foes(m, c).filter((o) => o !== h), { x: own.x + (c.p.x - own.x) * 0.5, z: c.p.z }), f = 0.26 + k.rank * 0.08;
   if (man && k.rank === 1 && m.size > 2 && flat(man.p, own) < 60) drive(m, c, man.p.x + (own.x - man.p.x) * 0.3 + (h.p.x - man.p.x) * 0.12, man.p.z + (own.z - man.p.z) * 0.3 + (h.p.z - man.p.z) * 0.12, { stop: 3, dash: true });
@@ -216,11 +216,11 @@ export function cutoff(m, c, h, want) {
   }
   return { x, z, t: t + max(0, eta(c, x, z, 5) - t) * 1.5 + eta(c, h.p.x, h.p.z) * 0.15 + (D < flat(c.p, own) ? 0.3 : 0) };
 }
-// Flip for the ball when it would get there, not before they can be robbed. They wait for their moment: it takes a while in reach to go for it, and longer after a miss
+// Flip for the ball when it would get there, not before they can be robbed. They wait for their moment: it takes a while in reach to go for it, not the same each time so nobody can count on it, and longer after a miss
 export function steal(m, c, h, dt, nerve = 1) {
   const k = c.bot, S = m.skill, t = c.grounded ? strike(c, h, FLIP.steal - [0.4, 0.7, 0.9][S]) : -1, on = t >= 0 && h.safe < t - 0.03;
   if (on) k.near = (k.near || 0) + dt; else if (flat(c.p, h.p) > 16) k.near = max(min(k.near || 0, 0), (k.near || 0) - dt * 0.5);
-  if (on && k.near > NERVE[S] * nerve * (0.7 + (k.seed || 0.5) * 0.6) && canFlip(c)) { k.near = -NERVE[S]; flip(m, c); return true; } return false;
+  if (on && k.near > NERVE[S] * nerve * (0.5 + (k.nv ?? 0.5)) && canFlip(c)) { k.near = -NERVE[S]; k.nv = m.rand(); flip(m, c); return true; } return false;
 }
 // Our ball, and somebody else has it: find room where a pass or a rebound can reach us, out of the way of whoever has it
 export function support(m, c, h, dt, { near = 17, far = 32 } = {}) {
@@ -237,7 +237,7 @@ export function support(m, c, h, dt, { near = 17, far = 32 } = {}) {
 }
 // Everything except having the ball
 export function team(m, c, dt, o = {}) {
-  const h = m.owner, k = c.bot; if (!h) { job(k, 'loose'); loose(m, c, dt); } else if (h.team === c.team) { job(k, 'free'); support(m, c, h, dt, o); } else { job(k, 'def'); defend(m, c, h, dt, o); }
+  const h = m.owner, k = c.bot; if (!h) { job(k, 'loose'); loose(m, c, dt); } else if (h.team === c.team) { job(k, 'free'); support(m, c, h, dt, o); } else { if (job(k, 'def')) k.nv = m.rand(); defend(m, c, h, dt, o); }
 }
 // A basket or a restart: everybody gets home, whoever scored gets set between the ball and their hoop
 export function settle(m, c) {

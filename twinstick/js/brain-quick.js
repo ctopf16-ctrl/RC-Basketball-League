@@ -4,12 +4,12 @@ import { PUSH, HOOPS, flat, clamp, out, due, job, drive, weave, danger, team, fo
 const { abs, hypot, max, min, sin, cos, sqrt } = Math;
 
 //               rookie pro  all-star
-export const MISS  = [16.5, 13, 6.5];    // how far long or short a throw can be from 25 away. Closer in it is less, from far out more
+export const MISS  = [16, 12.5, 7.5];    // how far long or short a throw can be from 25 away. Closer in it is less, from far out more
 export const HURRY = [0.3, 0.75, 1.1];    // with a rival close, points they think another second of driving costs them
 export const ROUND = [0.2, 0.7, 1];      // how often they think of the about-turn that keeps the ball
 export const SLAM  = [0.15, 0.45, 0.7];  // how often they fancy a slam when they are already close
 const MIDDLE = 2; // a throw may be more too long than too short: the wall behind the hoop helps
-export const PATIENT = [2.3, 2.1, 1.1]; // more than 1: they wait longer than usual before they flip for the ball
+export const PATIENT = [2.2, 2.4, 3.4]; // more than 1: they wait longer than usual before they flip for the ball
 export const LONG  = [1, 4, 4];        // how many of the nine spots they consider are outside the arc
 const KINDS = [...ROLL, ABOUT];
 const range = (v) => { const up = FLIPSHOT.up + FLIPSHOT.upSpeed * v; return (FLIPSHOT.out + FLIPSHOT.outSpeed * v) * (up + sqrt(up * up - 2 * BALL.gravity * (HOOP.y - 3.2))) / BALL.gravity; }; // how far a throw at this speed goes. Higher hoops, shorter throws

@@ -1,20 +1,20 @@
 // Alley-Oop: Jump Slam with a team-mate, so a two-man game. The one without the ball runs at the hoop, the one with it draws the rivals and lobs it up,
 // passes, or goes and slams it alone, whichever is worth most right now. Everything here is worked out from what a player sees too.
-import { CAR, DUNK, FLIP, JUMP, OOP, THROW, WORLD, COURT } from './config.js';
-import { HOOPS, REACT, AHEAD, flat, clamp, out, due, job, drive, weave, danger, open as room, foes, mates, nearest, eta, lands, cutoff, steal, loose } from './brain.js';
+import { CAR, DUNK, FLIP, JUMP, OOP, THROW, WORLD } from './config.js';
+import { HOOPS, REACT, AHEAD, flat, clamp, out, due, job, drive, weave, danger, open as room, foes, mates, eta, lands, cutoff, steal, loose } from './brain.js';
 import { inReach, canBlock, meets, toward, cutter } from './dunk.js';
-const { abs, hypot, max, min, sin, cos, atan2, sign } = Math, G = WORLD.gravity, lerp = (a, b, t) => a + (b - a) * t;
+const { abs, hypot, max, min, sin, cos, sign } = Math, G = WORLD.gravity, lerp = (a, b, t) => a + (b - a) * t;
 
-//                   rookie pro  all-star
-export const LOOK  = [0.4, 0.26, 0.1];     // seconds between two looks at what to do with the ball
-export const SPOT  = [0.16, 0.4, 0.85];    // how often a look finds the lob or the pass that is there
-export const FUSSY = [1.5, 1.7, 1.8];      // points a chance has to be worth at first. It drops the longer they have the ball
-export const LATE  = [0.42, 0.24, 0.12];   // seconds to see the rim, a lob or a rival in the air
-export const SLOPPY = [0.2, 0.1, 0.04];    // how often they jump for a lob far too late
-export const LEAP  = [0.4, 0.5, 0.75];      // how often they go up for a block when they could
-export const DISH  = [0.25, 0.5, 0.85];    // how often they see a rival coming in mid-air and give the ball away in time
-export const SHOW  = [0.12, 0.3, 0.5];     // how often they add a flip for a point when there is time for one
-export const NERVE = [0.95, 0.9, 0.7];           // patience before they flip for the ball, next to the other games
+//                    rookie pro  all-star
+export const LOOK   = [0.4, 0.26, 0.16];   // seconds between two looks at what to do with the ball
+export const SPOT   = [0.2, 0.34, 0.6];   // how often a look finds the lob or the pass that is there
+export const FUSSY  = [1.5, 1.7, 1.8];     // points a chance has to be worth at first. It drops the longer they have the ball
+export const LATE   = [0.42, 0.32, 0.16];  // seconds to see the rim, a lob or a rival in the air
+export const SLOPPY = [0.35, 0.2, 0.08];   // how often they jump for a lob a good deal too late
+export const LEAP   = [0.4, 0.5, 0.66];    // how often they go up for a block when they could
+export const DISH   = [0.25, 0.45, 0.8];   // how often they see a rival coming in mid-air and give the ball away in time
+export const SHOW   = [0.12, 0.3, 0.5];    // how often they add a flip for a point when there is time for one
+export const NERVE  = [1, 1.25, 0.85];     // patience before they flip for the ball, next to the other games
 
 const late = (m) => m.overtime || m.practice ? 99 : m.clock; // seconds left
 const face = (c) => -sign(HOOPS[c.team].x); // from our hoop toward the middle of the court
@@ -42,7 +42,7 @@ export function lobWorth(m, c, o) {
   const sure = clamp(1 + (q.T + 0.1 - eta(o, q.x, q.z, 6)) * 1.6, 0, 1) * (o.bot ? 0.9 : 0.95), t = 0.42 / q.T, b = m.ball.p; if (q.D > 40 && q.run < 0.3) return 0;
   return 3 * sure * (1 - risk(m, c, [lerp(b.x, q.x, t), lerp(b.z, q.z, t), 0.42, q.x, q.z, q.T + 0.1]));
 }
-// What is it worth when this one goes up alone from here, or from `go` away? 
+// What is it worth when this one goes up alone from here, or from `go` away?
 function soloWorth(m, c, go) {
   const h = HOOPS[c.team], D = flat(c.p, h), run = max(0, D - go) / 30, near = min(D, go), fly = max(0.4, (near - DUNK.reach) / 17 + 0.1), k = near / (D || 1), x = h.x + (c.p.x - h.x) * k, z = c.p.z * k;
   return (go > THROW.threeLine ? 3 : 2) * (1 - risk(m, c, [lerp(x, h.x, 0.3), lerp(z, 0, 0.3), run + 0.35, h.x, 0, run + fly + 0.3]));
@@ -56,10 +56,10 @@ function plan(m, c) { // a new way to the hoop: how far out to take off
 function give(m, c, side) { const h = HOOPS[c.team]; drive(m, c, h.x, h.z); out.action = false; out.side = side; c.bot.wait = 0.3; }
 // Lob it, pass it or keep it? True when it is gone. need: points it has to be worth
 function share(m, c, need, mine) {
-  const S = m.skill, k = c.bot; if (m.size < 2 || c.was || k.wait > 0 || m.ball.holdT < 0.15) return false;
+  const S = m.skill, k = c.bot; if (m.size < 2 || c.was || k.wait > 0) return false;
   const o = cutter(m, c), L = lobWorth(m, c, o), kind = o && !o.bot ? 0.5 : 0; // generous to a person
-  if (L > 0.35 && L + kind > need && L + kind > mine && m.rand() < SPOT[S] + kind) { give(m, c, 1); return true; }
-  const p = m.openMate(c), q = p && lands(m, c, p); if (!q?.ok || q.room < 0.4) return false;
+  if (L > 0.35 && L + kind > need && L + kind > mine && m.rand() < (kind ? 0.9 : SPOT[S])) { give(m, c, 1); return true; }
+  const p = m.openMate(c), q = p && lands(m, c, p); if (!q?.ok || q.room < (k.hot ? 0.2 : 0.4)) return false;
   const h = HOOPS[c.team], ahead = flat(c.p, h) - flat(q, h), free = min(20, room(m, p)); if (flat(q, h) > 85 || ahead < -30) return false;
   const P = 0.7 + free * 0.03 + clamp(ahead, -20, 30) * 0.015 + (p.bot ? 0 : 0.3); if (P > max(mine, k.hot ? 0 : need * 0.75) + 0.15 && m.rand() < SPOT[S]) { give(m, c, -1); return true; }
   return false;
@@ -68,29 +68,30 @@ function carry(m, c, dt) {
   const k = c.bot, S = m.skill, h = HOOPS[c.team], s = face(c), D = flat(c.p, h), left = late(m); if (job(k, 'ball')) { k.since = m.time; k.up = false; plan(m, c); }
   if (!c.grounded) { air(m, c, dt); return; }
   if (k.up) { k.up = false; plan(m, c); } // that didn't work: again
-  const held = m.time - k.since, soon = danger(m, c); k.hot = soon < REACT[S] + 0.1;
+  const held = m.time - k.since, soon = danger(m, c), keep = left < 7 && m.score[c.team] > m.score[1 - c.team] && S > 0 && D > 24; k.hot = soon < REACT[S] + 0.1; // keep: ahead with seconds to go
   if (c.dunk.squat) { // all the way down, and let go where the jump gets there
-    drive(m, c, h.x, h.z); const at = flight(c, c.dunk.squat, 0, k.slip); out.throttle = 1; out.action = !((c.dunk.squat > 0.97 && at >= 0 && D < k.go + 0.5) || D < 12.5 || D > 62 || (k.hot && at >= 0 && D < THROW.threeLine) || (left < 0.35 && c.dunk.squat > 0.4)); return;
+    drive(m, c, h.x, h.z); const at = flight(c, c.dunk.squat, 0, S ? max(0.15, k.slip - 0.1) : k.slip); out.throttle = 1; k.sq = (k.sq || 0) + dt; out.action = !((c.dunk.squat > 0.97 && at >= 0 && D < k.go + 0.5) || D < 12.5 || D > 62 || k.sq > 1.7 || (k.hot && at >= 0 && D < THROW.threeLine) || (left < 0.35 && c.dunk.squat > 0.4)); return;
   }
-  if (due(k, 'look', dt, LOOK[S])) {
+  if (m.ball.holdT > 0.27 && due(k, 'look', dt, mates(m, c).some((o) => !o.bot) ? min(LOOK[S], 0.2) : LOOK[S])) { // a press sooner than that does nothing. With a person along they look up more often
     if (!k.out && D > 40) plan(m, c); const mine = soloWorth(m, c, k.go), need = left < 3 ? 0.4 : max(0.7, FUSSY[S] - max(0, held - 1) * 0.25 - (k.hot ? 0.5 : 0)); k.mine = mine;
-    if (share(m, c, need, mine * (D < 45 ? 1 : 0.8))) return;
+    if ((!keep || k.hot) && share(m, c, need, mine * (D < 45 ? 1 : 0.8))) return;
   }
-  if (left < 7 && m.score[c.team] > m.score[1 - c.team] && S && D > 24) { weave(m, c, c.p.x + s * 8, c.p.z > 0 ? 30 : -30, dt); if (soon > 0.6) out.throttle *= 0.5; return; } // ahead with seconds to go: keep it
+  if (keep) { weave(m, c, c.p.x + s * 8, c.p.z > 0 ? 30 : -30, dt); if (soon > 0.6) out.throttle *= 0.5; return; }
   if (D < 13 && !k.out) k.out = true; if (k.out) { if (D > 33) k.out = false; weave(m, c, h.x + s * 44, c.p.z > 0 ? 17 : -17, dt); return; } // under the rim: swing out and come again
   const ang = abs(toward(c, h)), run = c.speed * 0.5 + 2; weave(m, c, h.x + s * 3, 0, dt);
-  if (!c.was && m.ball.holdT > 0.15 && ang < 0.7 && D < k.go + run && D > 14 && c.speed > 15 && c.p.y < 2) out.action = true;
+  if (!c.was && m.ball.holdT > 0.15 && D > 14 && c.p.y < 2 && ((ang < 0.7 && D < k.go + run && c.speed > 15) || (left < 1.1 && D < 50))) { out.action = true; k.sq = 0; } // at the buzzer: just get up there
 }
 // Up in the air with it: slam, a flip first if there is time, or give it away when somebody comes to knock it loose
 function air(m, c, dt) {
-  const k = c.bot, S = m.skill, h = HOOPS[c.team], calm = !c.was && c.flip.t > FLIP.time + 0.06; if (!k.up) Object.assign(k, { up: true, seen: 0, by: 0, ak: 0 });
-  drive(m, c, h.x, h.z); out.throttle = 1; if (c.dunk.slam >= 0 || c.p.y < 2.5) return;
-  if (inReach(m, c)) { k.seen += dt; if (k.seen > k.slip && calm) out.action = true; return; }
+  const k = c.bot, S = m.skill, h = HOOPS[c.team], calm = !c.was && c.flip.t > FLIP.time + 0.06; if (!k.up) Object.assign(k, { up: true, seen: 0, by: 0, ak: 0, rim: 0 });
+  drive(m, c, h.x, h.z); out.throttle = 1; if (c.dunk.slam >= 0 || c.dunk.oop || c.p.y < 2.5) return; // a lob that is caught goes in by itself
+  if (inReach(m, c) || k.rim) { k.seen += dt; const q = flight(c); if (k.seen > k.slip && calm && q >= 0 && q < 0.3) out.action = true; if (!k.rim || k.seen > 0.3) return; } // a press a little too soon counts, so good drivers go by where they will be
   const come = foes(m, c).some((e) => e.stun <= 0 && ((e.dunk.leap < 0.36 && !e.grounded && flat(e.p, c.p) < 15) || (e.grounded && flat({ x: e.p.x + e.v.x * 0.2, z: e.p.z + e.v.z * 0.2 }, c.p) < 13))); k.by = come ? k.by + dt : 0;
-  if (!due(k, 'ak', dt, 0.06)) return; const t = flight(c), dish = m.size > 1 && calm && !(k.wait > 0);
+  if (!due(k, 'ak', dt, 0.06)) return; const t = flight(c); k.rim = S > 0 && t >= 0 && t < 0.24 ? 1 : 0; const dish = m.size > 1 && calm && !(k.wait > 0);
   if (dish && ((come && k.eye && k.by > REACT[S] * 0.6 && (t < 0 || t > 0.12)) || (t < 0 && c.v.y < 8))) {
     const o = cutter(m, c), p = m.openMate(c); if (lobWorth(m, c, o) > 0.8) { give(m, c, 1); return; } if (p && room(m, p) > 9 && p.p.y < 4 && p.stun <= 0 && lands(m, c, p).room > -0.3) { give(m, c, -1); return; }
   }
+  if (dish && !come && (c.dunk.from < THROW.threeLine || !cutter(m, c)?.bot) && c.p.y > 3.5) { const o = cutter(m, c); if (o && lobWorth(m, c, o) + (o.bot ? 0 : 0.6) > 2.4 && (k.eye || !o.bot)) { give(m, c, 1); return; } } // all alone up there, and so is a team-mate: three beats two
   if (k.show > 0 && calm && !come && c.p.y > 3.5 && c.v.y > 4) { const q = flight(c, 1, DUNK.cost, k.slip); if (q > 0.1) { k.show--; out.action = true; } else k.show = 0; }
 }
 
@@ -101,8 +102,8 @@ function fetch(m, c, dt) { // go and get it. False: that is somebody else's job
   drive(m, c, o.x, o.z); if (!c.grounded) { // up for it. Early? A flip on the way is a point more
     if (k.show > 0 && !c.was && c.flip.t > FLIP.time + 0.06 && c.p.y > 3) { k.show = 0; if (o.T - o.t > 0.12 && meets(m, { ...c, v: { ...c.v, y: c.v.y - DUNK.cost } }, 3) > 0.15) out.action = true; } return true;
   }
-  if (meets(m, c, [4, 3.6, 3.2][S]) >= 0) { k.seen += dt; if (k.seen > k.slip && !c.was) out.action = true; }
-  else { const D = flat(c.p, o), pace = D / max(0.12, o.T - o.t + 0.1); if (D < 3) out.throttle = c.speed > 2 ? -1 : c.speed < -2 ? 1 : 0; else if (abs(toward(c, o)) < 1) out.throttle = c.speed > pace + 3 ? -1 : c.speed > pace ? 0 : 1; } // there just as the ball is, not before
+  if (meets(m, c) >= 0) { k.seen += dt; if (k.seen > k.slip && !c.was) out.action = true; }
+  const D = flat(c.p, o), pace = D / max(0.12, o.T - o.t + 0.1); if (D < 3) out.throttle = c.speed > 2 ? -1 : c.speed < -2 ? 1 : 0; else if (abs(toward(c, o)) < 1) out.throttle = c.speed > pace + 3 ? -1 : c.speed > pace ? 0 : 1; // there just as the ball is, not before
   return true;
 }
 
@@ -136,7 +137,7 @@ function ripe(m, c) {
 function block(m, c, dt) { // one of them in the air with it, or their lob: go up and knock it away
   const k = c.bot, S = m.skill, b = m.ball; if (!canBlock(m, c)) { if (!(b.oop && b.oop.by.team !== c.team)) k.th = 0; return false; } if (!(c.grounded || c.p.y < 3)) return false;
   if (!k.th) { k.th = 1; k.bt = 0; k.br = LATE[S] * (0.75 + 0.5 * m.rand()) + 0.03; k.bg = m.rand() < LEAP[S] ? 1 : 0; } k.bt += dt;
-  if (mates(m, c).some((o) => (o.dunk.leap < 0.6 && !o.grounded) || (o.grounded && flat(o.p, b.p) < flat(c.p, b.p) - 1))) return false; // a team-mate is closer
+  if (mates(m, c).some((o) => (o.dunk.leap < 0.6 && !o.grounded) || (o.grounded && flat(o.p, b.p) < flat(c.p, b.p) - (o.bot ? 1 : 5)))) return false; // a team-mate is closer
   const o = b.oop, x = o ? lerp(b.p.x, o.x, 0.7) : b.p.x + b.v.x * 0.3, z = o ? lerp(b.p.z, o.z, 0.7) : b.p.z + b.v.z * 0.3; drive(m, c, x, z);
   if (k.bg && k.bt > k.br && !c.was && (S === 0 || ripe(m, c))) { out.action = true; k.bg = 0; } return true;
 }
@@ -164,7 +165,7 @@ function under(m, c) { // their lob is up: whoever is closest goes to where it c
 
 // Free play: it practises with you. It gives you the ball back, and stands ready for the next lob
 function spar(m, c, dt) {
-  const k = c.bot, b = m.ball, you = m.cars[0], h = HOOPS[c.team], s = face(c);
+  const k = c.bot, b = m.ball, you = mates(m, c)[0] || c, h = HOOPS[c.team], s = face(c);
   if (b.holder === c) {
     job(k, 'back'); if (!c.grounded) return false; drive(m, c, h.x + s * 34, c.p.z); if (b.holdT < 0.6 || c.was) return true;
     if (lobWorth(m, c, you) > 1) out.side = 1; else if (b.holdT > 1.4 && (lands(m, c, you).ok || b.holdT > 2.4)) out.side = -1; return true;

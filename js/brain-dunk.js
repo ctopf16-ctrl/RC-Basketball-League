@@ -14,7 +14,7 @@ export const SPOT  = [0.35, 0.45, 0.55];         // how many of the slams within
 export const DODGE = [0.12, 0.4, 0.7];          // how often they roll or flip away from somebody about to take the ball
 export const BOOST = [0.45, 0.8, 1];            // Ramp Slam: how often they flip for speed on a straight bit
 export const HURRY = [0.22, 0.27, 0.3];         // points they think a second costs them, with nobody near...
-export const CALM = [[1, 1, 1], [1, 1, 1]];     // Jump Slam, Ramp Slam: how long they wait before going for the ball, on top of what brain.js says
+export const CALM = [[1, 1, 1], [1, 0.7, 0.7]];     // Jump Slam, Ramp Slam: how long they wait before going for the ball, on top of what brain.js says
 const PRESS = 0.35;                      // ...this much more with a rival on them...
 const CROWD = 0.35;                      // ...and this much for each extra rival there is: with six cars about, nothing gets better by waiting
 
@@ -164,9 +164,9 @@ function guard(m, c, h, dt) {
     const D = hypot(gx - h.p.x, gz - h.p.z) || 1, sp = max(22, h.speed), spot = (o) => { let u = 0; for (; u < 1; u += 0.1) if (eta(o, h.p.x + (gx - h.p.x) * u, h.p.z + (gz - h.p.z) * u, 4) < u * D / sp) break; return u; }; // the first place on their way that we get to before them
     const mine = spot(c), cost = (o, u) => u * D / sp + flat(o.p, h.p) * 0.012 - (o.bot ? 0 : 0.25); let rank = 0; const me = cost(c, mine); for (const o of mates(m, c)) { const e = cost(o, spot(o)); if (e < me - 0.01 || (abs(e - me) <= 0.01 && o.id < c.id)) rank++; }
     if (rank !== k.rank && m.time - (k.rt || 0) < 0.6) rank = k.rank ?? rank; else if (rank !== k.rank) k.rt = m.time;
-    const late = mine > 0.95 || D < off, u = min(1, mine + 0.05); Object.assign(k, { rank, late, gx: h.p.x + (gx - h.p.x) * u, gz: h.p.z + (gz - h.p.z) * u });
+    const late = mine > 0.95 || D < off, u = min(1, mine + 0.05); Object.assign(k, { rank, late, deep: m.ramps ? max(5, theirs(h).from - 15) : clamp(gap * 0.4, 6, 13), gx: h.p.x + (gx - h.p.x) * u, gz: h.p.z + (gz - h.p.z) * u });
   }
-  const D = flat(c.p, h.p), keep = () => { const g = clamp(gap * 0.4, 6, 13); drive(m, c, own.x + (h.p.x - own.x) / (gap || 1) * g, own.z + (h.p.z - own.z) / (gap || 1) * g, { stop: 3, dash: D > 24 }); };
+  const D = flat(c.p, h.p), keep = () => { const g = min(k.deep, gap * 0.6); drive(m, c, own.x + (h.p.x - own.x) / (gap || 1) * g, own.z + (h.p.z - own.z) / (gap || 1) * g, { stop: 3, dash: D > 24 }); };
   if (!k.rank) {
     const lead = clamp(D / 45, 0, 0.45) * AHEAD[S]; if (D < 9 || (D < 20 && flat(c.p, own) < gap + 2)) drive(m, c, h.p.x + h.v.x * lead + (own.x - h.p.x) * 0.06, h.p.z + h.v.z * lead + (own.z - h.p.z) * 0.06);
     else if (k.late) keep(); else { const f = 0.4 + 0.6 * AHEAD[S]; drive(m, c, h.p.x + (k.gx - h.p.x) * f, h.p.z + (k.gz - h.p.z) * f, { dash: D > 30 }); }

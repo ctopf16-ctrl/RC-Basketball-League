@@ -1,7 +1,7 @@
 // Jump Slam and Ramp Slam: nobody shoots, you take the ball up to the rim yourself.
 // A good driver knows before leaving the ground whether it will get there, and whether there is time for a flip. slot() below is that sum, the same one the dots on the screen show a player.
-import { COURT, CAR, FLIP, DUNK, JUMP, RAMPS, THROW, WORLD, HOOP } from './config.js';
-import { PUSH, REACT, AHEAD, CARE, HOOPS, flat, clamp, out, due, job, drive, weave, danger, strike, steal, team, foes, mates, lands, nearest, eta, from, wing, inside, high } from './brain.js';
+import { COURT, CAR, FLIP, DUNK, JUMP, THROW, WORLD, HOOP } from './config.js';
+import { PUSH, REACT, AHEAD, CARE, HOOPS, flat, clamp, out, due, job, drive, weave, danger, steal, team, foes, mates, lands, nearest, eta, from, wing, inside, high } from './brain.js';
 import { ramps, inReach, canBlock, toward } from './dunk.js';
 import { rise, along, wallAt } from '../courts/roof.js';
 const { abs, hypot, max, min, sin, cos, atan2, sqrt } = Math, G = WORLD.gravity, REST = FLIP.time + FLIP.rest + 0.02, wall = {};
@@ -16,10 +16,10 @@ const SPOT  = [0.2, 0.45, 0.55];         // how many of the slams within reach t
 const DODGE = [0.12, 0.4, 0.7];          // how often they roll or flip away from somebody about to take the ball
 const BOOST = [0.45, 0.8, 1];            // Ramp Slam: how often they flip for speed on a straight bit
 const HURRY = [0.22, 0.27, 0.3];         // points they think a second costs them, with nobody near...
-const CALM = [1.2, 1.8, 1], CALMER = [1, 0.8, 0.7];    // Jump Slam, Ramp Slam: how long they wait before going for the ball, on top of what brain.js says
-const HOME = [0.5, 0.5, 0.6], STAY = [0.15, 0.3, 0.3]; // Ramp Slam: how often they stay home and wait behind the ramp, to go up with them, instead of coming out to meet them
 const PRESS = 0.35;                      // ...this much more with a rival on them...
-const CROWD = [0.35, 0.35, 0.35]; // ...and this much for each extra rival there is: with six cars about, nothing gets better by waiting
+const CROWD = 0.35;                      // ...and this much for each extra rival there is: with six cars about, nothing gets better by waiting
+const CALM  = { jump: [1.2, 1.8, 1], ramp: [1, 0.8, 0.7] };          // how long they wait before going for the ball, on top of what brain.js says
+const HOME  = { jump: [0.15, 0.3, 0.3], ramp: [0.5, 0.5, 0.6] };     // how often they stay home and go up with whoever comes, instead of driving out to meet them
 
 // ── the sum ──
 // Leaving at height y, with the hoop `ahead` the way it flies and `miss` to the side, at speed sp and vy upwards: when could it slam, after n flips in the air? { from, len }: len is how long that lasts, 0 for never
@@ -45,7 +45,7 @@ function risk(m, c, x, z, t, air) {
 function crowd(m, c, x, z, t) { let all = 0; for (const o of foes(m, c)) all += clamp(1 - hypot(o.p.x + o.v.x * 0.3 - x, o.p.z + o.v.z * 0.3 - z) / 18, 0, 1) * 0.5 * min(1, t); return 1 - min(0.8, all) * patience(m, c); }
 // Points still to be had: what are they worth right now? Near the end only what helps counts
 function price(m, c, pts) { const down = m.score[1 - c.team] - m.score[c.team]; if (m.overtime) return 2 + pts * 0.05; if (m.clock < 14 && !m.practice) return down > 0 ? (pts >= down ? 3 : 1) + pts * 0.1 : 2 + pts * 0.15; return pts; }
-const hurry = (m, c) => HURRY[m.skill] + PRESS * clamp((26 - nearest(foes(m, c), c.p)[1]) / 16, 0, 1) + CROWD[m.skill] * (m.size - 1);
+const hurry = (m, c) => HURRY[m.skill] + PRESS * clamp((26 - nearest(foes(m, c), c.p)[1]) / 16, 0, 1) + CROWD * (m.size - 1);
 
 // ── up in the air ──
 export function air(m, c, dt) { // a flip if there is time, then down through the rim
@@ -107,7 +107,7 @@ function trip(m, c, r, bend) {
     if (wallAt(COURT, x, z, wall).w < 4) rough += 0.12; for (const o of COURT.round) if (hypot(x - o.x, z - o.z) < o.r + 3.5) rough += 0.3;
     if (t < 1.3) for (const o of others) if (o.stun < t) { const l = min(t, 0.5) * AHEAD[S], gap = hypot(x - o.p.x - o.v.x * l, z - o.p.z - o.v.z * l) - 6 - max(0, t - 0.25) * 9; if (gap < 5) tight = max(tight, (5 - gap) * (1.15 - t * 0.5)); }
     for (const g of bumps) if ((g !== r || fx * r.dx + fz * r.dz < 0.5) && abs(x - g.x) < 14 && abs(z - g.z) < 14 && rise(g, ...along(g, { x, z })) > 0.6) rough += 0.2; // over another ramp, or the wrong way over this one
-    const X = x - r.x, Z = z - r.z, u = X * r.dx + Z * r.dz; if (u > -1 && q.on) break;
+    const X = x - r.x, Z = z - r.z, u = X * r.dx + Z * r.dz; if (u > -1 && q.on) break; if (COURT.bumps && u < -r.long && u > -r.long - 12 && floor(x, z) > 0.6) rough += 0.4; // coming off a hill there is no time to line up
   }
   const h = HOOPS[c.team], end = t < 4.4, fx = cos(a), fz = sin(a), sp = sqrt(max(60, v * v - 1.3 * G * r.high)), dx = h.x - x, dz = h.z - z, ahead = dx * fx + dz * fz, miss = dx * fz - dz * fx, far = hypot(dx, dz) > THROW.threeLine || r.from > THROW.threeLine; let best = 0;
   if (end) for (let n = 0; n <= (S ? 1 : 0); n++) { const w = slot(ahead, miss, r.high + CAR.rideHeight, sp * cos(r.tilt), sp * sin(r.tilt), n); if (w.len > 0) best = max(best, price(m, c, (far ? 3 : 2) + n) * fine(S, w.len) * (1 - risk(m, c, r.x, r.z, t, w.from + 0.3))); }
@@ -180,11 +180,11 @@ function guard(m, c, h, dt) {
   if (!k.rank) {
     const lead = clamp(D / 45, 0, 0.45) * AHEAD[S]; if (D < 9 || (D < 20 && flat(c.p, own) < gap + 2)) drive(m, c, h.p.x + h.v.x * lead + (own.x - h.p.x) * 0.06, h.p.z + h.v.z * lead + (own.z - h.p.z) * 0.06);
     else if (k.late || k.home) keep(); else { const f = 0.4 + 0.6 * AHEAD[S]; drive(m, c, h.p.x + (k.gx - h.p.x) * f, h.p.z + (k.gz - h.p.z) * f, { dash: D > 30 }); }
-    steal(m, c, h, dt, (m.ramps ? CALMER : CALM)[S] * (k.mood ?? 1) * (S ? 0.95 + m.size * 0.05 : 0.7 + m.size * 0.3)); return;
+    steal(m, c, h, dt, CALM[m.ramps ? 'ramp' : 'jump'][S] * (k.mood ?? 1) * (S ? 0.95 + m.size * 0.05 : 0.7 + m.size * 0.3)); return;
   }
   const [man] = k.rank > 1 ? nearest(foes(m, c).filter((o) => o !== h), c.p) : [null]; if (man) drive(m, c, man.p.x + (own.x - man.p.x) * 0.3, man.p.z + (own.z - man.p.z) * 0.3, { stop: 3, dash: true }); else keep();
-  if (D < 14) steal(m, c, h, dt, (m.ramps ? CALMER : CALM)[S] * (k.mood ?? 1) * 2.5);
+  if (D < 14) steal(m, c, h, dt, CALM[m.ramps ? 'ramp' : 'jump'][S] * (k.mood ?? 1) * 2.5);
 }
 export function dunk(m, c, dt) {
-  if (block(m, c, dt)) return; const h = m.owner; if (h === c) { if (!(m.size > 1 && c.grounded && passes(m, c, dt))) carry(m, c, dt); } else if (h && h.team !== c.team) { if (job(c.bot, 'def')) { c.bot.mood = 0.6 + m.rand() * 0.8; c.bot.home = m.size < 3 && m.rand() < (m.ramps ? HOME : STAY)[m.skill]; } guard(m, c, h, dt); } else team(m, c, dt, { near: 22, far: 38 });
+  if (block(m, c, dt)) return; const h = m.owner; if (h === c) { if (!(m.size > 1 && c.grounded && passes(m, c, dt))) carry(m, c, dt); } else if (h && h.team !== c.team) { if (job(c.bot, 'def')) { c.bot.mood = 0.6 + m.rand() * 0.8; c.bot.home = m.size < 3 && m.rand() < HOME[m.ramps ? 'ramp' : 'jump'][m.skill]; } guard(m, c, h, dt); } else team(m, c, dt, { near: 22, far: 38 });
 }

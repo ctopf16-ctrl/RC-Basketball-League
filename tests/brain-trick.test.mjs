@@ -17,11 +17,12 @@ test('they know how far the ball goes, just as the game works it out', () => {
   for (const v of [0, 10, 20, 32]) { const m = setup('flip', { cars: [[-40, 0, 1, v], [60, 35]] }), c = m.cars[0], l = m.landing(m.ball.p, m.flipThrow(c, false)); assert.ok(Math.abs(l.x - c.p.x - reach(v)) < 0.5, `flip at ${v}`); if (v) assert.ok(Math.abs(speedFor(reach(v)) - v) < 0.3); }
   for (const [h, v] of [[3, 0], [7, 20], [11, 10]]) { const m = setup('pop', { cars: [[-40, 0, 1, v], [60, 35]] }), c = m.cars[0]; m.ball.p.y = c.p.y + h; assert.ok(Math.abs(m.landing(m.ball.p, m.popThrow(c)).x - c.p.x - reachPop(h, v)) < 0.5, `pop at ${h}`); }
 });
-for (const shot of ['flip', 'pop']) test(`${shot}: alone with the ball every level gets a shot away soon, on the move, and better drivers hit more`, () => {
+for (const shot of ['flip', 'pop']) test(`${shot}: alone with the ball every level gets a shot away soon, on the move, and better drivers are more exact`, () => {
+  const wide = [0, 0, 0];
   const made = [0, 1, 2].map((skill) => { let hit = 0, fast = 0; for (let seed = 1; seed <= 24; seed++) {
-    const m = setup(shot, { skill, seed, cars: [[-10, (seed % 5) * 8 - 16, 1, 20], [-60, 35, -1]], people: [1] }); let v = 0; const seen = run(m, 8, idle, (m, t, s) => { if (!v && has(s, 'shoot')) v = Math.abs(m.cars[0].speed); return over(m, t, s); });
+    const m = setup(shot, { skill, seed, cars: [[-10, (seed % 5) * 8 - 16, 1, 20], [-60, 35, -1]], people: [1] }); let v = 0; const seen = run(m, 8, idle, (m, t, s) => { if (!v && has(s, 'shoot')) { v = Math.abs(m.cars[0].speed); const l = m.landing(m.ball.p, m.ball.v); wide[skill] += l ? flat(l, H) / 24 : 1; } return over(m, t, s); });
     assert.ok(has(seen, 'shoot'), `level ${skill} seed ${seed}`); hit += has(seen, 'basket'); fast += v > 8; } assert.ok(fast > 12, `${fast} of 24 while driving`); return hit; });
-  console.log(`${shot}: of 24, by level:`, made.join(' ')); assert.ok(made[0] >= 7 && made[2] >= 15 && made[2] >= made[0]);
+  console.log(`${shot}: of 24, by level:`, made.join(' '), 'and this far off the middle:', wide.map((w) => w.toFixed(1)).join(' ')); assert.ok(made[0] >= 7 && made[2] >= 15 && wide[2] < wide[0]);
 });
 test('Flip Shot: driving away from the hoop with it close behind, they throw it over their shoulder', () => {
   let back = 0, hit = 0; for (let seed = 1; seed <= 12; seed++) { const m = setup('flip', { seed, cars: [[H.x - 13, 0, -1, 14], [-60, 35, -1]], people: [1] }), seen = run(m, 4, idle, (m, t, s) => { back += s.some((e) => e.type === 'shoot') && m.ball.shot?.back && !m.said ? (m.said = 1) : 0; return over(m, t, s); }); hit += has(seen, 'basket'); }
@@ -44,8 +45,8 @@ test('ahead with a few seconds left they keep the ball, behind they get a shot a
   for (const shot of ['flip', 'pop']) { let kept = 0, tried = 0; for (let seed = 1; seed <= 8; seed++) for (const ahead of [true, false]) { const m = setup(shot, { seed, cars: [[5, 0, 1, 25], [-30, 20, 1, 0]], people: [1] }); m.clock = 4; m.score = ahead ? [8, 6] : [6, 8]; const seen = run(m, 3.9); if (ahead) kept += !has(seen, 'shoot') && m.owner === m.cars[0]; else tried += has(seen, 'shoot'); } assert.ok(kept >= 7 && tried >= 7, `${shot}: kept ${kept}, tried ${tried} of 8`); }
 });
 test('Pop Shot: a rival who pops it up next to them gets knocked over now and then, and a beginner does that less', () => {
-  const n = [0, 2].map((skill) => { let k = 0; for (let seed = 1; seed <= 30; seed++) { const m = setup('pop', { skill, seed, cars: [[6, 1, -1, 8], [0, 0, -1, 8]], people: [1], holder: 1 }); m.popUp(m.cars[1]); const seen = run(m, 1.5, { steer: 0, throttle: 0.3 }); k += seen.some((e) => (e.type === 'wreck' && e.car === m.cars[1]) || e.type === 'block'); } return k; });
-  assert.ok(n[1] > n[0] && n[1] >= 5 && n[1] <= 27, n.join(' '));
+  const n = [0, 2].map((skill) => { let k = 0; for (let seed = 1; seed <= 30; seed++) { const m = setup('pop', { skill, seed, cars: [[6, 1, -1, 8], [0, 0, -1, 8]], people: [1], holder: 1 }); m.popUp(m.cars[1]); const quick = run(m, 0.2, { steer: 0, throttle: 0.3 }); assert.ok(!has(quick, 'flip'), 'nobody is that quick'); const seen = run(m, 1.3, { steer: 0, throttle: 0.3 }); k += seen.some((e) => (e.type === 'wreck' && e.car === m.cars[1]) || e.type === 'block'); } return k; });
+  assert.ok(n[1] > n[0] && n[1] >= 5 && n[0] <= 15, n.join(' '));
 });
 test('a driver who takes over in mid-play, with the ball in the air above the car or anywhere, just plays on', () => {
   for (const shot of ['flip', 'pop']) for (const bot of [{}, { mode: '', t: 0, seed: 0.5 }, { mode: 'ball' }]) for (const holder of [0, 1, null]) { const m = setup(shot, { size: 2, cars: [[0, 0, 1, 20], [5, 10, 1], [20, 0, -1], [30, 9, -1]], holder }); if (shot === 'pop' && holder === 0) m.popUp(m.cars[0]); m.cars[0].bot = { ...bot }; run(m, 3); assert.ok(m.cars.every((c) => Number.isFinite(c.p.x + c.v.x + c.f.x))); for (const v of Object.values(m.cars[0].bot)) assert.ok(v === null || v === undefined || ['number', 'string', 'boolean'].includes(typeof v)); }

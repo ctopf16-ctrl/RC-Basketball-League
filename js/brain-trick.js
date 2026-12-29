@@ -5,7 +5,7 @@ import { PUSH, REACT, HOOPS, flat, clamp, out, due, job, canFlip, drive, weave, 
 const { abs, hypot, min, max, sqrt, exp, PI } = Math, G = BALL.gravity, REST = 0.6 + BALL.radius; // REST: how high the ball sits on a car
 
 //                   rookie pro  all-star
-export const MISS  = [13, 10, 7.3];       // how far long or short their shots drift from out by the three-point line...
+export const MISS  = [13, 9.5, 6.3];       // how far long or short their shots drift from out by the three-point line...
 const NEAR  = [3.6, 1.6, 1.1];   // ...on top of this much from anywhere
 export const THUMB = [0.11, 0.06, 0.03]; // Pop Shot: how many seconds off they hit the ball. It matters most while it is still shooting up
 export const WIDE  = [4.2, 3.2, 2.4];     // how far to the side of the middle they still think is lined up
@@ -153,10 +153,10 @@ function guard(m, c, dt) {
     if (m.shot === 'flip' && k.mode === 'def' && flat(c.p, h.p) < 18 && loading(m, h)) k.near = (k.near || 0) + dt * [0.3, 1, 1.6][S];
     // popped up: high in the air nobody reaches the ball, but the car under it can be knocked over, and a low ball can be swatted
     if (m.ball.pop === h) {
-      if (!k.up) { k.up = m.time + REACT[S] * (0.8 + m.rand() * 0.6); k.go = m.rand() < [0.25, 0.45, 0.65][S]; }
+      if (!k.up) { k.up = m.time + 0.12 + REACT[S] * (0.8 + m.rand() * 0.6); k.go = m.rand() < [0.25, 0.45, 0.65][S]; }
       if (k.mode === 'def' && m.time > k.up && k.go && canFlip(c) && c.grounded && strike(c, h, 3.4) >= 0) { team(m, c, dt, { want: 26 }); flip(m, c); k.go = false; return; }
     } else k.up = 0;
   } else k.up = 0;
-  team(m, c, dt, { want: 26, nerve: [1.5, 1.4, 1.1][S], near: 22, far: 39 });
+  team(m, c, dt, { want: 26, nerve: [1.5, 1.25, 0.75][S], near: 22, far: 39 });
 }
 export function trick(m, c, dt) { if (m.owner !== c) guard(m, c, dt); else if (m.shot === 'flip') carryFlip(m, c, dt); else carryPop(m, c, dt); }

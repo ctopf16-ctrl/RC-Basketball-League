@@ -21,8 +21,8 @@ const wrap = (a) => atan2(sin(a), cos(a));
 export const out = {};
 export const reset = () => Object.assign(out, { steer: 0, throttle: 0, drift: false, action: false, left: false, right: false, pass: false, fake: false, side: 0, direct: true });
 
-// Is it time to think again? Each kind of thought has its own clock in the driver's memory.
-export function due(k, name, dt, every) { k[name] = (k[name] || 0) - dt; if (k[name] > 0) return false; k[name] = every; return true; }
+// Is it time to think again? Each kind of thought has its own clock in the driver's memory. It runs out between two steps of the game, so online both sides think on the same one
+export function due(k, name, dt, every) { k[name] = (k[name] || 0) - dt; if (k[name] > 0) return false; k[name] = (Math.floor(every / dt) + 0.5) * dt; return true; }
 // What this driver is busy with. A new job starts with a clear head. True the first time
 export function job(k, name) { if (k.mode === name) return false; Object.assign(k, { mode: name, gx: undefined, lk: 0, rank: undefined, near: name === 'def' ? min(k.near || 0, 0) : 0, wt: 0, wa: 0, tight: 0 }); return true; }
 export const foes = (m, c) => m.cars.filter((o) => o.team !== c.team), mates = (m, c) => m.cars.filter((o) => o !== c && o.team === c.team);

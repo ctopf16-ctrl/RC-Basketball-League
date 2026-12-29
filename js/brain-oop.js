@@ -87,7 +87,8 @@ function air(m, c, dt) {
   drive(m, c, h.x, h.z); out.throttle = 1; if (c.dunk.slam >= 0 || c.dunk.oop || high(c.p) < 2.5) return; // a lob that is caught goes in by itself
   if (inReach(m, c) || k.rim) { k.seen += dt; const q = flight(c); if (k.seen > k.slip && calm && q >= 0 && q < 0.3) out.action = true; if (!k.rim || k.seen > 0.3) return; } // a press a little too soon counts, so good drivers go by where they will be
   const come = foes(m, c).some((e) => e.stun <= 0 && ((e.dunk.leap < 0.36 && !e.grounded && flat(e.p, c.p) < 15) || (e.grounded && flat({ x: e.p.x + e.v.x * 0.2, z: e.p.z + e.v.z * 0.2 }, c.p) < 13))); k.by = come ? k.by + dt : 0;
-  if (!due(k, 'ak', dt, 0.06)) return; const t = flight(c); k.rim = S > 0 && t >= 0 && t < 0.24 ? 1 : 0; const dish = m.size > 1 && calm && !(k.wait > 0);
+  if (!due(k, 'ak', dt, 0.06)) return; const t = flight(c); k.rim = S > 0 && t >= 0 && t < 0.24 ? 1 : 0; if (t < 0 && !come && c.dunk.from > THROW.threeLine + 11) return; // only a hop over a hill or a ramp: hold on to it
+  const dish = m.size > 1 && calm && !(k.wait > 0);
   if (dish && ((come && k.eye && k.by > REACT[S] * 0.6 && (t < 0 || t > 0.12)) || (t < 0 && c.v.y < 8))) {
     const o = cutter(m, c), p = m.openMate(c); if (lobWorth(m, c, o) > 0.8) { give(m, c, 1); return; } if (p && room(m, p) > 9 && high(p.p) < 4 && p.stun <= 0 && lands(m, c, p).room > -0.3) { give(m, c, -1); return; }
   }

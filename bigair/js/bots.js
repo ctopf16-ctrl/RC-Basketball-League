@@ -8,7 +8,7 @@ const { abs, hypot, max, min, sign, atan2, cos, sin, sqrt, PI } = Math;
 
 // One number for each level: Rookie, Pro, All-star. (BOT.bend in config.js, how much of the shot help they get, is used by the game itself.)
 export const WIT = {
-  lag: [0.5, 0.36, 0.3],      // seconds before they notice that somebody hit the ball
+  lag: [0.7, 0.36, 0.3],      // seconds before they notice that somebody hit the ball
   look: [0.28, 0.2, 0.15],    // seconds between two thoughts
   ideas: [2, 4, 6],           // how many ways to hit it they think of each time
   ahead: [1.0, 1.35, 1.6],    // how many seconds ahead they plan a hit
@@ -16,8 +16,8 @@ export const WIT = {
   pace: [0.62, 0.8, 0.93],    // how much of their speed they use
   flip: [0.35, 0.5, 0.7],     // how many of their ideas end in a flip
   fly: [0.2, 0.4, 0.8],       // how many of their jumps use the jets
-  read: [14, 22, 30],         // how far out they judge the speed the ball leaves with. The better ones get more shot help, which puts most of it right again
-  breath: [1.8, 1, 0.6],      // seconds they hang back after a hit, so you get a turn
+  read: [9, 22, 30],          // how far out they judge the speed the ball leaves with. The better ones get more shot help, which puts most of it right again
+  breath: [2.6, 1, 0.6],      // seconds they hang back after a hit, so you get a turn
 };
 const out = { x: 0, y: 0, jump: false, jets: false };
 const SPAN = 200, bx = new Float64Array(SPAN + 1), by = new Float64Array(SPAN + 1), bu = new Float64Array(SPAN + 1), bv = new Float64Array(SPAN + 1); // where the ball will be, worked out afresh for every thought
@@ -92,6 +92,7 @@ function nudge(m, c, q) {
   o.u += n() * 0.5; if (o.e) o.e += n() * 0.15; if (o.f) o.f = clamp(o.f + n() * 1.5, 3.4, 10); if (o.w < 9) o.w += n() * 0.6; return o;
 }
 
+// No need to play an idea on for long after the moment it was meant to hit.
 const consider = (m, c, q, S, ahead) => rehearse(m, c, q, S, ahead, (q.t - m.time + 0.25) / STEP | 0);
 
 function look(m, c, k, S) {
@@ -125,8 +126,9 @@ function guess(m, k, S) { const n = () => (m.rand() + m.rand() - 1) * 1.7 * WIT.
 export function think(m, c, dt) {
   Object.assign(out, { x: 0, y: 0, jump: false, jets: false });
   const k = c.bot, b = m.ball, S = m.skill, dir = c.team ? -1 : 1, T = m.time;
-  if (m.phase !== 'play') { k.plan = null; k.see = k.hit = 0; return out; } if (!k.hit) guess(m, k, S);
- if (c.stun > 0) { k.plan = null; return out; }
+  if (m.phase !== 'play') { k.plan = null; k.see = k.hit = 0; return out; }
+  if (!k.hit) guess(m, k, S);
+  if (c.stun > 0) { k.plan = null; return out; }
   for (const o of m.cars) if (o.touchT > 0.1 && !(k.see > T)) { k.see = T + WIT.lag[S] * (0.8 + 0.4 * m.rand()) * (o === c ? 0.6 : 1); guess(m, k, S); if (o === c) { k.free = T + WIT.breath[S]; k.plan = null; } }
   if (T >= (k.next || 0) && !(k.see > T)) { k.next = T + WIT.look[S]; look(m, c, k, S); }
   const q = k.plan; if (q && T > q.t + 0.15) k.plan = null;
@@ -139,9 +141,9 @@ function wait(m, c, k, S, dir, dt) {
   let q = null; for (const o of m.path) if (o.y < 5) { q = o; break; } const low = (q ? q.x : b.p.x) * dir; let x = low - 9; // a run-up behind the place where it comes down
   if (k.first === 0) x = low < -8 ? max(-34, low - 14) : ((low + b.p.x * dir) / 2 - 34) * 0.55; // covering: between the ball and our ring
   else if (T < (k.free || 0)) x = low - 15;
-  // rolling a little to and fro, ready to go
   if (k.fall < 0) x = -30; // it is dropping into our ring: get under it
-  x = clamp(x + 2.5 * sin(T * 1.8 + c.id), -36, 30); const d = x - mx, bd = b.p.x * dir - mx;
+  // never quite still: rolling to and fro, ready to go
+  x = clamp(x + 2.5 * sin(T * 1.8 + c.id), -36, 30); const d = x - mx;
   if (!c.grounded) { out.x = (abs(d) > 2 ? sign(d) : 1) * dir; if (k.tap > 0) out.jump = true; return out; }
   if (k.tap > 0) { out.jump = true; return out; }
   out.x = abs(d) < 1.5 && abs(vx) < 6 ? 0 : clamp((d - vx * 0.22) / 5, -1, 1) * WIT.pace[S] * dir;

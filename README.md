@@ -217,13 +217,14 @@ Every game has its own `js/config.js` tuning sheet (High Rise shares Night Court
 - `js/sim.js`: physics and rules
 - `js/dunk.js`: the rules of the dunk games: jumping, the ramps, the slam, the lob and the block. `js/props.js` draws the ramps and the glow on the rim
 - `js/brain.js`: what every computer driver knows: driving, cutting off, when to go for the ball, passing, getting open. The rows at the top are the three levels (Easy, Medium, Hard). What they do with the ball is a file for each way to play: `brain-aim.js` (Long Shot), `brain-trick.js` (Flip Shot and Pop Shot), `brain-dunk.js` (Jump Slam and Ramp Slam) and `brain-oop.js` (Alley-Oop). `js/bots.js` only picks one
+- `shoebox/js/bots.js` and `bigair/js/bots.js`: the computer drivers of Night Court, Block Party and High Rise, and of Big Air
 - `tools/arena.mjs`: plays the computer drivers against each other, or against the ones from before they were redesigned, to see whether a change made them better: `node tools/arena.mjs aim new:2 new:1 size=2`
 - `js/render.js`: court, crowd, effects, camera
 - `index.html`, `css/style.css`: the start screen and Other games, a tile for each game. The four colours are `--type-classic`, `--type-dunk`, `--type-sticks` and `--type-street`, and the pictures are in `pics/`. `css/setup.css` is the page behind each rooftop game, and `js/pages.js` handles Back and the settings every game shares
 - `js/main.js`, `js/input.js`: menus and HUD, controls
 - `sound/`: all the sound and music. One engine for every game, and in `sound/sets/` two files for each: its sounds and its songs. `sound/README.md` explains how to write them, and `tools/listen/` records and measures them
 - `fresh.js`, `css/load.css`: the loading screen, and the check that no file is an old copy
-- `twinstick/`: Twin Stick, with its own copy of all of the above, so changing one never changes the other. `twinstick/js/twin.js` is the two sticks, and the numbers are under `TWIN` in `twinstick/js/config.js`
+- `twinstick/`: Twin Stick, with its own copy of all of the above, so changing one never changes the other. `twinstick/js/twin.js` is the two sticks, and the numbers are under `TWIN` in `twinstick/js/config.js`. Its computer drivers are in `brain.js`, `brain-quick.js` and `brain-sling.js` there
 - `tools/person.mjs`: a pretend player with slow eyes and clumsy thumbs, for trying out Twin Stick numbers: `node tools/person.mjs aim 6`
 - `pad/touch.js`: the thumb stick, for every game with one, and what notices a finger that was lifted without the phone saying so
 - `pad/pad.js`: the controller, for every game: sticks, menus, rumble. `pad/controls.js` is what each button does, `pad/controls.json` what has been changed for everybody, and `controls/` the page that changes it

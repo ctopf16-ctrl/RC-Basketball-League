@@ -42,49 +42,82 @@ Pair it with the phone over Bluetooth (hold the pair button on top of the contro
 
 The defaults and the pairs are in `pad/controls.js`, the rest in `pad/pad.js`.
 
-## The eleven games
+## The games
 
-The start screen has a picture for each game, coloured by kind: **Classic** (Rooftop, Flip Shot, Pop Shot), **Dunks** (Jump Slam, Ramp Slam, Alley-Oop), **Two sticks** (Quick Flick, Slingshot) and **One button** (Night Court, Block Party, Junkyard). Tap one to open its page, choose 1v1, 2v2, 3v3 or Free shoot, the rivals and the length, and press Play. The One button games go up to 2v2, and Alley-Oop starts there.
+The start screen shows the six main games, one picture each: **Long Shot**, **Pop Shot**, **Jump Slam**, **Alley-Oop**, **Block Party** and **High Rise**. **Other games** holds the rest: Flip Shot, Ramp Slam, Quick Flick, Slingshot, Night Court and Big Air. The colours say what kind of game it is: orange for shooting, green for dunks, pink for one button, blue for two sticks.
 
-**Settings** (sound, music, camera, aiming line, day or night, your car's colours) count for every game. The browser's Back button takes you back a screen, and pauses a match.
+1. Tap a game. Its page has four short rows at most: players (or Practice), rivals (Easy, Medium, Hard), length, and day or night where there is a choice. They stay as you left them.
+2. Press **Play**, or **Play with friends** for that game online.
+3. After the match: **Play again**, **Change options** or **All games**.
+
+Block Party, High Rise and Night Court go up to 2v2, and Alley-Oop starts there.
+
+**Settings** (sound, music, camera, aiming line, day or night, your car's colours) count for every game. The browser's Back button takes you back a screen, and pauses a match. The Controller link on a game's page only shows when a controller is in use.
+
+**Loading.** While a game loads, its name is on screen and a ball rolls to a hoop as the files come in. If something doesn't arrive, it says so and offers Try again.
 
 The Classic and Dunk games share a court, cars and driving, with a different way to score and a different time of day. `?v=flip`, `pop`, `jump`, `ramp` or `oop` on the address opens one directly.
 
 | | Look | How you play |
 |---|---|---|
-| **Rooftop** | Dusk, turquoise and hot pink | Hold Shoot, slide up to throw further, let go |
+| **Long Shot** | Dusk, turquoise and hot pink | Hold Shoot, slide up to throw further, let go |
 | **Flip Shot** | Midnight, lime and violet neon | Just flip. The flip throws the ball, and your speed sets the distance |
 | **Pop Shot** | Sunny morning, blue and red | Tap to pop the ball up, tap again to flip up and hit it. Its height sets the distance |
 | **Jump Slam** | Pink and purple evening; a launch pad at night | Hold to squat, let go to jump, tap above the rim to slam |
 | **Ramp Slam** | Skate park with plywood ramps; containers and floodlights at night | Drive up a ramp, flip first for more speed, tap when the rim lights up |
 | **Alley-Oop** | Wooden floor at sunset; big neon signs at night | Jump Slam with a team-mate. One button jumps, one passes, one lobs it up to the rim for them to slam |
-| **Quick Flick** (`/twinstick/`) | Rooftop at sunrise, teal and orange | A stick for the wheels on each side. Let go of a stick and that side flips, let go of both and the flip throws the ball |
-| **Slingshot** (`/twinstick/?v=sling`) | Rooftop on a hot red evening | The same two sticks. Pull both back to aim, let go to shoot |
+| **Quick Flick** (`/twinstick/`) | City roof at sunrise, teal and orange | A stick for the wheels on each side. Let go of a stick and that side flips, let go of both and the flip throws the ball |
+| **Slingshot** (`/twinstick/?v=sling`) | City roof on a hot red evening | The same two sticks. Pull both back to aim, let go to shoot |
 | **Night Court** (`/shoebox/`) | Street court in the desert at night under one neon sign, seen from above. Coyotes against Rattlers | Point and go, one button. Zip into a rival to take the ball, hold and let go to shoot, drive up a ramp to slam. Play never stops |
 | **Block Party** (`/shoebox/?v=blocks`) | Beach court at night, palms and a moon. Sharks against Flamingos | Night Court with an easier defence: zips take the ball from further away, and a ramp throws you up to block shots and slams |
-| **Junkyard** (`/junkyard/`) | Scrapyard at night under sodium lights. Bolts against Rust | Night Court rules with a taller block. When a rival's shot goes over you, the button stands the car's arms upright and stretches them, and the front wheels knock the ball down |
+| **High Rise** (`/junkyard/`) | The top deck of an unfinished tower at night, in Flip Shot's arcade style: flat colours, block letters, a crane and the lit city below. Cranes against Towers | Night Court rules with a taller block. When a rival's shot goes over you, the button stands the car's arms upright and stretches them, and the front wheels knock the ball down |
 
-**Day or Night.** The first five each have a night version: pick **Night** on the game's page or under Settings (or put `look=night` on the address). It is one switch for all five, the rules don't change, and online each of you sees your own choice.
+**Day or Night.** Every Classic, Dunk and Two sticks game has a night version: pick **Night** on the game's page or under Settings (or put `look=night` on the address). It is one switch for all five, the rules don't change, and online each of you sees your own choice.
 
 | | At night |
 |---|---|
-| **Rooftop** | City block: brick, a few lit windows, one neon sign |
+| **Long Shot** | City block: brick, a few lit windows, one neon sign |
 | **Flip Shot** | Arcade: chunky lines and block letters on a smooth blue blacktop |
 | **Pop Shot** | The beach: a far-off Ferris wheel, and a soft blue-green glow on the tyres |
 | **Quick Flick** | Blackout: dark turf, painted ends, headlights, almost nothing behind |
 | **Slingshot** | Desert neon, the closest to Night Court, with ember tyres |
 
+**Courts.** Every game can be played on several courts: step through them with the arrows on the game's page, or in the online lobby, where anybody in the room can pick. The game remembers your choice, one for the rooftop games and one for the shoebox games. `?court=bowl` on the address opens a rooftop one directly. The rules, the looks and day or night stay the same everywhere.
+
+| Rooftop games (Long Shot, Flip Shot, Pop Shot, Jump Slam, Ramp Slam, Alley-Oop, Quick Flick, Slingshot) | |
+|---|---|
+| **Home court** | The first one |
+| **The big one** | Nearly twice the floor, with two ramps |
+| **Pocket court** | Small and quick, with low hoops and a closer three-point line |
+| **Sidewinder** | One hoop is left of the middle, the other right |
+| **Corner to corner** | The hoops hang across two cut-off corners |
+| **Launch pad** | Four ramps for everyone, and higher hoops |
+| **The hump** | A hill from wall to wall across the middle |
+| **The bowl** | Big round ends and huge curved walls |
+| **Tower block** | Four pillars in the way. They bounce the ball, and turn to glass when they hide your car |
+| **Hourglass** | Wide at the ends, tight in the middle |
+| **The slant** | Crooked ends, so the hoops look off to the side |
+
+| Shoebox games (Night Court, Block Party, High Rise) | |
+|---|---|
+| **Home court** | The first one |
+| **Big Box** | Much larger, with eight ramps |
+| **Corner Hoops** | The hoops hang in opposite corners |
+| **The Hill** | A round hill in the middle: climb it slowly, fly over it fast |
+| **Pinball** | Eight bumpers that kick cars and balls away |
+| **Long Jump** | One giant ramp a side for a long flight, and higher hoops off the centre line |
+
 In Pop Shot the wall above the ramp is glass you can see, day and night, up to a rail along its top.
 
 In Flip Shot and Pop Shot a ring on the floor and a see-through ball show where the shot comes down. They turn gold on the hoop, and so does the button on a phone. A flip toward a team-mate is a pass. In Flip Shot the ball always flies straight along the one line, whichever tyres you flip with. Back up and flip to throw it over your shoulder. In Pop Shot, a roll (one tyre) sends the ball round that side and back to the same spot. Leave the ball alone and it drops back onto the car. The flip that hits it is the shot and nothing else: it gives you no speed.
 
-## Play a friend online
+## Play with friends online
 
-**Play a friend** on the start screen. One person taps **Get a code** and sends the three letters, the others type them in. A room holds six people: whoever made it and up to five friends. There is no public matchmaking, the code is the only way in.
+**Play with friends** on the start screen, or on a game's page to start with that game. One person taps **Get a code** and sends the three letters, the others type them in. A room holds six people: whoever made it and up to five friends. There is no public matchmaking, the code is the only way in.
 
 Anybody in the room can pick the game, the sides and the length:
 
-- **1v1, 2v2 or 3v3.** Night Court, Block Party and Junkyard go up to 2v2, and Alley-Oop starts there.
+- **1v1, 2v2 or 3v3.** Night Court, Block Party and High Rise go up to 2v2, and Alley-Oop starts there.
 - **Sides.** You are put on the side with fewer people. Tap an empty car to move there. The computer drives the cars nobody takes.
 - **More people than cars?** The others watch, and can tap to follow another car. After each match they come on for the side that lost, which goes to the back of the queue.
 - Everybody's name is over their car, in the colour of their side.
@@ -94,19 +127,19 @@ Anybody in the room can pick the game, the sides and the length:
 
 ## Other games
 
-The **Other games** button on the start screen. New games to try out go here: add a line to `js/other.js`.
+The **Other games** button on the start screen. To add a game, copy one of the tiles in the `data-screen="other"` part of `index.html`. To make it a main game, move its tile up to the first `.tiles` (six fill the screen).
 
 | | Look | How it plays |
 |---|---|---|
 | **Big Air** (`/bigair/`) | Flat sports-poster shapes and stripes, side on | Jump, jet and flip through the air. The ball is never carried, only hit. A flip is your shot |
 
-In Rooftop:
+In Long Shot:
 
 - **Flips are your speed.** There is no boost. Flip again as you land and each one is faster, up to three. One tyre rolls you round a corner. Flip while pulling back and you land facing the other way.
 - **Only a flip takes the ball.** Bumps just shove. The arrow over the carrier turns gold when you are close enough.
 - **Steering is from the car's point of view**, with the camera behind it, so holding a direction always keeps turning. `C` locks the camera onto the ball instead: it looks straight through the wall when you are up one, and the arrow at the car's nose shows which way is forward.
 - **The car goes where it points.** It only slides while you hold Drift.
-- **After a basket the other side starts with the ball,** from its own end. The scorers are never moved and get a moment to drive back. Only the start of the game and overtime are a race for the middle.
+- **After a basket the other side starts with the ball,** from its own end. The scorers line up in front of their own hoop, and nobody moves for a second. Only the start of the game and overtime are a race for the middle.
 - **Drive near a loose ball** and it hops on.
 - **The shot always goes up in the same high arc.** Aim up to send it further, down to keep it short. That is the only thing you set: driving faster doesn't change it, and holding longer doesn't either, so take your time. The longest shot reaches the hoop from just inside the halfway line. On a phone the height of your thumb on Shoot is the distance; slide off the bottom and the tyres drop with the ball still on board. On Rookie and in Free shoot a ring shows where the shot will land.
 
@@ -124,7 +157,7 @@ In Night Court (it used to be called Shoebox, and the address still is):
 
 - **One button.** Without the ball it zips you forward, and a zip into a rival takes the ball. With the ball, hold it and let go when the cross is in the hoop: everything turns green. The shot finds the hoop for you while you keep driving, the timing is yours.
 - **No sliding.** The car goes where its nose points, and holding one way builds up extra speed.
-- **No stoppages.** After a basket the net tosses the ball to the side that was scored on, who can't be robbed for about a second.
+- **No stoppages.** After a basket the net tosses the ball to the side that was scored on, who can't be robbed for about a second and a half.
 - **Three in a row sets you on fire:** faster, with a wider shot window, until the other side scores. The last 20 seconds count double.
 
 | | Keyboard | Phone | Mouse | Gamepad |
@@ -153,10 +186,10 @@ In Twin Stick (Quick Flick and Slingshot), which has its own page, numbers and s
 
 In Block Party:
 
-- **Steal from further off.** A zip reaches further, bends harder toward the carrier, and a fresh carrier is only safe for a third of a second.
+- **Steal from further off.** A zip reaches further, bends harder toward the carrier, and a fresh carrier is only safe for half a second.
 - **Block off a ramp.** When a rival goes for your hoop, the ramps beside it flash green. Drive up one and you fly to the rim. Touching the ball blocks it; the button is one longer swat each jump. Slams can be blocked the same way.
 
-In Junkyard:
+In High Rise:
 
 - **Get under the ball.** The ring round your car is what counts as overhead. When the ball is inside it the ring goes green: press, and the arms stand up and stretch.
 - **One try.** The arms need 2.4 seconds to fold back, longer than a shot is in the air.
@@ -172,28 +205,29 @@ In Big Air:
 - **Watch the dots.** They show where your next hit will go. Big white dots mean it goes in.
 - **Wrong side of the ball?** Drive through it. It pops up and you come out behind it.
 
-Every game has its own `js/config.js` tuning sheet (Junkyard shares Night Court's). The files below are for Rooftop.
+Every game has its own `js/config.js` tuning sheet (High Rise shares Night Court's). The files below are for Long Shot and the others on the big court.
 
 ## Make it yours
 
-- `js/config.js`: every tuning number (speed, turning, flips, ball pick-up, aiming, Flip Shot, Pop Shot, the dunks under `DUNK`, `JUMP`, `RAMPS` and `OOP`, hoop size, court size), with comments
+- `js/config.js`: every tuning number (speed, turning, flips, ball pick-up, aiming, Flip Shot, Pop Shot, the dunks under `DUNK`, `JUMP`, `RAMPS` and `OOP`, hoop size, size of the home court), with comments
 - `js/versions.js`: the three rooftop versions and the three dunk games: words, team names, colours, sky, floor and lights
+- `courts/`: the courts. `roof.js` is the sheet for the rooftop games (one line each: size, outline, hoops, hills, ramps, pillars) and `box.js` the one for the shoebox games. `draw.js` draws what differs from court to court, `pick.js` and `pick.css` are the picker. To add a court, add a line
 - `night/`: the night versions. `stage.js` is what they share, with every option listed at the top, and `roof.js`, `flip.js`, `pop.js`, `jump.js`, `ramp.js`, `oop.js`, `quick.js` and `sling.js` are one game each
 - `js/carmodel.js`: the car's shape, built from code
 - `js/sim.js`: physics and rules
 - `js/dunk.js`: the rules of the dunk games: jumping, the ramps, the slam, the lob and the block. `js/props.js` draws the ramps and the glow on the rim
 - `js/bots.js`: computer drivers
 - `js/render.js`: court, crowd, effects, camera
-- `index.html`, `css/style.css`: the start screen. The four colours are `--type-classic`, `--type-dunk`, `--type-sticks` and `--type-street`, and the pictures are in `pics/`. `css/setup.css` is the page behind each rooftop game, and `js/pages.js` handles Back and the settings every game shares
+- `index.html`, `css/style.css`: the start screen and Other games, a tile for each game. The four colours are `--type-classic`, `--type-dunk`, `--type-sticks` and `--type-street`, and the pictures are in `pics/`. `css/setup.css` is the page behind each rooftop game, and `js/pages.js` handles Back and the settings every game shares
 - `js/main.js`, `js/input.js`: menus and HUD, controls
 - `sound/`: all the sound and music. One engine for every game, and in `sound/sets/` two files for each: its sounds and its songs. `sound/README.md` explains how to write them, and `tools/listen/` records and measures them
-- `js/other.js`: the games in the Other category
+- `fresh.js`, `css/load.css`: the loading screen, and the check that no file is an old copy
 - `twinstick/`: Twin Stick, with its own copy of all of the above, so changing one never changes the other. `twinstick/js/twin.js` is the two sticks, and the numbers are under `TWIN` in `twinstick/js/config.js`
 - `tools/person.mjs`: a pretend player with slow eyes and clumsy thumbs, for trying out Twin Stick numbers: `node tools/person.mjs aim 6`
 - `pad/touch.js`: the thumb stick, for every game with one, and what notices a finger that was lifted without the phone saying so
 - `pad/pad.js`: the controller, for every game: sticks, menus, rumble. `pad/controls.js` is what each button does, `pad/controls.json` what has been changed for everybody, and `controls/` the page that changes it
 - `net/`: online play. `link.js` finds the friends and connects, `sync.js` keeps everybody's copy of a match together, `state.js` turns a match into data, `people.js` puts names over the cars and lets people watch
-- `shoebox/`: Night Court and Block Party, and the engine Junkyard runs on. `strip.js`, `beach.js` and `junkyard/js/yard.js` are the places, `twin.js` is the car they share, the dual-axle stunt car from Rooftop
+- `shoebox/`: Night Court and Block Party, and the engine High Rise runs on. `strip.js`, `beach.js` and `junkyard/js/rise.js` (with `junkyard/css/style.css`) are the places, `twin.js` is the car they share, the dual-axle stunt car from Long Shot
 - `online/`: the lobby. It holds the connection and runs the games in a frame inside it
 
 `npm test` checks the turning, the flips and steals, the pick-up, all three ways to shoot, all three ways to dunk, the Twin Stick flicks, dunks, the arena limits, full bot matches, online matches over a poor connection, and every game's sounds and songs.

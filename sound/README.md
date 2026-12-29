@@ -14,7 +14,7 @@ No audio files: every sound and every song is drawn in code when a game opens. O
 | `sets/<game>.songs.js` | the same game's music: `songs`, `play` (instruments), `kit` (drums), `loud` |
 | `../tools/listen/` | records and measures all of it: `node tools/listen/listen.mjs check|sounds|cues|song|match <game>` |
 
-Games: `aim` Rooftop, `flip` Flip Shot, `pop` Pop Shot, `jump` Jump Slam, `ramp` Ramp Slam, `oop` Alley-Oop, `quick` Quick Flick, `sling` Slingshot, `strip` Night Court, `beach` Block Party, `yard` Junkyard, `air` Big Air.
+Games: `aim` Long Shot, `flip` Flip Shot, `pop` Pop Shot, `jump` Jump Slam, `ramp` Ramp Slam, `oop` Alley-Oop, `quick` Quick Flick, `sling` Slingshot, `strip` Night Court, `beach` Block Party, `yard` High Rise, `air` Big Air.
 
 ## One league, twelve places
 

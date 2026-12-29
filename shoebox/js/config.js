@@ -1,4 +1,4 @@
-// Tuning sheet for Night Court, Block Party and Junkyard. Change a number, refresh, play. Units: a car is about 4 long.
+// Tuning sheet for Night Court, Block Party and High Rise. Change a number, refresh, play. Units: a car is about 4 long.
 export const CAR = {
   speed: 35, carry: 32,   // top speed without and with the ball
   straight: 1.2, wind: 0.6, // keep it pointing one way with the stick right over and it winds up to this much faster, in this many seconds
@@ -55,7 +55,7 @@ export const RULES = {
       off: 4.6,               // you stay this far from the middle of the rim
     },
   },
-  // Junkyard: the car stands its arms on end and stretches them, and the front tyres go up to meet a ball that goes over you (c.hook in sim.js is where they are)
+  // High Rise: the car stands its arms on end and stretches them, and the front tyres go up to meet a ball that goes over you (c.hook in sim.js is where they are)
   tow: {
     reach: 5.6, reachBot: 4.4, near: 23, cone: 0.75, lead: 0.7, protect: 0.7,
     hook: {

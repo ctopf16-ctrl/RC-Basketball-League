@@ -3,7 +3,6 @@ import { Stage } from './render.js';
 import { PAINTS, TEAMS, CAR, FLIP } from './config.js';
 import { listen, read, pad } from './input.js';
 import { VERSIONS, dress } from './versions.js';
-import { OTHER } from './other.js';
 import { pages, stored, everywhere } from './pages.js';
 import { Sync } from '../net/sync.js';
 import { People } from '../net/people.js';
@@ -22,36 +21,44 @@ if (!Object.hasOwn(VERSIONS, save.version)) save.version = 'aim';
 if (!PAINTS[save.paint]) save.paint = 0; if (!PAINTS[save.wheels]) save.wheels = 0;
 const keep = () => { try { localStorage.setItem('rcbl', JSON.stringify(save)); } catch {} };
 
-// day or night: one choice for all five games, kept on its own
+// day or night: one choice for all the games that have both, kept on its own
 const dark = { look: 'day' }; try { dark.look = localStorage.getItem('rcbl-look') || 'day'; } catch {} if (query.has('look')) dark.look = query.get('look'); if (dark.look !== 'night') dark.look = 'day';
 const look = () => dark.look === 'night' ? ver.night : ver.look;
-let ver = dress(save.version, dark.look === 'night'), built = save.version + dark.look;
+let ver = VERSIONS[save.version], built = ''; // built: the game and look the court on screen was made for
 let stage, m, crew = null, sync = null, mine = 0, looks = null, acc = 0, last = 0, paused = false, view = 'menu', toastT = 0, slowly = 0; // slowly: seconds of slow motion left, after a slam of yours
-try { stage = new Stage($('view'), coarse, look()); } catch (e) { console.error(e); $('nogl').hidden = false; throw e; }
 
 // ── screens ──
 const show = (v) => { view = v; body.dataset.view = v; document.querySelectorAll('[data-screen]').forEach(s => { s.hidden = s.dataset.screen !== v; }); };
+// the court is only built when a game is opened, so the start screen is there at once
+function court() {
+  if (built === save.version + dark.look) return; built = save.version + dark.look;
+  if (stage) { stage.build(look()); stage.resize(); } else { try { stage = new Stage($('view'), coarse, look()); } catch (e) { built = ''; loader.fail('This game needs WebGL. Try an up-to-date browser, or turn on hardware acceleration.'); throw e; } audio.scene({ ear: audio.ear(stage.camera) }); }
+  if (m) stage.setCars(m, save, mine, looks); stage.fresh = true;
+}
 const newMatch = (o) => { m = new Match(o); stage.setCars(m, save, mine, looks); stage.fresh = true; acc = slowly = 0; };
 const FLAT = ['menu', 'settings', 'howto', 'other']; // plain pages with no court behind them
+let turn = 0; // goes up with every screen, so a court that was still loading doesn't push you back to a page you have left
 function menu(v = 'setup', id = save.version) {
-  if (!m || !m.showroom) { newMatch({ practice: true }); m.showroom = true; const c = m.cars[0]; Object.assign(c.p, { x: 14, z: 0 }); Object.assign(c.prev.p, c.p); m.phase = 'play'; m.grab(c); for (let i = 0; i < 40; i++) m.step({ steer: 0, throttle: 0 }); }
-  if (FLAT.includes(v)) { delete body.dataset.night; document.title = 'RC Basketball League'; } else version(id); audio.scene({ rest: FLAT.includes(v) });
-  paused = false; show(v);
+  const t = ++turn; paused = false; audio.scene({ rest: FLAT.includes(v) });
+  if (FLAT.includes(v)) { delete body.dataset.night; document.title = 'RC Basketball League'; return show(v); }
+  if (!net && Object.hasOwn(VERSIONS, id)) save.version = id;
+  const open = () => { if (t !== turn) return; version(id); showroom(); show(v); };
+  if (stage && built === save.version + dark.look) open(); else loader.over(about(id), open);
+}
+const about = (id) => { const e = document.querySelector(`[data-open=${id}]`); return { name: VERSIONS[id].name, line: e.querySelector('small').textContent, type: e.dataset.type }; }; // for the loading screen
+function showroom() { // one car with the ball, standing still behind the menus
+  if (m?.showroom) return; newMatch({ practice: true }); m.showroom = true; const c = m.cars[0]; Object.assign(c.p, { x: 14, z: 0 }); Object.assign(c.prev.p, c.p); m.phase = 'play'; m.grab(c); for (let i = 0; i < 40; i++) m.step({ steer: 0, throttle: 0 });
 }
 // swap to another way of shooting: new rules, new time of day
-function version(id) {
-  save.version = id; if (!net) keep(); ver = dress(id, dark.look === 'night'); words(); audio.station(id); audio.scene({ look: dark.look }); if (built === id + dark.look) return;
-  built = id + dark.look; stage.build(look()); stage.resize(); stage.setCars(m, save, mine, looks); stage.fresh = true;
-}
+function version(id) { save.version = id; if (!net) keep(); ver = dress(id, dark.look === 'night'); words(); audio.station(id); audio.scene({ look: dark.look }); court(); }
 function words() { // everything on screen that depends on the version
   document.title = ver.name + ' · RC Basketball League';
   document.querySelector('[data-screen=setup]').dataset.type = ver.type || 'classic'; document.querySelectorAll('[data-shots]').forEach((q) => { q.hidden = !!ver.type; });
-  document.querySelector('[data-pick=mode] button[value="0"]').textContent = ver.type === 'dunk' ? 'Free play' : 'Free shoot';
   $('title').textContent = ver.name; $('lead').textContent = ver.lead;
   $('howShoot').innerHTML = ver.how.map(([a, b]) => `<li><b>${a}.</b> ${b}</li>`).join('');
   $('howKeys').innerHTML = ver.keys.map((r) => `<tr>${r.map((c, i) => i ? `<td>${c}</td>` : `<th>${c}</th>`).join('')}</tr>`).join('');
   $('howPad').textContent = 'Flip, ' + (save.version === 'pop' ? 'Pop, Hit it' : ver.pads[1]);
-  drawModes(); $('howName').textContent = 'How to play: ' + ver.name; $('padlink').href = 'controls/index.html?g=' + save.version; game(save.version);
+  drawModes(); $('howName').textContent = 'How to play: ' + ver.name; $('padlink').href = 'controls/index.html?g=' + save.version; $('friends').href = 'online/index.html?game=' + save.version; game(save.version);
 }
 // Alley-Oop needs a team-mate: 1v1 is 2v2 there, without changing what the other games remember
 const mode = () => save.mode !== '0' && +save.mode < (ver.least || 1) ? String(ver.least) : save.mode;
@@ -69,7 +76,7 @@ const pause = (v) => { if (view !== 'play' && view !== 'pause') return; paused =
 
 // ── option pickers ──
 const drawLook = () => document.querySelectorAll('[data-look] button').forEach((b) => b.setAttribute('aria-pressed', b.value === dark.look));
-document.querySelectorAll('[data-look]').forEach((box) => box.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || b.value === dark.look) return; dark.look = b.value; try { localStorage.setItem('rcbl-look', b.value); } catch {} drawLook(); if (view === 'setup') version(save.version); })); drawLook();
+document.querySelectorAll('[data-look]').forEach((box) => box.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || b.value === dark.look) return; dark.look = b.value; try { localStorage.setItem('rcbl-look', b.value); } catch {} drawLook(); if (view === 'setup') loader.over({ ...about(save.version), line: b.value === 'night' ? 'Waiting for the sun to go down' : 'Waiting for the sun to come up' }, () => version(save.version)); })); drawLook();
 const picks = (box) => { const k = box.dataset.pick; const draw = () => box.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(save[k]) === b.value)); box.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; save[k] = b.value; keep(); draw(); $('rules').dataset.free = save.mode === '0'; }); draw(); if (k === 'mode') drawModes(); };
 document.querySelectorAll('[data-pick]').forEach(picks); $('rules').dataset.free = save.mode === '0';
 for (const k of ['paint', 'wheels']) {
@@ -77,12 +84,12 @@ for (const k of ['paint', 'wheels']) {
   const draw = () => { $(k).querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', i === save[k])); $(k + 'Name').textContent = PAINTS[save[k]][0]; };
   $(k).addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; save[k] = +b.value; keep(); everywhere({ [k]: save[k] }); draw(); stage.setCars(m, save); }); draw();
 }
-document.querySelectorAll('[data-set]').forEach((i) => { const k = i.dataset.set; i.checked = !!save[k]; i.addEventListener('change', () => { save[k] = i.checked; keep(); everywhere({ [k]: save[k] }); document.querySelectorAll(`[data-set=${k}]`).forEach(o => { o.checked = i.checked; }); if (k === 'sound') audio.setSound(i.checked); if (k === 'music') audio.setMusic(i.checked); }); }); audio.setSound(save.sound); audio.setMusic(save.music); audio.scene({ ear: audio.ear(stage.camera) });
+document.querySelectorAll('[data-set]').forEach((i) => { const k = i.dataset.set; i.checked = !!save[k]; i.addEventListener('change', () => { save[k] = i.checked; keep(); everywhere({ [k]: save[k] }); document.querySelectorAll(`[data-set=${k}]`).forEach(o => { o.checked = i.checked; }); if (k === 'sound') audio.setSound(i.checked); if (k === 'music') audio.setMusic(i.checked); }); }); audio.setSound(save.sound); audio.setMusic(save.music);
 // moving about: home, then a game's own page, then its match
-const PARENT = { setup: 'menu', how: 'setup', garage: 'settings' }, first = { v: asked === save.version ? 'setup' : ['other', 'settings'].includes(query.get('s')) ? query.get('s') : 'menu', id: save.version };
+const isOther = (id) => !!$('others').querySelector(`[data-open=${id}]`), PARENT = { get setup() { return isOther(save.version) ? 'other' : 'menu'; }, how: 'setup', garage: 'settings' }, first = { v: asked === save.version ? 'setup' : ['other', 'settings'].includes(query.get('s')) ? query.get('s') : 'menu', id: save.version };
 const nav = net ? { play() {} } : pages({ first, draw: (s) => menu(s.v === 'play' ? 'setup' : s.v, s.id), playing: () => view === 'play', hold: () => pause(true) });
 const go = (v, id = save.version, url) => nav.open({ v, id }, url), back = () => nav.back({ v: PARENT[view] || (view === 'pause' || view === 'over' ? 'setup' : 'menu'), id: save.version });
-const acts = { play, again: play, restart: play, back, menu: back, settings: () => go('settings'), howto: () => go('howto'), other: () => go('other'), how: () => go('how'), garage: () => go('garage'), pause: () => pause(true), resume: () => pause(false), cam: () => tap('cam') };
+const acts = { play, again: play, restart: play, back, menu: back, home: () => go('menu', save.version, location.pathname), settings: () => go('settings'), howto: () => go('howto'), other: () => go('other'), how: () => go('how'), garage: () => go('garage'), pause: () => pause(true), resume: () => pause(false), cam: () => tap('cam') };
 if (net) Object.assign(acts, { again: () => net.again(), menu: () => net.lobby() });
 document.addEventListener('click', (e) => { const t = e.target.closest('[data-open]'); if (t) { audio.wake(); go('setup', t.dataset.open, '?v=' + t.dataset.open); } const b = e.target.closest('[data-do]'); if (b) { audio.wake(); acts[b.dataset.do](); b.blur(); } });
 for (const t of ['pointerdown', 'touchend', 'keydown']) document.addEventListener(t, () => audio.wake()); // iPhones only count the end of a touch
@@ -91,7 +98,7 @@ function tap(k) {
   if (k === 'pause') pause(view === 'play'); if (k === 'hide' && view === 'play' && !net) pause(true);
 }
 const poll = listen({ onKind: (k) => { body.dataset.input = k; }, onTap: tap });
-pad.kind = coarse ? 'touch' : 'keys'; body.dataset.input = pad.kind; words();
+pad.kind = coarse ? 'touch' : 'keys'; body.dataset.input = pad.kind;
 
 // ── heads-up display ──
 function toast(a, b = '', cls = '', t = 1.7) { const e = $('toast'); e.className = ''; void e.offsetWidth; e.firstElementChild.textContent = a; e.lastElementChild.textContent = b; e.className = 'on ' + cls; toastT = t; }
@@ -156,12 +163,12 @@ function frame(t) {
   const draw = () => stage.draw(m, live ? acc / STEP : 1, dt, { me: mine, menu: !live, garage: view === 'garage', followBall: save.followBall, aim: !crew?.watch, line: save.line, ring: m.practice || m.skill === 0, calm: save.calm });
   if (sync) sync.draw(() => { draw(); crew.draw(m, stage, 3, view !== 'pause'); }); else if (!paused) draw();
 }
-addEventListener('resize', () => { stage.resize(); if (paused) stage.draw(m, 1, 0, { followBall: save.followBall, calm: true }); });
+addEventListener('resize', () => { if (!stage) return; stage.resize(); if (paused) stage.draw(m, 1, 0, { followBall: save.followBall, calm: true }); });
 
 // ── online: the lobby page starts and stops the match, and passes the messages ──
 if (net) {
   body.dataset.net = ''; for (const b of document.querySelectorAll('[data-do=menu]')) b.textContent = 'Back to the lobby'; $('pauseName').textContent = 'The match is still going';
-  newMatch({ practice: true }); show('idle');
+  version(save.version); newMatch({ practice: true }); show('idle');
   crew = new People($('hud'), (c) => { mine = c; stage.fresh = true; });
   net.attach({ // last, as the match may start right here when the others are ready first
     look: () => ({ paint: save.paint, wheels: save.wheels }),
@@ -174,9 +181,8 @@ if (net) {
     stop() { sync = null; crew.stop(); show('idle'); },
   });
 }
-$('others').innerHTML = OTHER.map((g) => `<a href="${g.page}" style="--bg:${g.colours}"><b>${g.name}</b><span>${g.line}</span></a>`).join('');
 if (!net) { const s = history.state; menu(s.v === 'play' ? 'setup' : s.v, s.id); }
 // back on a page the browser kept: settings may have changed in another game meanwhile
 addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
-$('load').remove(); requestAnimationFrame(frame);
-window.rcbl = { get match() { return m; }, stage, save }; // handy in the browser console
+if (net) loader.done(); requestAnimationFrame(frame);
+window.rcbl = { get match() { return m; }, get stage() { return stage; }, save }; // handy in the browser console

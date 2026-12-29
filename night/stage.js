@@ -1,4 +1,4 @@
-// Night for Rooftop, Flip Shot, Pop Shot, Quick Flick and Slingshot: the same court, cars and rules, drawn the way Night Court is.
+// Night for Long Shot, Flip Shot, Pop Shot, Quick Flick and Slingshot: the same court, cars and rules, drawn the way Night Court is.
 // Dark ground, a few lights that bleed into the air, and a floor that mirrors them. Each game brings its own small file with the colours,
 // the paint on the floor, the lights on the cars and what stands in the distance: roof.js, flip.js, pop.js, quick.js, sling.js. The options are at LOOK below.
 // The glow, the mirror and the building set (World) are Night Court's own.

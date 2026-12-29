@@ -1,9 +1,9 @@
-// The car all three games share: the dual-axle stunt car from Rooftop, the same shapes in a neon paint. A low shell hangs between two swing arms, one each side,
+// The car all three games share: the dual-axle stunt car from Long Shot, the same shapes in a neon paint. A low shell hangs between two swing arms, one each side,
 // with a studded tyre at every end, and the ball sits in the ring on its roof. The arms do the work:
 //   zip and shoot   they whip right round, back tyres over the front
 //   swat            Block Party: they windmill in mid air
-//   stretch         Junkyard: they stand up on end and telescope, and the front tyres go up to meet the ball (c.hook in sim.js is where they are)
-// Units are Rooftop's, with the hub at 0, turned so that x is forward, y up and z to the side. The whole car is drawn BIG times bigger.
+//   stretch         High Rise: they stand up on end and telescope, and the front tyres go up to meet the ball (c.hook in sim.js is where they are)
+// Units are Long Shot's, with the hub at 0, turned so that x is forward, y up and z to the side. The whole car is drawn BIG times bigger.
 import * as T from '../../vendor/three.min.js';
 import { parts } from '../../js/carmodel.js';
 import { ARM } from '../../js/config.js';
@@ -25,10 +25,10 @@ const ahead = (g) => g.clone().rotateY(PI / 2), box = (w, h, d, x = 0, y = 0, z 
 const RIGS = {
   street: { tyre: (t, k) => (k ? t.color : 0x2b2e3c), rim: (t) => t.light, arm: 0x1b1e2a, strip: (t) => t.color },
   beach: { tyre: (t, k) => (k ? t.color : 0xfff3dc), rim: (t) => t.dark, arm: 0x1b1e2a, strip: (t) => t.color },
-  stretch: { tyre: (t, k) => (k ? t.color : 0x2b2e3c), rim: () => 0xffc21f, arm: 0xf2a71b, strip: () => 0xffd23a },
+  stretch: { tyre: (t, k) => (k ? t.color : 0x2b2e3c), rim: (t) => t.color, lit: 1.1, arm: 0xffb52e, strip: () => 0xffd23e },
 };
 const shell = (t, k) => { const g = parts(); return weld([[ahead(g.body), k ? t.light : t.css, PAINT], [ahead(g.glass), 0x0b0e18, GLASS], [ahead(g.trim), 0x14161f, FLAT], [ahead(g.cradle), 0xff7a1c, shine(1.7)], [ahead(g.lamp), 0xfff0cc, shine(3)], [ahead(g.tail), 0xff2010, SIGNAL]]); };
-const tyre = (rig, t, k) => { const g = parts(), rubber = rig.tyre(t, k), soft = rubber === 0x2b2e3c ? RUBBER : [0.6, 0.21, 0, 0]; return weld([[ahead(g.smooth), rubber, soft], [ahead(g.tyre), C.set(rubber).multiplyScalar(0.72).getHex(), soft], [ahead(g.hub), 0xc9cfdd, CHROME], [ahead(g.rim), rig.rim(t), PAINT], [ahead(g.dish), 0x11131b, FLAT]]); };
+const tyre = (rig, t, k) => { const g = parts(), rubber = rig.tyre(t, k), soft = rubber === 0x2b2e3c ? RUBBER : [0.6, 0.21, 0, 0]; return weld([[ahead(g.smooth), rubber, soft], [ahead(g.tyre), C.set(rubber).multiplyScalar(0.72).getHex(), soft], [ahead(g.hub), 0xc9cfdd, CHROME], [ahead(g.rim), rig.rim(t), rig.lit ? shine(rig.lit) : PAINT], [ahead(g.dish), 0x11131b, FLAT]]); };
 const swing = (rig, t) => { const g = parts(); return weld([[ahead(g.arm), rig.arm, PAINT], [ahead(g.armLight), rig.strip(t), SIGNAL]]); };
 const tube = () => weld([[box(1, 0.3, 0.2, 0.5), 0xdfe5f0, CHROME], [box(0.09, 0.4, 0.3, 0.955), 0xffc21f, PAINT]]); // one length of telescope, 1 long
 
@@ -123,7 +123,7 @@ export function poseCar(stage, o, c, i, { m, L, alpha, dt }) {
   }
   o.arms.instanceMatrix.needsUpdate = o.wheels.instanceMatrix.needsUpdate = true;
 
-  // lights. The glow under it stays on the ground and fades as the car goes up. Junkyard's arms are lit only when they are ready to go again
+  // lights. The glow under it stays on the ground and fades as the car goes up. High Rise's arms are lit only when they are ready to go again
   const g = c.grounded ? 1 : max(0, 1 - y / 7); o.low.position.y = c.grounded ? 0 : -y; o.low.rotation.z = c.grounded ? c.pitch : 0; o.light.material.color.setScalar(1.25 * g * (c.flop > 0 ? 0.55 : 1)); o.light.visible = g > 0.01; o.skin.userData.brake.value = 1.3 + o.brk * 5; o.gear.userData.brake.value = o.tubes && c.reel > 0 ? 0.12 : 2.2; if (o.ring) o.ring.rotation.y = t * 0.8 + way;
   o.lines.visible = zip > 0; if (zip) o.lines.scale.x = min(1, (ZIP.time - c.zip) / 0.08 + 0.25);
   const f = o.flame; f.visible = o.lit > 0.02 || zip > 0; if (f.visible) { const u = f.material.uniforms; u.t.value = t + i * 3.7; u.wind.value = o.wind; u.lit.value = o.lit; u.jet.value = zip; }

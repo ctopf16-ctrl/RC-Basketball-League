@@ -432,7 +432,7 @@ export class Match {
   }
 
   stepCar(c, inp, dt) {
-    if (this.waits) { // standing still. A button held through this can raise the ball in Rooftop, but never throws it away
+    if (this.waits) { // standing still. A button held through this can raise the ball in Long Shot, but never throws it away
       c.arms.forEach((a, i) => { a.was = (this.shot !== 'aim' || this.ball.holder !== c) && !!(i ? inp.right : inp.left); }); return;
     }
     const held = this.owner === c;

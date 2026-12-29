@@ -9,17 +9,17 @@ const STICK = /^[LR][UDLR]$/, onStick = (i, s) => STICK.test(i) && i[0] === s;
 const court = { left: 'Roll left', right: 'Roll right', drift: 'Drift', go: 'Go', back: 'Back up', cam: 'Change camera' }, wheels = { both: 'Flip both sides', left: 'Flip the left side', right: 'Flip the right side', cam: 'Change camera' };
 // acts: what there is to press. set: what it is until somebody changes it. move: the stick that drives. shoot: the other stick shoots
 export const GAMES = {
-  aim: { name: 'Rooftop', type: 'classic', page: 'index.html?v=aim', acts: { both: 'Flip. With the ball: shoot, or tap to pass', ...court }, set: { move: 'L', shoot: true, both: ['A', 'B', 'LB+RB'], left: ['LB'], right: ['RB'], drift: ['X'], go: [], back: [], cam: ['Y'] } },
-  flip: { name: 'Flip Shot', type: 'classic', page: 'index.html?v=flip', acts: { both: 'Flip. With the ball: shoot', ...court }, set: { move: 'L', both: ['A', 'B', 'LB+RB'], left: ['LB'], right: ['RB'], drift: ['X'], go: [], back: [], cam: ['Y'] } },
-  pop: { name: 'Pop Shot', type: 'classic', page: 'index.html?v=pop', acts: { both: 'Flip. With the ball: pop it up, then hit it', ...court }, set: { move: 'L', both: ['A', 'B', 'LB+RB'], left: ['LB'], right: ['RB'], drift: ['X'], go: [], back: [], cam: ['Y'] } },
+  aim: { name: 'Long Shot', type: 'classic', page: 'index.html?v=aim', acts: { both: 'Flip. With the ball: shoot, or tap to pass', ...court }, set: { move: 'L', shoot: true, both: ['A', 'B', 'LB+RB'], left: ['LB'], right: ['RB'], drift: ['X'], go: [], back: [], cam: ['Y'] } },
   jump: { name: 'Jump Slam', type: 'dunk', page: 'index.html?v=jump', acts: { both: 'Flip. With the ball: hold, let go to jump, tap to slam', ...court }, set: { move: 'L', both: ['A', 'B', 'LB+RB'], left: ['LB'], right: ['RB'], drift: ['X'], go: [], back: [], cam: ['Y'] } },
-  ramp: { name: 'Ramp Slam', type: 'dunk', page: 'index.html?v=ramp', acts: { both: 'Flip. In the air with the ball: slam', ...court }, set: { move: 'L', both: ['A', 'B', 'LB+RB'], left: ['LB'], right: ['RB'], drift: ['X'], go: [], back: [], cam: ['Y'] } },
+  blocks: { name: 'Block Party', type: 'street', page: 'shoebox/index.html?v=blocks', acts: { act: 'Zip, shoot, swat' }, set: { move: 'L', act: ['A', 'B', 'X', 'RB', 'RT'] } },
+  pop: { name: 'Pop Shot', type: 'classic', page: 'index.html?v=pop', acts: { both: 'Flip. With the ball: pop it up, then hit it', ...court }, set: { move: 'L', both: ['A', 'B', 'LB+RB'], left: ['LB'], right: ['RB'], drift: ['X'], go: [], back: [], cam: ['Y'] } },
   oop: { name: 'Alley-Oop', type: 'dunk', page: 'index.html?v=oop', acts: { both: 'Flip. With the ball: hold, let go to jump, tap to slam', ...court, left: 'Roll left. With the ball: pass', right: 'Roll right. With the ball: alley-oop' }, set: { move: 'L', both: ['A', 'B', 'LB+RB'], left: ['LB'], right: ['RB'], drift: ['X'], go: [], back: [], cam: ['Y'] } },
+  junkyard: { name: 'High Rise', type: 'street', page: 'junkyard/index.html', acts: { act: 'Ram, shoot, block' }, set: { move: 'L', act: ['A', 'B', 'X', 'RB', 'RT'] } },
+  flip: { name: 'Flip Shot', type: 'classic', page: 'index.html?v=flip', acts: { both: 'Flip. With the ball: shoot', ...court }, set: { move: 'L', both: ['A', 'B', 'LB+RB'], left: ['LB'], right: ['RB'], drift: ['X'], go: [], back: [], cam: ['Y'] } },
+  ramp: { name: 'Ramp Slam', type: 'dunk', page: 'index.html?v=ramp', acts: { both: 'Flip. In the air with the ball: slam', ...court }, set: { move: 'L', both: ['A', 'B', 'LB+RB'], left: ['LB'], right: ['RB'], drift: ['X'], go: [], back: [], cam: ['Y'] } },
+  shoebox: { name: 'Night Court', type: 'street', page: 'shoebox/index.html', acts: { act: 'Zip, shoot' }, set: { move: 'L', act: ['A', 'B', 'X', 'RB', 'RT'] } },
   quick: { name: 'Quick Flick', type: 'sticks', page: 'twinstick/index.html?v=quick', acts: wheels, set: { both: [], left: ['LB', 'LT'], right: ['RB', 'RT'], cam: ['Y'] } },
   sling: { name: 'Slingshot', type: 'sticks', page: 'twinstick/index.html?v=sling', acts: wheels, set: { both: [], left: ['LB', 'LT'], right: ['RB', 'RT'], cam: ['Y'] } },
-  shoebox: { name: 'Night Court', type: 'street', page: 'shoebox/index.html', acts: { act: 'Zip, shoot' }, set: { move: 'L', act: ['A', 'B', 'X', 'RB', 'RT'] } },
-  blocks: { name: 'Block Party', type: 'street', page: 'shoebox/index.html?v=blocks', acts: { act: 'Zip, shoot, swat' }, set: { move: 'L', act: ['A', 'B', 'X', 'RB', 'RT'] } },
-  junkyard: { name: 'Junkyard', type: 'street', page: 'junkyard/index.html', acts: { act: 'Ram, shoot, block' }, set: { move: 'L', act: ['A', 'B', 'X', 'RB', 'RT'] } },
   bigair: { name: 'Big Air', type: 'other', page: 'bigair/index.html', acts: { jump: 'Jump, again to flip', jets: 'Jets' }, set: { move: 'L', jump: ['A'], jets: ['B', 'X', 'RB', 'RT'] } },
 };
 export const MOST = 5; // buttons for one thing

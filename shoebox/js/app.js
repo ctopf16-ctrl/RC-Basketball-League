@@ -1,4 +1,4 @@
-// The page around a match: menus, controls, labels and online play. Night Court, Block Party and Junkyard all run on it.
+// The page around a match: menus, controls, labels and online play. Night Court, Block Party and High Rise all run on it.
 // game: { rules, store: where settings are kept, Stage, sounds: which of the files in sound/sets, teams, words: { zip } }
 import { Match, STEP } from './sim.js';
 import { CAR, HOT } from './config.js';
@@ -16,7 +16,7 @@ export function run({ rules, store, Stage, sounds, teams: TEAMS, words }) {
   const save = { mode: '1', skill: '0', minutes: '2', sound: true, music: true, calm: matchMedia('(prefers-reduced-motion: reduce)').matches }; try { Object.assign(save, JSON.parse(localStorage.getItem(store) || '{}')); } catch {}
   const keep = () => { try { localStorage.setItem(store, JSON.stringify(save)); } catch {} };
   let stage, m, crew = null, sync = null, mine = 0, acc = 0, last = 0, view = 'menu', noteT = 0, pace = 1, hold = 0, ripe = false, struck = false, spot = null;
-  try { stage = new Stage($('view'), coarse); } catch (e) { $('nogl').hidden = false; throw e; } audio.station(sounds); audio.scene({ look: 'night', ear: audio.ear(stage.camera) });
+  try { stage = new Stage($('view'), coarse); } catch (e) { loader.fail('This game needs WebGL. Try an up-to-date browser, or turn on hardware acceleration.'); throw e; } audio.station(sounds); audio.scene({ look: 'night', ear: audio.ear(stage.camera) });
   document.querySelectorAll('.cut').forEach(h => { h.setAttribute('aria-label', h.textContent); let i = 0; h.innerHTML = h.textContent.split(' ').map(w => `<span class="word" aria-hidden="true">${[...w].map(c => `<i class="c${i % 4}" style="--r:${[-4, 3, -2, 5, -3, 2, 4][i++ % 7]}deg">${c}</i>`).join('')}</span>`).join(' '); });
   const show = (v) => { view = v; body.dataset.view = v; document.querySelectorAll('[data-screen]').forEach(s => { s.hidden = s.dataset.screen !== v; }); };
   const start = (o) => { m = new Match({ ...o, rules }); stage.setCars(m, mine); acc = 0; };
@@ -118,7 +118,7 @@ export function run({ rules, store, Stage, sounds, teams: TEAMS, words }) {
       stop() { sync = null; crew.stop(); clear(); show('idle'); },
     });
   }
-  document.fonts?.ready.finally(() => { if (net) online(); else menu(history.state.v === 'how' ? 'how' : 'menu'); $('load').remove(); requestAnimationFrame(frame); });
+  document.fonts?.ready.finally(() => { if (net) online(); else menu(history.state.v === 'how' ? 'how' : 'menu'); requestAnimationFrame(frame); requestAnimationFrame(() => requestAnimationFrame(loader.done)); });
   addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); }); // settings may have changed in another game meanwhile
   window.game = { get match() { return m; }, stage, save, input: inp };
 }

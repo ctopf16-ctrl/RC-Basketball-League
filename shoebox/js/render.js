@@ -1,5 +1,5 @@
 // The night court: a painted blacktop with neon rims, chain-link and a crowd, dropped into whichever town a setting builds round it.
-// A setting (strip.js, beach.js) brings the teams, the colours, the sky, the scenery and the kind of car. See the top of strip.js.
+// A setting (strip.js, beach.js, junkyard/js/rise.js) brings the teams, the colours, the sky, the scenery and the kind of car. See the top of strip.js.
 import * as T from '../../vendor/three.min.js';
 import { BOX, HOOP, RAMP, BALL } from './config.js';
 import { HOOPS, RAMPS } from './sim.js';
@@ -72,22 +72,23 @@ export class Night extends Stage {
     w.mesh(G); if (f.p.length) { const uv = f.uv, m = f.mesh(G, null, this.links); m.geometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); } G.userData.fans = []; return G;
   }
   kickers() {
-    this.chev = []; const w = new World(this.setting.skin), k = this.setting.ramp, a = Math.atan(RAMP.h / RAMP.len), l = hypot(RAMP.h, RAMP.len), hw = RAMP.wid / 2; w.lamp([0, 26, 10], 0xffe2b8, 1.3, 70);
+    this.chev = []; const w = new World(this.setting.skin), k = { glow: 2.8, ...this.setting.ramp }, a = Math.atan(RAMP.h / RAMP.len), l = hypot(RAMP.h, RAMP.len), hw = RAMP.wid / 2; w.lamp([0, 26, 10], 0xffe2b8, 1.3, 70);
     for (const r of RAMPS) {
       const m = place(r.x, 0, r.z, -r.a), o = { within: m }; w.slab(k.side, [[0.1, 0.02], [RAMP.len, 0.02], [RAMP.len, RAMP.h - 0.05]], RAMP.wid - 0.3, [0, 0, -hw + 0.15], undefined, o); w.put(new T.BoxGeometry(l, 0.12, RAMP.wid), k.top, undefined, [RAMP.len / 2, RAMP.h / 2 + 0.03, 0], [0, 0, a], { ...o, shade: 0 });
-      for (const s of [-1, 1]) w.neon([[0, 0.14, s * hw], [RAMP.len, RAMP.h + 0.12, s * hw]], k.neon, { r: 0.11, glow: 2.8, ...o }); w.neon([[RAMP.len, RAMP.h + 0.12, -hw], [RAMP.len, RAMP.h + 0.12, hw]], k.neon, { r: 0.11, glow: 2.8, ...o });
+      for (const s of [-1, 1]) w.neon([[0, 0.14, s * hw], [RAMP.len, RAMP.h + 0.12, s * hw]], k.neon, { r: 0.11, glow: k.glow, ...o }); w.neon([[RAMP.len, RAMP.h + 0.12, -hw], [RAMP.len, RAMP.h + 0.12, hw]], k.neon, { r: 0.11, glow: k.glow, ...o });
       const cm = mat(k.chev, null, { roughness: 0.6 }), t = new T.Group(), q = new T.Group(); this.chev.push(cm); q.position.set(r.x, 0, r.z); q.rotation.y = -r.a; t.rotation.z = a; q.add(t); this.scene.add(q); for (let i = 0; i < 3; i++) { const c = this.add(new T.ExtrudeGeometry(flatShape([[0, -1.9], [1.1, 0], [0, 1.9], [0.8, 1.9], [1.9, 0], [0.8, -1.9]]), { depth: 0.05, bevelEnabled: false }).rotateX(-PI / 2), cm, 1.1 + i * 2.2, 0.12, 0, t, false); c.receiveShadow = false; }
       const sh = this.add(new T.ExtrudeGeometry(flatShape([[0, 0.02], [RAMP.len, 0.02], [RAMP.len, RAMP.h]]), { depth: RAMP.wid, bevelEnabled: false }).translate(0, 0, -hw), new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), 0, 0, 0, q); sh.receiveShadow = false; // only there for its shadow
     } w.mesh(this.scene);
   }
   hoops() {
     this.nets = []; this.rims = []; const w = new World(this.setting.skin); w.lamp([0, 30, 10], 0xffe2b8, 1.4, 90);
+    const k = { frame: 'team', frameGlow: 2.6, inner: 0xfff3d8, innerGlow: 1.8, pole: 0x596079, base: 0x2a2f44, ...this.setting.hoop };
     HOOPS.forEach((h, team) => {
-      const s = Math.sign(h.x), t = this.teams[1 - team], bw = HOOP.boardW, lo = HOOP.boardLo, hi = HOOP.boardHi, B = HOOP.board + 0.3, face = HOOP.board + 0.02;
+      const s = Math.sign(h.x), t = this.teams[1 - team], own = (c) => c === 'team' ? t.color : c, bw = HOOP.boardW, lo = HOOP.boardLo, hi = HOOP.boardHi, B = HOOP.board + 0.3, face = HOOP.board + 0.02;
       // the pole, its pad and the arm that holds the board out over the court
-      w.box(0x2a2f44, [2.6, 5.6, 2.4], [s * 44.6, 2.8, 0]); w.box(t.color, [2.7, 0.5, 2.5], [s * 44.6, 4.4, 0]); w.can(0x596079, 0.6, 12, [s * 44.8, 6, 0]); for (const z of [-1, 1]) w.bar(0x596079, [s * 44.8, 11.6, z * 0.3], [s * B, hi - 1.4, z * 3], 0.24).bar(0x596079, [s * 44.8, 8.2, z * 0.3], [s * B, lo + 1.2, z * 1.6], 0.24);
+      w.box(k.base, [2.6, 5.6, 2.4], [s * 44.6, 2.8, 0]); w.box(t.color, [2.7, 0.5, 2.5], [s * 44.6, 4.4, 0]); w.can(k.pole, 0.6, 12, [s * 44.8, 6, 0]); for (const z of [-1, 1]) w.bar(k.pole, [s * 44.8, 11.6, z * 0.3], [s * B, hi - 1.4, z * 3], 0.24).bar(k.pole, [s * 44.8, 8.2, z * 0.3], [s * B, lo + 1.2, z * 1.6], 0.24);
       const glass = new T.Mesh(new T.BoxGeometry(0.24, hi - lo, bw * 2), new T.MeshStandardMaterial({ color: 0xbcd2ff, transparent: true, opacity: 0.3, roughness: 0.25 })); glass.position.set(s * B, (hi + lo) / 2, 0); glass.castShadow = true; this.scene.add(glass);
-      const frame = (y0, y1, z, c, r, glow) => w.neon([[s * face, y0, -z], [s * face, y0, z], [s * face, y1, z], [s * face, y1, -z]], c, { r, glow, closed: true }); frame(lo, hi, bw, t.color, 0.24, 2.6); frame(HOOP.y + 0.7, HOOP.y + 3.6, 2, 0xfff3d8, 0.13, 1.8);
+      const frame = (y0, y1, z, c, r, glow) => w.neon([[s * face, y0, -z], [s * face, y0, z], [s * face, y1, z], [s * face, y1, -z]], c, { r, glow, closed: true }); frame(lo, hi, bw, own(k.frame), 0.24, k.frameGlow); frame(HOOP.y + 0.7, HOOP.y + 3.6, 2, own(k.inner), 0.13, k.innerGlow);
       const orange = mat(this.look.rim, null, { emissive: new T.Color(this.look.rimGlow), roughness: 0.4 }); this.rims.push(orange); this.add(new T.TorusGeometry(HOOP.R, 0.27, 8, 44).rotateX(PI / 2), orange, h.x, h.y, 0); this.add(new T.BoxGeometry(HOOP.board - HOOP.x - HOOP.R + 0.5, 0.35, 1.6), orange, s * (HOOP.x + HOOP.R + 0.25), h.y, 0);
       const N = 12, R = 5, net = new T.InstancedMesh(new T.CylinderGeometry(0.075, 0.075, 1, 4), mat(0xffffff, null, { emissive: 0x6a6a78 }), N * R * 2), o = new T.Object3D(), A = new T.Vector3(), C = new T.Vector3(), U = new T.Vector3(0, 1, 0), D = new T.Vector3(); net.castShadow = true; net.frustumCulled = false; net.position.set(h.x, h.y, 0); this.scene.add(net);
       net.userData.shape = (k) => { let n = 0; const pt = (v, i, j) => { const t = j / R, a = (i + (j % 2) / 2) / N * PI * 2, r = HOOP.R * (1 - 0.42 * Math.sqrt(t) + k * sin(t * PI) * 0.28); return v.set(cos(a) * r, -t * (4.1 + k * 1.2), sin(a) * r); }; for (let j = 0; j < R; j++) for (let i = 0; i < N; i++) for (const q of [0, 1]) { pt(A, i, j); pt(C, i + (j % 2 ? q : q - 1), j + 1); D.subVectors(C, A); o.position.copy(A).addScaledVector(D, 0.5); o.scale.set(1, D.length(), 1); o.quaternion.setFromUnitVectors(U, D.normalize()); o.updateMatrix(); net.setMatrixAt(n++, o.matrix); } net.instanceMatrix.needsUpdate = true; }; net.userData.shape(0); this.nets.push(net);

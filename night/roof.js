@@ -1,7 +1,7 @@
-// Rooftop at night: a worn city court between low brick blocks, with a few windows lit, one neon sign and a string of warm bulbs.
+// Long Shot at night: a worn city court between low brick blocks, with a few windows lit, one neon sign and a string of warm bulbs.
 import { T, World, place, hot, dice } from './stage.js';
 const { PI, cos, sin, hypot, round } = Math;
-const NAME = 'ROOFTOP', LIT = [0xffc36a, 0xffd99a, 0xffb050, 0x6fd0c4], BRICK = [0x7a4238, 0x614046, 0x84503f, 0x54465a];
+const NAME = 'LONG SHOT', LIT = [0xffc36a, 0xffd99a, 0xffb050, 0x6fd0c4], BRICK = [0x7a4238, 0x614046, 0x84503f, 0x54465a];
 
 // A block of flats facing +z in the frame m. floors and cols: its windows; lit: how many of them have somebody home
 function block(w, rnd, m, W, H, color, { lit = 0.2, tower = null, D = 16 } = {}) {

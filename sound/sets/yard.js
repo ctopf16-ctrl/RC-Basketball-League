@@ -1,4 +1,4 @@
-// Junkyard: a court in a scrapyard at night. Everything is old iron, chain, corrugated sheet, springs and steam, struck by toy cars with a rusty gearbox.
+// High Rise: a court on top of an unfinished tower at night. (It was a scrapyard once, and the sounds still suit a building site.) Everything is old iron, chain, corrugated sheet, springs and steam, struck by toy cars with a rusty gearbox.
 import * as F from '../family.js';
 import { PI, TAU, LO, sin, exp, tanh, min, max, floor, rnd, hiss, clamp, hz, wave, Filt, burst, drop, drive, breath, engine, whirr, voices, clapping, saw, low, high, peak, space, many } from '../draw.js';
 import { songs, play, kit, loud } from './yard.songs.js';

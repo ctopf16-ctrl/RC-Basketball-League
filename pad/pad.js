@@ -23,7 +23,7 @@ export function gamepad() {
 }
 
 // ── what the buttons do ── see controls.js. Everybody's choice comes from controls.json; one being tried out on this device goes first
-let id = '', live = all({}), mine = null, keys = {}; const LIVE = new URL('controls.json', import.meta.url), store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* private window */ } return null; }, parse = (t) => { try { return JSON.parse(t); } catch { return null; } };
+let id = 'aim', live = all({}), mine = null, keys = {}; const LIVE = new URL('controls.json', import.meta.url), store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* private window */ } return null; }, parse = (t) => { try { return JSON.parse(t); } catch { return null; } };
 export const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 export const developer = () => OWN || store('rcbl-dev') === '1';
 export const controls = () => ({ live, now: mine || live }); // live: what everybody has. now: what this device plays with
@@ -80,10 +80,10 @@ export function buzz(ms) {
 let on = false, used = 0, was = [], dir = '', dirT = 0, spot = null, scr = null, at = null, view0 = '', openT = 0, last = 0, goneT = 0, lock = null, lockT = -1e9, extra = null, ring, tip, tipAt = '';
 const spots = {}, born = here ? now() : 0;
 export const padKeys = (f) => { extra = f; }; // a page's own use for a menu button: f(name, element) returns true if it dealt with it, and f('tip') may give words for the corner
-const screen = () => document.querySelector('main[data-screen]:not([hidden])');
+const screen = () => window.loader?.up ? null : document.querySelector('main[data-screen]:not([hidden])'); // nothing to press while it loads
 const shown = (e) => { const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return false; const c = getComputedStyle(e); return c.visibility !== 'hidden' && c.pointerEvents !== 'none'; };
 const things = (s) => [...s.querySelectorAll('button,a[href],label,input:not([type=checkbox])')].filter((e) => (e.localName !== 'label' || e.querySelector('[type=checkbox]')) && !e.disabled && shown(e));
-const first = (s) => { const l = things(s), old = spots[s.dataset.screen]; const go = l.find((e) => e.matches('.go')); return l.includes(old) ? old : go && inView(go) ? go : l.find(inView) || go || l[0] || null; };
+const first = (s) => { const l = things(s), old = spots[s.dataset.screen]; const go = l.find((e) => e.matches('.tile')) || l.find((e) => e.matches('.go')); /* a page of games starts on the first one */ return l.includes(old) ? old : go && inView(go) ? go : l.find(inView) || go || l[0] || null; };
 const scroller = (s) => [s, ...s.children].find((e) => e.scrollHeight > e.clientHeight + 6 && /auto|scroll/.test(getComputedStyle(e).overflowY));
 const inView = (e) => { const r = e.getBoundingClientRect(); return r.top > -2 && r.bottom < innerHeight + 2; };
 
@@ -108,17 +108,17 @@ function step(d) {
   const far = e ? (up ? -e.getBoundingClientRect().top : e.getBoundingClientRect().bottom - innerHeight) : 0; if (e && far < innerHeight * 0.6) { pick(e); e.scrollIntoView({ block: 'nearest' }); } else if (room) roll();
 }
 export const pick = (e) => { spot = e; spots[scr.dataset.screen] = e; };
-const back = () => scr.querySelector('[data-do=resume]') || scr.querySelector('[data-do=back]') || scr.querySelector('[data-back],a[href="../index.html"]') || (scr.dataset.screen !== 'menu' && scr.querySelector('[data-do=menu]'));
+const back = () => scr.querySelector('[data-do=resume]') || scr.querySelector('[data-do=back]') || scr.querySelector('[data-back]') || (scr.dataset.screen !== 'menu' && scr.querySelector('[data-do=menu]'));
 function press(i) {
   const early = now() - openT < (scr?.dataset.screen === 'over' ? 900 : 120); // still mashing as the buzzer goes: that isn't a rematch
-  if (i === START) { if ((scr && early) || extra?.('start', spot)) return; if (scr) (scr.querySelector('[data-do=resume]') || scr.querySelector('.go'))?.click(); else pauseButton()?.click(); return; }
+  if (i === START) { if ((scr && early) || extra?.('start', spot)) return; if (scr) (scr.querySelector('[data-do=resume]') || (scr.querySelector('.tile') ? spot : scr.querySelector('.go')))?.click(); else pauseButton()?.click(); return; }
   if (!scr && i === A) document.querySelector('#watching:not([hidden])')?.click(); // online, with no car: watch the next one
   if (!scr || early) return;
   if (i === A) { if (!extra?.('a', spot) && spot) { if (spot.matches('input')) spot.focus(); else spot.click(); } } else if (!extra?.('b', spot)) { const e = back(); if (e) e.click(); }
 }
 const pauseButton = () => document.querySelector('section[data-screen]:not([hidden]) [data-do=pause]');
 const remember = (v) => { try { if (v) sessionStorage.setItem('rcbl-pad', 1); else sessionStorage.removeItem('rcbl-pad'); } catch { /* private window */ } };
-function use(v) { if (v) used = now(); if (on === v) return; on = v; remember(v); if (v) { document.body.dataset.input = 'pad'; dispatchEvent(new Event('padused')); } }
+function use(v) { if (v) used = now(); if (on === v) return; on = v; remember(v); document.documentElement.toggleAttribute('data-haspad', v); if (v) { document.body.dataset.input = 'pad'; dispatchEvent(new Event('padused')); } }
 
 function mark() { // the ring round what A will press, and the words in the corner
   const show = on && scr && spot; ring.hidden = !show; tip.hidden = !on || !scr || scroller(scr)?.scrollTop > 8; // out of the way once you scroll

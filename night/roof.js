@@ -1,7 +1,7 @@
-// Rooftop at night: a worn city court between low brick blocks, with a few windows lit, one neon sign and a string of warm bulbs.
+// Long Shot at night: a worn city court between low brick blocks, with a few windows lit, one neon sign and a string of warm bulbs.
 import { T, World, place, hot, dice } from './stage.js';
 const { PI, cos, sin, hypot, round } = Math;
-const NAME = 'ROOFTOP', LIT = [0xffc36a, 0xffd99a, 0xffb050, 0x6fd0c4], BRICK = [0x7a4238, 0x614046, 0x84503f, 0x54465a];
+const NAME = 'LONG SHOT', LIT = [0xffc36a, 0xffd99a, 0xffb050, 0x6fd0c4], BRICK = [0x7a4238, 0x614046, 0x84503f, 0x54465a];
 
 // A block of flats facing +z in the frame m. floors and cols: its windows; lit: how many of them have somebody home
 function block(w, rnd, m, W, H, color, { lit = 0.2, tower = null, D = 16 } = {}) {
@@ -47,6 +47,6 @@ export const roof = {
     for (const [x, z, W, H, c, o] of [[-62, -104, 30, 27, 2, {}], [-14, -112, 34, 34, 3, { tower: -8 }], [44, -104, 28, 24, 0, {}], [62, 104, 30, 27, 1, {}], [14, 112, 34, 34, 2, { tower: 8 }], [-44, 104, 28, 24, 3, {}]]) block(w, rnd, at(x, z), W, H, BRICK[c], o);
     // one string of bulbs, all the way round the top of the glass
     const ring = night.perimeter(4), pts = []; let last = null; const L = night.COURT.halfL - night.COURT.corner; for (const [x, z] of ring) { if (last && last[1] === z && Math.abs(x - last[0]) > 20) for (let i = 1; i < 9; i++) pts.push([last[0] + (x - last[0]) * i / 9, z]); else if (last && last[0] === x && Math.abs(z - last[1]) > 20) for (let i = 1; i < 4; i++) pts.push([x, last[1] + (z - last[1]) * i / 4]); pts.push([x, z]); last = [x, z]; }
-    for (let i = 1; i < pts.length; i++) { const [a, b] = [pts[i - 1], pts[i]], d = hypot(b[0] - a[0], b[1] - a[1]); if (d > 0.5) w.bulbs([a[0], 22.6, a[1]], [b[0], 22.6, b[1]], { n: round(d / 2.6), sag: 0.8, colors: [0xffc878], r: 0.17, glow: 2.2, light: 0 }); }
+    w.still(() => { for (let i = 1; i < pts.length; i++) { const [a, b] = [pts[i - 1], pts[i]], d = hypot(b[0] - a[0], b[1] - a[1]); if (d > 0.5) w.bulbs([a[0], 22.6, a[1]], [b[0], 22.6, b[1]], { n: round(d / 2.6), sag: 0.8, colors: [0xffc878], r: 0.17, glow: 2.2, light: 0 }); } });
   },
 };

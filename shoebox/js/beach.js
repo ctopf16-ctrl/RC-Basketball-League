@@ -15,8 +15,8 @@ function ground(stage, w, color) {
 }
 const MOON = [-0.34, 0.2, -0.92];
 // two flat palms
-function shore(w) {
-  const c = 0x0e1334, o = { glow: 1 }; for (const [x, z, h, s] of [[-36, -47, 17, 1], [-27, -50, 13, -1]]) { const top = [x + s * 1.8, h, z]; w.bar(c, [x, 0, z], [x + s * 0.5, h * 0.55, z], 0.42, o).bar(c, [x + s * 0.5, h * 0.55, z], top, 0.34, o); for (const [a, l] of [[0.1, 6.4], [0.75, 6], [1.5, 5], [2.3, 5.8], [3.05, 6.4], [-0.55, 5], [3.7, 5]]) w.slab(c, [[0, 0.3], [l * 0.4, 1.1], [l * 0.75, 0.7], [l, -0.9], [l * 0.7, -0.1], [l * 0.4, 0.1]].map(([u, v]) => { const f = Math.cos(a) < 0 ? -1 : 1, q = f > 0 ? a : PI - a; return [f * (u * Math.cos(q) - v * sin(q) * 0.8), u * sin(q) * 0.75 + v]; }), 0.2, top, undefined, o); }
+function shore(w, room) {
+  const c = 0x0e1334, o = { glow: 1 }; for (const [x, z, h, s] of [[-36 - room.x, -47 - room.z, 17, 1], [-27 - room.x, -50 - room.z, 13, -1]]) { const top = [x + s * 1.8, h, z]; w.bar(c, [x, 0, z], [x + s * 0.5, h * 0.55, z], 0.42, o).bar(c, [x + s * 0.5, h * 0.55, z], top, 0.34, o); for (const [a, l] of [[0.1, 6.4], [0.75, 6], [1.5, 5], [2.3, 5.8], [3.05, 6.4], [-0.55, 5], [3.7, 5]]) w.slab(c, [[0, 0.3], [l * 0.4, 1.1], [l * 0.75, 0.7], [l, -0.9], [l * 0.7, -0.1], [l * 0.4, 0.1]].map(([u, v]) => { const f = Math.cos(a) < 0 ? -1 : 1, q = f > 0 ? a : PI - a; return [f * (u * Math.cos(q) - v * sin(q) * 0.8), u * sin(q) * 0.75 + v]; }), 0.2, top, undefined, o); }
 }
 
 export const beach = {
@@ -32,11 +32,11 @@ export const beach = {
   fence: { kerb: 0x5a5a90, cap: 0xc8c8ec, neon: 0x2ff0d4, step: 0x3c3a66, lamp: 0xffd8c0, bulbs: [0xffd8b0] },
   ramp: { side: 0x373c6a, top: 0x1e2444, neon: 0x2ff0d4, chev: 0xffe6d8 },
   crowd: { shirts: [0xff6f61, 0xffd257, 0x35c9c0, 0xfff4ea, 0xa98bf0, 0x4a8fd8], skin: [0xf0c9a0, 0xc68c5c, 0x8a5836, 0xe2ae80, 0x5c3a26], hair: [0x1c1418, 0x3a2418, 0x8a5a2a, 0xc9a45a] },
-  tour: (t, tall) => { const a = sin(t * 0.05); return tall ? { at: [14 + a * 8, 12, 54], look: [29 + a * 2, 9, -36], fov: 62, dy: 0.12 } : { at: [a * 22, 13, 58], look: [a * 5, 8, -36], fov: 45, dy: 0.04 }; },
+  tour: (t, tall, room) => { const a = sin(t * 0.05); return tall ? { at: [14 + a * 8 + room.x, 12, 54 + room.z], look: [29 + a * 2 + room.x, 9, -36 - room.z], fov: 62, dy: 0.12 } : { at: [a * 22, 13 + room.z * 0.4, 58 + room.z + room.x * 0.5], look: [a * 5, 8, -36 - room.z], fov: 45, dy: 0.04 }; }, // room: how much further out things stand on a bigger court
   build(stage, w) {
-    const s = stage.scene, back = new World(this.skin); sign(w, place(31, 0, -36.5), 2.9, 12.4); const main = w.mesh(s, stage), twin = stage.mirror.scene.children.at(-1); shore(back); back.mesh(s); ground(stage, w, 0x5a70a4);
+    const s = stage.scene, { x: rx, z: rz } = stage.room, back = new World(this.skin); sign(w, place(31 + stage.room.sign, 0, -36.5 - rz), 2.9, 12.4); const main = w.mesh(s, stage), twin = stage.mirror.scene.children.at(-1); shore(back, stage.room); back.mesh(s); ground(stage, w, 0x5a70a4);
     // upright phones look along the court, so there the same sign stands behind whichever end is the far one
-    const ends = [1, -1].map((x) => { const e = new World(this.skin); sign(e, place(x * 50, 0, 0, -x * PI / 2), 4, 8.3); return [e.mesh(s, stage), stage.mirror.scene.children.at(-1)]; });
+    const ends = [1, -1].map((x) => { const e = new World(this.skin); sign(e, place(x * (50 + rx), 0, 0, -x * PI / 2), 4, 8.3); return [e.mesh(s, stage), stage.mirror.scene.children.at(-1)]; });
     return () => {
       ends.forEach((pair, i) => { for (const o of pair) o.visible = stage.up && stage.swoop < 1 && !!stage.far === !!i; });
       const y = !stage.up && innerHeight < 480 ? (stage.swoop - 1) * 4.7 : 0; main.position.y = y; twin.matrix.elements[13] = -y; // a short screen cuts off what is high, so there it sinks to just above the crowd while you play

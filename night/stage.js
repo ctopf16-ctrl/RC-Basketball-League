@@ -1,10 +1,11 @@
-// Night for Rooftop, Flip Shot, Pop Shot, Quick Flick and Slingshot: the same court, cars and rules, drawn the way Night Court is.
+// Night for Long Shot, Flip Shot, Pop Shot, Quick Flick and Slingshot: the same court, cars and rules, drawn the way Night Court is.
 // Dark ground, a few lights that bleed into the air, and a floor that mirrors them. Each game brings its own small file with the colours,
 // the paint on the floor, the lights on the cars and what stands in the distance: roof.js, flip.js, pop.js, quick.js, sling.js. The options are at LOOK below.
 // The glow, the mirror and the building set (World) are Night Court's own.
 import * as T from '../vendor/three.min.js';
 import { Glow, Mirror } from '../shoebox/js/glow.js';
 import { World, place, hot, tick, paint } from '../shoebox/js/kit.js';
+import { place as seat, lean, ground, poles, fence, raise, art, scale } from '../courts/draw.js';
 export { T, World, place, hot };
 const { sin, cos, PI, max, min, abs, hypot } = Math;
 export const cv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
@@ -75,11 +76,23 @@ export function giveWay(m) {
   return m;
 }
 // Call it whenever the camera has moved. shell: the game's own measure of how far a point is from the wall. Says whether the camera is outside
-export function seeThrough(at, shell, { halfL, halfW, corner }) {
-  const o = shell({ x: at.x, y: 30, z: at.z }, {}), out = o.d < 0.5 && !o.y; eye.value.set(at.x, at.z); bend.value.set(halfL - corner, halfW - corner, out ? corner : 1e6);
+export function seeThrough(at, shell, { halfL, halfW, corner, plan }) {
+  const o = shell({ x: at.x, y: 30, z: at.z }, {}), out = o.d < 0.5 && !o.y; eye.value.set(at.x, at.z); bend.value.set(halfL - corner, halfW - corner, out && !plan ? corner : 1e6);
   if (out) cut.value.set(-o.x, -o.z, -o.x * at.x - o.z * at.z + o.d - 0.3); else cut.value.set(0, 0, 1); return out;
 }
 
+// The scenery is laid out round the home court. Round a bigger one, each thing moves out by as much as the court has grown. What is placed by the court itself goes through still()
+class Round extends World {
+  constructor(skin, { halfL, halfW }) { super(skin); this.x = Math.max(0, halfL - 66); this.z = Math.max(0, halfW - 42); this.on = this.x + this.z > 0; }
+  still(put) { const was = this.on; this.on = false; put(); this.on = was; }
+  by(x, z) { const k = (q, half) => Math.max(-1, Math.min(1, q / half)); return [this.x * k(x, 66), this.z * k(z, 42)]; }
+  put(g, color, size, at = [0, 0, 0], turn, o = {}) {
+    if (!this.on) return super.put(g, color, size, at, turn, o); if (!o.within) { const [x, z] = this.by(at[0], at[2]); return super.put(g, color, size, [at[0] + x, at[1], at[2] + z], turn, o); }
+    return super.put(g, color, size, at, turn, { ...o, within: this.moved(o.within) });
+  }
+  moved(m) { const e = m.elements, [x, z] = this.by(e[12], e[14]); return new T.Matrix4().makeTranslation(x, 0, z).multiply(m); }
+  lamp(at, color, power, reach, within) { if (!this.on) return super.lamp(at, color, power, reach, within); if (within) return super.lamp(at, color, power, reach, this.moved(within)); const [x, z] = this.by(at[0], at[2]); return super.lamp([at[0] + x, at[1], at[2] + z], color, power, reach); }
+}
 export class Night {
   // stage: the game's own Stage, with the scene to fill. parts: the game's sizes and shapes
   constructor(stage, k, parts) {
@@ -105,52 +118,51 @@ export class Night {
     const l = k.light; s.add(new T.HemisphereLight(l.sky, l.ground, l.amount)); const sun = new T.DirectionalLight(l.lamp, l.power); sun.position.set(...l.from); return sun; // the game sets up its shadows, the same as by day
   }
 
-  build() { this.floor(); this.walls(); this.hoops(); const w = new World(this.k.skin); w.m = giveWay(paint()); this.move = this.k.build?.(this, w) || null; if (w.p.length) w.mesh(this.scene, this); if (this.k.crowd) this.stage.crowd(); else this.stage.fans = []; }
+  build() { this.floor(); this.walls(); this.hoops(); const w = new Round(this.k.skin, this.COURT); w.m = giveWay(paint()); this.move = this.k.build?.(this, w) || null; if (w.p.length) w.mesh(this.scene, this); if (this.k.crowd) this.stage.crowd(); else this.stage.fans = []; }
 
   // ── the court ──
   floorPaint() {
-    const { COURT, HOOP, THROW, TEAMS } = this, k = this.k.floor, S = 20, L = COURT.halfL, W = COURT.halfW, HX = L - HOOP.aim, K = L - 27, w = L * 2 * S, h = W * 2 * S, [c, g] = cv(w, h), rnd = dice(11), court = { L, W, HX, K, three: THROW.threeLine, R: HOOP.R, S: HOOP.S, TEAMS, rnd };
-    g.fillStyle = k.base; g.fillRect(0, 0, w, h); g.save(); g.translate(w / 2, h / 2); g.scale(S, S); if (k.under) { g.save(); k.under(g, court); g.restore(); }
+    const { COURT, HOOP, HOOPS, THROW, TEAMS } = this, k = this.k.floor, S = scale(COURT), L = COURT.halfL, W = COURT.halfW, HX = L - HOOP.aim, K = L - 27, w = L * 2 * S, h = W * 2 * S, [c, g] = cv(w, h), rnd = dice(11), court = { L, W, HX, K, three: THROW.threeLine, R: HOOP.R, S: HOOP.S, TEAMS, rnd };
+    g.fillStyle = k.base; g.fillRect(0, 0, w, h); g.save(); g.translate(w / 2, h / 2); g.scale(S, S); if (k.under) { g.save(); k.under(g, court); g.restore(); } art(g, COURT, HOOPS, { line: k.line, teams: TEAMS.map((t) => t.css), k: 0.3 });
     const line = (f, width = k.width, c = k.line) => { g.lineWidth = width; g.strokeStyle = c; g.beginPath(); f(); g.stroke(); };
-    TEAMS.forEach((t, i) => { const s = i ? 1 : -1, x = s > 0 ? K : -L; g.fillStyle = t.css; g.globalAlpha = k.zone; g.beginPath(); g.arc(s * HX, 0, THROW.threeLine, 0, 7); g.fill(); g.globalAlpha = k.key; g.fillRect(x, -9, L - K, 18); g.globalAlpha = 1;
+    TEAMS.forEach((t, i) => { const s = i ? 1 : -1, x = s > 0 ? K : -L; g.save(); seat(COURT, HOOPS[1 - i]).on(g); g.fillStyle = t.css; g.globalAlpha = k.zone; g.beginPath(); g.arc(s * HX, 0, THROW.threeLine, 0, 7); g.fill(); g.globalAlpha = k.key; g.fillRect(x, -9, L - K, 18); g.globalAlpha = 1;
       if (k.width) { line(() => g.rect(s > 0 ? K : -L - 1, -9, L - K + 1, 18)); line(() => g.arc(s * K, 0, 7, 0, 7)); line(() => g.arc(s * HX, 0, THROW.threeLine, 0, 7)); }
-      line(() => { g.moveTo(s * L, -HOOP.R); g.lineTo(s * (L - HOOP.S), -HOOP.R); g.arc(s * (L - HOOP.S), 0, HOOP.R, -PI / 2, PI / 2, s > 0); g.lineTo(s * L, HOOP.R); }, 0.34); }); // the outline of the hoop, straight below it
-    if (k.width) line(() => { g.moveTo(0, -W); g.lineTo(0, W); }); if (k.spot) { g.fillStyle = k.line; g.beginPath(); g.arc(0, 0, 7, 0, 7); g.fill(); g.fillStyle = k.spot; g.beginPath(); g.arc(0, 0, 6.6, 0, 7); g.fill(); } if (k.over) { g.save(); k.over(g, court); g.restore(); } g.restore();
+      line(() => { g.moveTo(s * L, -HOOP.R); g.lineTo(s * (L - HOOP.S), -HOOP.R); g.arc(s * (L - HOOP.S), 0, HOOP.R, -PI / 2, PI / 2, s > 0); g.lineTo(s * L, HOOP.R); }, 0.34); g.restore(); }); // the outline of the hoop, straight below it
+    g.rotate(lean(HOOPS)); if (k.width) line(() => { g.moveTo(0, -W * 1.2); g.lineTo(0, W * 1.2); }); if (k.spot) { g.fillStyle = k.line; g.beginPath(); g.arc(0, 0, 7, 0, 7); g.fill(); g.fillStyle = k.spot; g.beginPath(); g.arc(0, 0, 6.6, 0, 7); g.fill(); } if (k.over) { g.save(); g.rotate(-lean(HOOPS)); k.over(g, court); g.restore(); } g.restore();
     if (k.worn) { // tyre marks and grit
       g.lineCap = 'round'; for (let i = 0; i < 20 * k.worn; i++) { const x = rnd() * w, y = rnd() * h, r = (5 + rnd() * 12) * S, a = rnd() * 7, l = 0.4 + rnd() * 1.1; for (const o of [0, 3.2 * S]) { g.strokeStyle = `rgba(6,7,16,${0.1 + rnd() * 0.14})`; g.lineWidth = 0.6 * S; g.beginPath(); g.arc(x, y, r + o, a, a + l); g.stroke(); } }
       for (let i = 0; i < 26000 * k.worn; i++) { g.fillStyle = rnd() < 0.55 ? `rgba(4,5,14,${rnd() * 0.35})` : `rgba(210,220,255,${rnd() * 0.11})`; const s = 0.7 + rnd() * 1.8; g.fillRect(rnd() * w, rnd() * h, s, s); }
     } return tex(c);
   }
-  repaint() { const m = this.painted; m.map.dispose(); m.map = this.floorPaint(); } // for when a font has arrived
+  repaint() { const m = this.painted; m.map.dispose(); m.map = this.floorPaint(); if (this.hill) this.hill.map = m.map; } // for when a font has arrived
   puddles() { // white = standing water
     const { puddles: n, size } = this.k.wet, [c, g] = cv(1024, 652), rnd = dice(23), jit = (n) => (rnd() - 0.5) * n; g.fillStyle = '#1c1c1c'; g.fillRect(0, 0, 1024, 652); g.filter = 'blur(5px)'; for (let i = 0; i < n; i++) { const x = rnd() * 1024, y = rnd() * 652, r = size * (0.35 + rnd()); g.fillStyle = `rgba(255,255,255,${0.35 + rnd() * 0.55})`; for (let j = 0; j < 6; j++) { g.beginPath(); g.ellipse(x + jit(r * 1.7), y + jit(r * 0.9), r * (0.4 + rnd() * 0.6), r * (0.25 + rnd() * 0.35), jit(1), 0, 7); g.fill(); } } g.filter = 'none'; const t = new T.CanvasTexture(c); this.bin.push(t); return t;
   }
   floor() {
-    const { halfL: L, halfW: W, corner: C, fillet: F } = this.COURT, s = new T.Shape(), l = L - F, w = W - F, c = C - F;
-    s.moveTo(-l + c, -w); s.lineTo(l - c, -w); s.absarc(l - c, -w + c, c, -PI / 2, 0); s.lineTo(l, w - c); s.absarc(l - c, w - c, c, 0, PI / 2); s.lineTo(-l + c, w); s.absarc(-l + c, w - c, c, PI / 2, PI); s.lineTo(-l, -w + c); s.absarc(-l + c, -w + c, c, PI, PI * 1.5);
-    const g = new T.ShapeGeometry(s, 12), p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / (2 * L) + 0.5, p.getY(i) / (2 * W) + 0.5); g.rotateX(-PI / 2);
+    const g = ground(this.COURT);
     const m = this.painted = new T.MeshStandardMaterial({ map: this.floorPaint(), roughness: 0.8, envMapIntensity: 0 }); const { dry, wet } = this.k.wet; if (max(dry, wet) > 0) this.mirror.wet(m, this.puddles(), this.k.wet); else this.mirror.on = false; // a dry floor costs nothing extra
      this.put(g, m).receiveShadow = true;
+    const w = this.k.wall, up = raise(this.COURT, this.scene, this.TEAMS, m, hot(typeof w.seam === 'number' ? w.seam : 0xffc36a, 1.4), { night: true, glow: 1.8, foot: w.color, wall: '#23263a', lit: ['#ffc36a', '#ffd99a', '#ffb050', '#6fd0c4'], share: 0.38 }); this.hill = up.mat; this.stage.fade = up.fade;
   }
   walls() {
-    const { COURT: { halfL: L, halfW: W, corner: C, fillet: F, wall: H }, TEAMS, sweep, perimeter } = this, k = this.k.wall, q = new T.Color(), base = new T.Color(k.color), A = TEAMS.map((t) => new T.Color(t.color)), side = { vertexColors: true }; // drawn from the inside only
+    const { COURT: { fillet: F, wall: H }, TEAMS, sweep } = this, k = this.k.wall, q = new T.Color(), base = new T.Color(k.color), A = TEAMS.map((t) => new T.Color(t.color)), side = { vertexColors: true }; // drawn from the inside only
     const ramp = []; for (let i = 0; i <= 8; i++) { const a = i / 8 * PI / 2; ramp.push([F - sin(a) * F, F - cos(a) * F]); }
     this.put(sweep(ramp, (x, t) => q.copy(base).lerp(A[x > 0 ? 1 : 0], k.tint * t * t)), new T.MeshStandardMaterial({ ...side, roughness: 0.6, envMapIntensity: 0.25 })).receiveShadow = true;
     const strip = (profile, c, glow, mirrored) => this.put(sweep(profile, (x) => q.set(this.colour(c, x > 0 ? 1 : 0)).multiplyScalar(glow)), new T.MeshBasicMaterial({ ...side, fog: false }), mirrored);
     if (k.edge !== null) strip([[0, F], [0, F + k.edgeHeight]], k.edge, k.edgeGlow, true); if (k.seam !== null) strip([[F + k.seamWidth / 2, 0.05], [F - k.seamWidth / 2, 0.06]], k.seam, k.seamGlow);
     if (k.rail !== null) strip([[0, H - 0.08], [0, H + 0.08]], k.rail, k.railGlow || 1); if (k.panes !== null) this.scene.add(panes(sweep, F + k.edgeHeight, H, k.panes, k.glass)); else if (k.glass) this.put(sweep([[0, F + 0.45], [0, H]], () => q.set(0xffffff)), new T.MeshBasicMaterial({ ...side, transparent: true, opacity: k.glass, depthWrite: false }));
-    if (k.posts !== null) { const posts = perimeter(3); for (let x = -(L - C) + 10; x < L - C; x += 9.5) posts.push([x, W, 0, 1], [x, -W, 0, -1]); for (const z of [-14, 14]) posts.push([L, z, 1, 0], [-L, z, -1, 0]); const im = new T.InstancedMesh(new T.BoxGeometry(0.22, H - F, 0.22), giveWay(new T.MeshLambertMaterial({ color: k.posts })), posts.length), o = new T.Object3D(); posts.forEach((p, i) => { o.position.set(p[0] + p[2] * 0.25, (H + F) / 2, p[1] + p[3] * 0.25); o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); this.scene.add(im); }
+    if (k.posts !== null) { const posts = poles(this.COURT); const im = new T.InstancedMesh(new T.BoxGeometry(0.22, H - F, 0.22), giveWay(new T.MeshLambertMaterial({ color: k.posts })), posts.length), o = new T.Object3D(); posts.forEach((p, i) => { o.position.set(p[0] + p[2] * 0.25, (H + F) / 2, p[1] + p[3] * 0.25); o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); this.scene.add(fence(this.COURT, im, posts)); }
   }
   hoops() {
     const { HOOPS, HOOP: { S, R, y, tube }, COURT, TEAMS, stage, hoopLine, makeNet } = this, k = this.k.hoop; stage.nets = []; stage.rims = [];
     HOOPS.forEach((h, team) => {
-      const s = Math.sign(h.x), X = s * COURT.halfL, wx = X - s * 0.1, bar = (geo, m, x, y, z, mirrored) => { geo.translate(x, y, z); return this.put(geo, m, mirrored); }, lit = (c, g) => giveWay(new T.MeshBasicMaterial({ color: hot(this.colour(c, 1 - team), g), fog: false }));
+      const s = Math.sign(h.x), X = s * COURT.halfL, wx = X - s * 0.1, at = seat(COURT, h), turn = at.m(), bar = (geo, m, x, y, z, mirrored) => { geo.translate(x, y, z).applyMatrix4(turn); return this.put(geo, m, mirrored); }, lit = (c, g) => giveWay(new T.MeshBasicMaterial({ color: hot(this.colour(c, 1 - team), g), fog: false }));
       if (k.board) bar(new T.BoxGeometry(0.08, 9, 15), giveWay(new T.MeshStandardMaterial({ color: 0xbcd2ff, transparent: true, opacity: k.board, roughness: 0.2, depthWrite: false })), wx, y + 4.4, 0);
       const f = lit(k.frame, k.frameGlow), n = lit(k.inner, k.innerGlow); for (const q of [-1, 1]) { bar(new T.BoxGeometry(0.24, 0.32, 15.32), f, wx, y + 4.4 + q * 4.5, 0, true); bar(new T.BoxGeometry(0.24, 9, 0.32), f, wx, y + 4.4, q * 7.5, true); bar(new T.BoxGeometry(0.2, 0.2, 5.2), n, wx, y + 3.3 + q * 1.8, 0, true); bar(new T.BoxGeometry(0.2, 3.6, 0.2), n, wx, y + 3.3, q * 2.5, true); }
       const pts = hoopLine(40).map(([a, z]) => new T.Vector3(-s * a, 0, z)), path = new T.CurvePath(); pts.push(pts[0]); for (let i = 1; i < pts.length; i++) path.add(new T.LineCurve3(pts[i - 1], pts[i]));
       const rim = bar(new T.TubeGeometry(path, 150, tube, 8, false), new T.MeshStandardMaterial({ color: k.rim, emissive: hot(k.rim, k.rimGlow), roughness: 0.4 }), X, y, 0, true); rim.castShadow = true;
       const steel = giveWay(new T.MeshStandardMaterial({ color: k.steel, roughness: 0.5, metalness: 0.3 })); bar(new T.BoxGeometry(0.5, 0.9, 2 * R + 1.6), steel, X + s * 0.05, y - 0.1, 0); for (const q of [-1, 1]) bar(new T.BoxGeometry(S + 2.4, 0.26, 0.3).rotateZ(s * 0.52), steel, X - s * (S + 1.4) / 2, y - 1.1, q * (R + 0.15));
-      const net = makeNet(s); net.position.set(X, y - 0.1, 0); net.material.opacity = k.net; this.scene.add(net); stage.nets.push(net); stage.rims.push(rim);
+      const net = makeNet(s); net.position.set(h.wx, y - 0.1, h.wz); net.rotation.y = at.a; net.material.opacity = k.net; this.scene.add(net); stage.nets.push(net); stage.rims.push(rim);
     });
   }
 

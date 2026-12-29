@@ -16,8 +16,7 @@ const wave = (h, r, n = 14) => Array.from({ length: n + 1 }, (_, i) => { const x
 
 export const COURTS = [
   { id: 'home', name: 'Home court', line: 'The one you know' },
-  { id: 'big', name: 'The big one', line: 'Room for long runs, and two ramps', halfL: 90, halfW: 56, corner: 26, fillet: 9, art: 'lanes',
-    bumps: [{ kick: true, x: -14, z: 27, to: 0, high: 5, tilt: 0.6, wide: 13, down: 9 }] },
+  { id: 'big', name: 'The big one', line: 'Nearly twice the floor, for long runs', halfL: 90, halfW: 56, corner: 26, fillet: 9, art: 'lanes' },
   { id: 'pocket', name: 'Pocket court', line: 'Small and quick, with low hoops', halfL: 50, halfW: 32, corner: 14, fillet: 6, hoop: { near: [48, 0], y: 9 }, three: 25, art: 'squares',
     slams: [{ from: 27, side: 0, aside: 10, high: 3.8, tilt: 0.66, wide: 9, down: 6 }, { from: 15.5, side: 0.95, high: 3.2, tilt: 0.75, wide: 8, down: 5 }, { from: 15.5, side: -0.95, high: 3.2, tilt: 0.75, wide: 8, down: 5 }] },
   { id: 'sides', name: 'Sidewinder', line: 'One hoop left, the other one right', corner: 13, hoop: { near: [64, 18] }, art: 'band' },

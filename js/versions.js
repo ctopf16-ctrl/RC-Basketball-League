@@ -20,9 +20,10 @@ export const VERSIONS = {
     pads: ['L', 'Shoot', 'R'],
     how: [['Shoot', 'With the ball, hold Shoot and the tyres come up. The ball always goes up in the same high arc. Up sends it further, down keeps it short, then let go. Nothing charges, so take your time.'],
       ['Steer it and fake', 'On a phone, slide sideways along Shoot and the ball bends that way. Slide off the bottom to keep the ball.'],
-      ['Hook', 'On keys or a gamepad, raise one tyre and the ball bends round to that side.'],
+      ['Roll with the ball', 'Roll left, roll right or jump forward to get away from somebody, and the ball stays on board. On keys or a gamepad, tap one tyre to roll to that side. Wait a moment before the next one.'],
+      ['Hook', 'On keys or a gamepad, hold one tyre up and the ball bends round to that side.'],
       ['Pass', 'With team-mates, a quick tap on Shoot passes. Hold it to shoot.']],
-    keys: [['Further, shorter', 'Arrows, or W S if you drive with arrows. Mouse: hold and move', 'Slide on Shoot', '<span data-pad="aim"></span>'], ['Keep the ball', 'F or X while aiming', 'Slide off the bottom', '<span data-pad="keep"></span>']],
+    keys: [['Further, shorter', 'Arrows, or W S if you drive with arrows. Mouse: hold and move', 'Slide on Shoot', '<span data-pad="aim"></span>'], ['Keep the ball', 'F or X while aiming', 'Slide off the bottom', '<span data-pad="keep"></span>'], ['Roll with the ball', 'Tap Q or E', 'Roll', 'Tap <span data-pad="left"></span> or <span data-pad="right"></span>'], ['Jump forward with the ball', 'R', 'Jump', '<span data-pad="jump"></span>']],
     teams: [['Volts', 0x16d9c5], ['Blaze', 0xff3f7d]], css: { night: '#1d1b4b', sun: '#ffd166', ink: '#1d1b4b' },
     look: {
       sky: [[0, '#2b2a6b'], [0.25, '#6a3f98'], [0.39, '#e2617e'], [0.47, '#ffa765'], [0.52, '#ffd98a'], [0.56, '#7a4a86'], [1, '#231f4d']], stars: 130, cloud: 'rgba(255,225,205,.28)',

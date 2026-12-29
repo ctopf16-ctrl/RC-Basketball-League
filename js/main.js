@@ -119,6 +119,7 @@ function hud(force) {
   const word = m.dunks ? button(m, me) : null, ends = m.dunks ? sides(m, me) : null, held = m.owner === me || (!!word && (word[1] || m.ball.oop?.by.team === me.team)), aims = m.shot === 'aim', up = me.arms.map(a => a.state === 'up' ? a.q : null), on = aims && (up[0] !== null || up[1] !== null), popped = m.ball.pop === me, squat = me.dunk?.squat || 0;
   $('dial').hidden = !on && !squat; if (squat) { $('needle').style.height = `${4 + 96 * squat}%`; put('range', m.aim(me).three ? '3 points' : '2 points'); } if (held && !pad.slide && pad.kind !== 'touch') pad.aim = 0.45; pad.slide = held && aims; $('tyres').classList.toggle('ball', held); $('tyres').classList.toggle('slide', held && aims); $('tyres').classList.toggle('hot', popped); $('tyres').classList.toggle('good', held && !!stage.good);
   put('padL', ends ? ends[0] : ver.least ? 'L' : held ? ver.pads[0] : 'L'); put('mid', word ? word[0] : !held ? 'Flip' : popped ? 'Hit it' : ver.pads[1]); put('padR', ends ? ends[1] : ver.least ? 'R' : held ? ver.pads[2] : 'R');
+  $('dodge').classList.toggle('rest', me.dodge?.rest > 0);
   if (on) { // a bar that fills with the distance: the angle is always the same
     const q = up[0] ?? up[1]; $('needle').style.height = `${4 + 96 * q}%`; put('range', up[0] !== null && up[1] !== null ? (m.aim(me).three ? '3 points' : '2 points') : up[0] !== null ? 'Bends left' : 'Bends right');
   }

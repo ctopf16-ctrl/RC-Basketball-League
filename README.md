@@ -20,6 +20,8 @@ Locally: `npm start`, then open the address it prints.
 | Pump fake (keep the ball) | F or X while aiming | slide off the bottom of Shoot | swing the right stick through the middle to the other side, or X while aiming |
 | Left tyre: roll left, hook left | Q | L | LB |
 | Right tyre: roll right, hook right | E | R | RB |
+| Long Shot, with the ball: roll left, roll right | tap Q, tap E (hold for a hook) | Roll | tap LB, tap RB (hold for a hook) |
+| Long Shot, with the ball: jump forward | R (or / beside the arrows) | Jump | LT or RT |
 | Drift | F / X | Drift | X |
 | Camera | C | Cam | Y |
 | Pause | P / Esc | Pause | Menu (Start) |
@@ -87,7 +89,7 @@ The Classic and Dunk games share a court, cars and driving, with a different way
 | Rooftop games (Long Shot, Flip Shot, Pop Shot, Jump Slam, Ramp Slam, Alley-Oop, Quick Flick, Slingshot) | |
 |---|---|
 | **Home court** | The first one |
-| **The big one** | Nearly twice the floor, with two ramps |
+| **The big one** | Nearly twice the floor, for long runs |
 | **Pocket court** | Small and quick, with low hoops and a closer three-point line |
 | **Sidewinder** | One hoop is left of the middle, the other right |
 | **Corner to corner** | The hoops hang across two cut-off corners |

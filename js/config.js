@@ -61,6 +61,13 @@ export const FLIP = {
   knock: 13,           // closing speed that rolls a rival who doesn't have the ball
 };
 
+// Long Shot: rolling left or right and jumping forward with the ball. The same flips as without it, but not as fast.
+export const DODGE = {
+  rest: 0.9,           // seconds between two of them, so a chaser can catch you
+  side: 36, top: 43,   // the fastest a roll to a side makes you, and a jump forward
+  tap: 0.2,            // one tyre let go quicker than this is a roll. Held for longer it is a hook shot
+};
+
 // The second axle: two tyres on swing arms, one each side, worked separately.
 // With the ball: hold = that tyre lifts and the car rears up, let go = it whips over and throws.
 // Without the ball they flip the car instead, see FLIP.

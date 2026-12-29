@@ -9,7 +9,7 @@ import * as ROOFS from '../../courts/roof.js';
 import * as SHOEBOXES from '../../courts/box.js';
 
 const $ = (id) => document.getElementById(id), body = document.body, coarse = matchMedia('(pointer: coarse)').matches;
-const VERSION = 6; // change this when the messages between the pages change
+const VERSION = 7; // change this when the messages between the pages change
 const FULL = 6;    // people in a room
 const PATIENCE = 8; // with three or more playing, seconds before the computer drives for somebody who has gone quiet
 const ROOF = '../index.html?net', TWIN = '../twinstick/index.html?net';

@@ -136,7 +136,7 @@ export function slam(m, c) {
 // Where a pass to this team-mate would come down (the same sum as in sim.js), and whether they get there before anybody else: { x, z, t, ok, room }
 export function lands(m, c, o) {
   const b = m.ball, t = 0.75 + flat(o.p, b.p) / 40, to = inside(o.p.x + o.v.x * t, o.p.z + o.v.z * t), rival = min(9, ...foes(m, c).map((e) => eta(e, to.x, to.z, 5))), us = eta(o, to.x, to.z, 4), room = max(rival - t, (rival - us) * 0.6 - 0.35); // nobody else is near, or at least the team-mate is there well before them
-  return { ...to, t, room, ok: t < 1.7 && room > 0.1 && us < t - 0.05 && hypot(o.v.x, o.v.z) < 38 && o.p.y < 3 && o.stun <= 0 };
+  return { ...to, t, room, ok: t < 1.7 && room > 0.1 && us < t - 0.05 && hypot(o.v.x, o.v.z) < 31 && o.p.y < 3 && o.stun <= 0 };
 }
 
 // Is giving it to that team-mate better than keeping it? worth(m, car, distance): points a shot from there is worth in this game. soon: seconds until somebody can take the ball off us
@@ -156,7 +156,7 @@ export function meet(m, o) {
 }
 // Loose ball: whoever gets there first goes. The others cover, and somebody always stays between the ball and our hoop
 export function loose(m, c, dt) {
-  const k = c.bot, S = m.skill, own = HOOPS[1 - c.team], goal = HOOPS[c.team], b = m.ball;
+  const k = c.bot, S = m.skill, own = HOOPS[1 - c.team], goal = HOOPS[c.team], b = m.ball; if (!m.path.length) { k.lk = 0; out.throttle = PUSH[S]; return; } // it left somebody's hands this very moment: nobody knows yet where it goes
   if (due(k, 'lk', dt, 0.1) || k.gx === undefined) {
     const q = meet(m, c); let rank = 0; for (const o of mates(m, c)) { const e = meet(m, o).e - (o.bot ? 0 : 0.25); if (e < q.e - 0.02 || (abs(e - q.e) <= 0.02 && o.id < c.id)) rank++; } // a person gets the benefit of the doubt
     const rival = min(9, ...foes(m, c).map((o) => meet(m, o).e)); Object.assign(k, { gx: q.x, gz: q.z, gt: q.t, ge: q.e, rank, beat: rival < q.e - 0.45 });
@@ -216,7 +216,7 @@ export function support(m, c, h, dt, { near = 17, far = 32 } = {}) {
       const score = free * AHEAD[S] - max(0, flat(h.p, p) - 34) * 0.45 + min(12, lane) * (h.bot ? 0.8 : 1.6) + min(14, crowd) - flat(p, last) * 0.2 + (sign(p.z) === side ? 2 : 0); if (score > best) { best = score; k.gx = p.x; k.gz = p.z; }
     }
   }
-  drive(m, c, k.gx, k.gz, { stop: 2.5, dash: flat(c.p, goal) > 34 });
+  drive(m, c, k.gx, k.gz, { stop: 2.5, dash: flat(c.p, goal) > 34 && flat(c.p, { x: k.gx, z: k.gz }) > 45 }); // somebody flipping is hard to pass to
 }
 // Everything except having the ball
 export function team(m, c, dt, o = {}) {

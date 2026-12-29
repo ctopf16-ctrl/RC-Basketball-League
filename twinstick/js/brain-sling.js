@@ -1,7 +1,7 @@
 // Slingshot: pull back and the car rears up, further back throws further, let go to shoot, push to keep the ball. Part of the car's own speed goes with
 // the ball, so shots on the move are flat: fine from far out, hopeless from close in.
 import { THROW } from './config.js';
-import { PUSH, REACT, HOOPS, flat, clamp, out, due, job, drive, weave, danger, team, foes, eta, give, nearest, dodge, slam, steerToward, ROLL, LEAP } from './brain.js';
+import { PUSH, REACT, HOOPS, flat, clamp, out, due, job, drive, weave, danger, team, foes, eta, lands, give, nearest, dodge, slam, steerToward, ROLL, LEAP } from './brain.js';
 const { abs, hypot, max, min, sin, cos, sign } = Math;
 
 //               rookie pro  all-star
@@ -32,20 +32,21 @@ function carry(m, c, dt) {
   const front = c.p.x * s < 55 && c.p.y < 3, soon = danger(m, c), late = m.time - k.since > 7 || (m.clock < 2.604 && !m.overtime && !m.practice);
   if (k.sl) { if (m.time - k.st > 2.6) k.sl = 0; else return slam(m, c); }
   // a quick pull and let go is a pass
-  if (k.tap > 0) { k.tap -= dt; out.action = k.tap > 0; drive(m, c, hoop.x, hoop.z); return; }
+  if (k.tap > 0) { k.tap -= dt; out.action = k.tap > 0; if (up && !out.action && !lands(m, c, m.openMate(c)).ok) out.fake = true; drive(m, c, hoop.x, hoop.z); return; } // they moved off: keep it
+  if (up && !k.fire) out.fake = true; // reared up and changed our mind: push it back down, letting go would throw it
   if (!up && !c.was && m.size > 1 && b.holdT > 0.3 && c.arms[0].state === 'down' && due(k, 'pt', dt, [0.5, 0.35, 0.25][S])) {
     const o = m.openMate(c); if (give(m, c, o, a.D, worth, soon)) { k.tap = 0.0625; out.action = true; drive(m, c, hoop.x, hoop.z); return; }
   }
   if (!up && dodge(m, c, k.sx ?? hoop.x, k.sz ?? 0, dt, KINDS)) { k.fire = false; return; }
   if (k.fire) {
-    // square up, get down to a speed that leaves an arc, rear up, and let go when the flight looks right
+    // square up, get down to a speed that leaves an arc, rear up, and let go when the flight looks right. With team-mates a very short pull is a pass, so not too soon
     drive(m, c, hoop.x, hoop.z); const want = pace(S, a.D); out.throttle = c.speed > want + 2 ? -0.8 : c.speed < want - 2 ? PUSH[S] : 0; out.steer *= 0.8;
     const [q] = m.raised(c), v = m.throwOf(c, [q || 0, q || 0]), lead = 0.07, p = { x: b.p.x + c.v.x * lead, y: b.p.y, z: b.p.z + c.v.z * lead }, l = m.landing(p, v), past = l ? ((l.x - hoop.x) * (hoop.x - p.x) + (l.z - hoop.z) * (hoop.z - p.z)) / (hypot(hoop.x - p.x, hoop.z - p.z) || 1) : -99;
     if (!up) {
       if (!c.was && abs(a.ang) * a.D < 5 && c.speed < want + 9) out.action = c.arms[0].state === 'down' && c.arms[0].rest <= 0;
-      if (a.D < REACH[0] || abs(a.ang) > 1.2 || !front) k.fire = false; return;
+      if (a.D < REACH[0] || abs(a.ang) > 1.2 || !front) k.fire = out.action = false; return;
     }
-    const goal = 2 + min(1, c.speed / 20) + clamp(k.miss * off(S, a.D), -9, 9); out.action = !(q > 0.99 || (q > 0.06 && past > goal));
+    const goal = 2 + min(1, c.speed / 20) + clamp(k.miss * off(S, a.D), -9, 9); out.action = !(q > 0.99 || (q > (m.size > 1 ? 0.155 : 0.06) && past > goal));
     if (S && !k.fk && soon < REACT[S] && past < goal - 9 && !late && m.rand() < dt * [0, 3, 8][S]) { out.fake = k.fk = true; k.fire = false; k.pl = 0; } // no time for this one: keep the ball
     if (abs(a.ang) > 0.7) { out.fake = true; k.fire = false; } return;
   }

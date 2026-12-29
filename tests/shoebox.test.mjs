@@ -89,6 +89,42 @@ test('shoebox: bot matches finish, stay in the box, and run far quicker than the
     assert.ok(pts / T > 8 && pts / T < 40, `${pts / T}`); assert.ok((shots + slams) / T > 6.5); assert.ok(v / n > 14); }
 });
 
+// ── how the computer drives ──
+const bots = (skill, seed, size = 1, o = {}) => { const m = new Match({ size, skill, seed, humans: [], ...o }); m.phase = 'play'; m.events.length = 0; return m; };
+const put = (c, x, z, a = 0) => { Object.assign(c.p, { x, y: 0, z }); Object.assign(c.v, { x: 0, y: 0, z: 0 }); c.a = a; };
+const until = (m, s, inp, stop) => { for (let i = 0; i < s / STEP; i++) { m.step(typeof inp === 'function' ? inp(m) : inp); if (stop(m)) return true; } return false; };
+test('bots: a zip goes where you are heading, and turning when they crouch still beats it', () => {
+  const rate = (turn) => { let n = 0; for (let seed = 1; seed < 25; seed++) { const m = bots(2, seed, 1, { humans: [0] }), [c, r] = m.cars, up = seed % 2 ? 1 : -1; put(c, -20 + seed % 5, -10 * up, up * 1.57); put(r, -4, 0, Math.PI); m.grab(c); c.safe = 0; c.free = false; let way = { x: 0, z: up * 0.9 }, seen = 0;
+    until(m, 1.4, (m) => { if (r.tell > 0) seen += STEP; if (turn && seen > 0.15) way = { x: -0.7, z: -0.7 * up }; return [{ aim: way, btn: false }, idle]; }, () => m.ball.holder === r || c.p.z * up > 18); n += m.ball.holder === r; } return n / 24; };
+  const straight = rate(false), turned = rate(true); console.log(`taken off someone who drives on ${straight.toFixed(2)}, off someone who turns away at the crouch ${turned.toFixed(2)}`); assert.ok(straight > 0.5 && turned < straight * 0.6);
+});
+test('bots: with a clear road they take the kicker, at every level', () => {
+  for (const skill of [0, 1, 2]) for (const z of [-15, 0, 15]) { const m = bots(skill, 7 + z), [c, r] = m.cars; r.bot = null; put(c, 2, z); put(r, -36, 0); m.grab(c); assert.ok(until(m, 4, idle, () => m.score[0] > 0 || seen(m, 'shoot')), `level ${skill} from ${z}`); if (skill) assert.ok(until(m, 4, idle, () => m.score[0] > 0) || seen(m, 'miss')); }
+});
+test('bots: nobody sits on a shot, however near the hoop', () => {
+  for (const skill of [0, 1, 2]) for (let seed = 1; seed < 12; seed++) { const m = bots(skill, seed), [c, r] = m.cars; r.bot = null; put(r, -30, 10); put(c, H.x - 1 - seed / 2, seed % 3); m.grab(c); c.loading = true; c.loadT = 0; assert.ok(until(m, 2.4, idle, () => seen(m, 'shoot')), `level ${skill}, ${seed}`); }
+});
+test('bots: somebody who holds a shot for ever gets robbed', () => {
+  for (const rules of ['classic', 'blocks', 'tow']) for (const skill of [0, 1, 2]) { const m = bots(skill, 5, 1, { humans: [0], rules }), [c, r] = m.cars; put(c, 8, 4); put(r, 25, -4, Math.PI); m.grab(c); assert.ok(until(m, 6, { aim: null, btn: true }, () => m.ball.holder === r), `${rules} ${skill}`); }
+});
+test('bots: they beat the buzzer, and wait a moment for the double points', () => {
+  let shots = 0, doubles = 0; for (let seed = 1; seed < 9; seed++) {
+    { const m = bots(2, seed), [c, r] = m.cars; r.bot = null; put(r, -36, 10); put(c, -5, 4); m.grab(c); m.clock = 1.05; m.score = [2, 4]; shots += until(m, 1.2, idle, () => seen(m, 'shoot')); }
+    { const m = bots(2, seed), [c, r] = m.cars; r.bot = null; put(r, -36, 10); put(c, 14, 16); m.grab(c); m.clock = PACE.double + 1.6; until(m, 6, idle, () => m.score[0] > 0); doubles += m.score[0] >= 4; } }
+  assert.ok(shots >= 7, `${shots} of 8 before the buzzer`); assert.ok(doubles >= 6, `${doubles} of 8 for double`);
+});
+test('bots: they are off up the court before the net has thrown the ball back', () => {
+  const m = bots(2, 3), [c, r] = m.cars; r.bot = null; put(r, 30, 0); put(c, -33, 0, Math.PI); Object.assign(m.ball.p, { x: -H.x, y: 8, z: 0 }); m.ball.last = r; m.basket(1); until(m, 3, idle, () => m.ball.holder); assert.equal(m.ball.holder, c); assert.ok(c.p.x > -18, `caught it at ${c.p.x}`);
+});
+test('bots: 2v2, they leave the ball to a person who is there first, and pass to one who is open', () => {
+  { const m = bots(2, 4, 2, { humans: [0] }), [p, c, r, q] = m.cars; r.bot = q.bot = null; put(p, -4, 0); put(c, -12, 0); put(r, 36, 20); put(q, 36, -20); Object.assign(m.ball.p, { x: 4, y: 1.65, z: 0 }); Object.assign(m.ball.v, { x: 0, y: 0, z: 0 }); until(m, 1.2, () => [{ aim: { x: 0.6, z: 0 }, btn: false }, idle, idle, idle], () => m.ball.holder); assert.equal(m.ball.holder, p); until(m, 1.5, () => [idle, idle, idle, idle], () => false); assert.equal(m.ball.holder, p); assert.ok(c.p.x > 5, `goes to get open: ${c.p.x}`); }
+  let n = 0; for (let seed = 1; seed < 9; seed++) { const m = bots(2, seed, 2, { humans: [0] }), [p, c, r, q] = m.cars; r.bot = q.bot = null; put(p, 13, 17); put(c, -8, -8); put(r, 1, -9); put(q, 14, -14); m.grab(c); c.safe = 0; until(m, 1.5, () => [idle, idle, idle, idle], () => seen(m, 'pass')); n += seen(m, 'pass'); } assert.ok(n >= 5, `${n} of 8 passed`);
+});
+test('bots: any memory will do, at any moment, and it stays plain and small', () => {
+  for (const rules of ['classic', 'blocks', 'tow']) { const m = new Match({ size: 2, skill: 2, allBots: true, seed: 9, rules }); let most = 0; for (let i = 0; i < 40 / STEP; i++) { m.step(); m.events.length = 0; if (i % 97 === 0) m.cars[(i / 97) % 4].bot = i % 2 ? {} : { mode: '', t: 0, seed: 0.5 };
+    if (i % 50 === 0) for (const c of m.cars) { most = Math.max(most, JSON.stringify(c.bot, (k, v) => typeof v === 'number' ? +v.toFixed(4) : v).length); for (const [k, v] of Object.entries(c.bot)) assert.ok(/^[a-zA-Z]\w{0,15}$/.test(k) && (typeof v === 'string' || Number.isFinite(v) || (k === 'at' && Number.isFinite(v.x + v.z))), `${k}: ${v}`); assert.ok(!c.out.aim || Number.isFinite(c.out.aim.x + c.out.aim.z)); } } assert.ok(most < 260, `${most}`); }
+});
+
 test('the echo fits whatever rate the phone plays sound at', async () => {
   const { Desk } = await import('../sound/desk.js'), make = (n, len, rate) => { const c = Array.from({ length: n }, () => new Float32Array(len)); return { numberOfChannels: n, length: len, sampleRate: rate, getChannelData: (i) => c[i] }; };
   const b = make(2, 441, 44100); b.getChannelData(1).fill(0.5); const f = (rate) => Desk.prototype.fit.call({ ctx: { sampleRate: rate, createBuffer: make } }, b);

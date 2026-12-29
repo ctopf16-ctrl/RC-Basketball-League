@@ -5,8 +5,8 @@ import { PUSH, REACT, HOOPS, flat, clamp, out, due, job, canFlip, drive, weave, 
 const { abs, hypot, min, max, sign, sqrt, exp, PI } = Math, G = BALL.gravity, REST = 0.6 + BALL.radius; // REST: how high the ball sits on a car
 
 //                   rookie pro  all-star
-export const MISS  = [9.5, 7.5, 6];        // how far long or short their shots drift. Close in it is less, from far out more
-export const THUMB = [0.06, 0.04, 0.025]; // Pop Shot: how many seconds off they hit the ball. It matters most while it is still shooting up
+export const MISS  = [13, 10, 7.3];       // how far long or short their shots drift. Close in it is less, from far out more
+export const THUMB = [0.11, 0.06, 0.03]; // Pop Shot: how many seconds off they hit the ball. It matters most while it is still shooting up
 export const WIDE  = [4.2, 3.2, 2.4];     // how far to the side of the middle they still think is lined up
 const BACK  = [0.3, 0.7, 0.95];    // how often they think of throwing it over their shoulder
 const SPOT  = [0.4, 0.7, 0.9];     // how often they see a pass that is on
@@ -55,7 +55,7 @@ function pick(m, c, D) {
 }
 function carryFlip(m, c, dt) {
   const k = c.bot, S = m.skill, b = m.ball, { hoop, D, ang, front, side } = look(m, c), v = c.speed;
-  if (job(k, 'ball') || k.miss === undefined) { roll(m, k); Object.assign(k, { since: m.time, sd: 0, pl: 0, off: -99, trick: m.rand() < BACK[S] }); }
+  if (job(k, 'ball') || k.miss === undefined) { roll(m, k); Object.assign(k, { since: m.time, sd: 0, pl: 0, off: -99, go: 0, gt: 0, trick: m.rand() < BACK[S] }); }
   const soon = danger(m, c), hurry = soon < REACT[S] + 0.15, late = m.time - k.since > 7 || last(m), ready = canFlip(c) && b.holdT > FLIPSHOT.wait + 0.01 && c.p.y < 3, aim = target(k, drift(S, D)), was = k.off;
   if (milk(m, c, dt)) return;
   if (share(m, c, dt, max(0.25, worth(S, max(17, D)) - (hurry ? 0.7 : k.tight > 1.5 ? 0.35 : 0)))) return;
@@ -74,7 +74,9 @@ function carryFlip(m, c, dt) {
   const past = reach(max(0, v)) - D - aim; k.off = past; // how much too far it would go right now
   // in no trouble, they slow down early enough to be at the right speed when they get there. From too close it is the speed for right here
   const near = front && D < k.sd + 9; weave(m, c, near || D > 52 ? hoop.x : hoop.x - sign(hoop.x) * 8, near ? hoop.z : 0, dt);
-  if (near && abs(k.wa || 0) < 0.5 && (soon > 0.3 || side < 9)) { drive(m, c, hoop.x, hoop.z); }
+  // in range: stop dodging, turn in and shoot. There is time for it before anybody gets here, or there never will be
+  if (near && !(k.go > m.time) && due(k, 'gt', dt, [0.4, 0.25, 0.12][S]) && (abs(ang) / 2.3 < soon + 0.1 || m.time - k.since > 2.5)) k.go = m.time + 1.1;
+  if (near && k.go > m.time) drive(m, c, hoop.x, hoop.z);
   const go = speedFor(max(13.5, min(D, k.sd) + aim)), want = D > k.sd ? sqrt(go * go + 24 * (D - k.sd)) : go; // the speed to be at now
   if (front && D < 54) { if (v > want + 4 && D < k.sd + 2) out.throttle = -0.7; else out.throttle = min(out.throttle, max(0.12, want / (CAR.maxSpeed * CAR.carrySpeed))); }
   if (!ready || !front || D > 55) return;
@@ -131,7 +133,7 @@ function carryPop(m, c, dt) {
   // pop it early, while driving, if it can come down where it should before anybody is here
   if (front && c.p.y < 2.5 && D < 62 && ready && b.holdT > POPSHOT.wait + 0.01 && due(k, 'pl', dt, [0.24, 0.14, 0.08][S])) {
     const q = look2(m, c, D, soon), three = m.score[1 - c.team] - m.score[c.team] === 3 && m.clock < 15 && !m.overtime && D < 36 ? 9 : 0, need = last(m) ? -1 : (k.want + three - held * 0.08) * (soon < 0.6 ? 0.5 : nearest(foes(m, c), c.p)[1] < 22 ? 0.8 : 1); // holding on to it with a rival next to us is no safer
-    if (q.v > need && abs(ang) < q.t * 1.1 + WIDE[S] / D) { out.action = true; out.throttle = k.thr = q.thr; k.sd = q.sd; }
+    if (q.v > need && abs(ang) < q.t * 1.4 + WIDE[S] / D) { out.action = true; out.throttle = k.thr = q.thr; k.sd = q.sd; }
   }
 }
 
@@ -148,6 +150,6 @@ function guard(m, c, dt) {
       if (k.mode === 'def' && m.time > k.up && k.go && canFlip(c) && c.grounded && strike(c, h, 3.4) >= 0) { team(m, c, dt, { want: 26 }); flip(m, c); k.go = false; return; }
     } else k.up = 0;
   } else k.up = 0;
-  team(m, c, dt, { want: 26, nerve: 1.1, near: 22, far: 39 });
+  team(m, c, dt, { want: 26, nerve: [1.5, 1.4, 1.1][S], near: 22, far: 39 });
 }
 export function trick(m, c, dt) { if (m.owner !== c) guard(m, c, dt); else if (m.shot === 'flip') carryFlip(m, c, dt); else carryPop(m, c, dt); }

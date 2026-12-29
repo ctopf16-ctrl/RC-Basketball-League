@@ -37,7 +37,8 @@ export const RULES = {
   cheer: 1.8, wreck: 42,       // seconds to enjoy a basket, and how hard a crash must be to stun
 };
 
-// Computer drivers, one number for each level.
+// Computer drivers, one number for each level. How clever they are is at the top of bots.js (WIT).
+// Only `bend` is still used here. The other rows belong to the drivers from before, which tools/arena.mjs plays the new ones against.
 export const BOT = {
   miss: [0.3, 0.1, 0.045], lag: [0.32, 0.16, 0.06], air: [0.15, 0.6, 1], brake: [0.8, 0.95, 1],
   bend: [0, 0.25, 0.5],         // how much of the shot help they get. You get all of it

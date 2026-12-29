@@ -4,9 +4,9 @@ import { PUSH, REACT, HOOPS, flat, clamp, out, due, job, drive, weave, danger, t
 const { abs, hypot, max, min, sin, cos, sign } = Math;
 
 //               rookie pro  all-star
-export const MISS  = [8.2, 6, 4.2];       // how far long or short a shot can be from 25 away. Closer in it is less, from far out more
+const MISS  = [8.2, 6, 4.2];       // how far long or short a shot can be from 25 away. Closer in it is less, from far out more
 const MOVE  = [6, 18, 30];         // how fast they dare to be going as they shoot
-const HURRY = [0.35, 0.55, 0.65];  // with a rival close, points they think another second of driving costs them
+const HURRY = [0.45, 0.7, 1.1];    // with a rival close, points they think another second of driving costs them
 
 // How good is a shot from here? Points it is worth on average
 export function worth(m, c, D) { const S = m.skill, off = MISS[S] * (0.45 + D / 45), p = clamp(1.05 - off / 14 - max(0, D - 44) / 14, 0.05, 0.96); return D < 13 ? 0 : p * (D > THROW.threeLine + 0.5 ? 3 : 2); }
@@ -47,4 +47,4 @@ function carry(m, c, dt) {
   if (front && c.p.y < 3 && a.D > 14 && a.D < 53 && abs(a.ang) < 0.45 && (late || here > there)) { k.fire = true; return carry(m, c, 0); }
   let x = k.sx, z = k.sz; if (flat(c.p, { x, z }) < 6 || (a.D < k.sd + 4 && front)) { x = hoop.x; z = hoop.z; } weave(m, c, x, z, dt);
 }
-export function aim(m, c, dt) { if (m.owner === c) carry(m, c, dt); else team(m, c, dt, { want: 26 }); }
+export function aim(m, c, dt) { if (m.owner === c) carry(m, c, dt); else team(m, c, dt, { want: 26, nerve: [1, 1, 0.87][m.skill] }); }

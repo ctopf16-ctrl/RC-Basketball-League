@@ -10,10 +10,11 @@ import { BOX, CAR, HOOP, SHOT, ZIP, HOT, PACE, SLAM, GRAVITY } from './config.js
 import { HOOPS, RAMPS, HILLS, BUMPERS, flat, wrap, clamp, inside, ground, onRamp } from './sim.js';
 const { abs, cos, sin, atan2, hypot, max, min, sign, sqrt, tanh, PI } = Math;
 //             Rookie Pro  All-star
-const PUSH = [0.77, 0.91, 1];     // how much of the stick they use
+const PUSH = [0.8, 0.91, 1];      // how much of the stick they use
 const LOOK = [0.2, 0.13, 0.08];   // seconds between two looks at the court
 const HAND = [0.25, 0.132, 0.115]; // how far out their timing usually is on a shot, in seconds
-const NOSE = [1.15, 0.33, 0.25];   // seconds they line up a zip before they go for it
+const NOSE = [1.5, 0.33, 0.25];   // seconds they line up a zip before they go for it...
+const DUO = [0.57, 1, 1];         // ...times this in Block Party 2v2, where waiting that long only gives the other side a free road
 const FROM = [0.2, 0.19, 0.17];   // they let a zip go from this many seconds away at the least, so there is time to turn out of it...
 const STUCK = [1.2, 0.8, 0.5];    // ...unless you let them sit next to you this much longer
 const CUT = [0.6, 0.85, 1];       // how far they go to cut you off instead of chasing you
@@ -203,7 +204,7 @@ function guard(m, c, k, h, dt, look) {
   // would a zip land? Their place after the crouch, then who meets whom
   if (d > 26 || h.slam || c.rest > 0 || high(c) > 0.5 || abs(c.p.y - h.p.y) > 3) { k.nerve = max(0, (k.nerve || 0) - dt); return; }
   k.nerve = (k.nerve || 0) + dt * (h.loading ? 1.6 : 1); const T = ZIP.tell, L = LEAD[S], x = h.p.x + h.v.x * T * L - c.p.x, z = h.p.z + h.v.z * T * L - c.p.z, l = hypot(x, z) || 1, q0 = max(0, 1 - 4.5 / l), X = x * q0, Z = z * q0, vx = h.v.x * L, vz = h.v.z * L; let t = 0; for (let i = 0; i < 4; i++) t = max(0, (hypot(X + vx * t, Z + vz * t) - 3.6) / ZIP.speed);
-  const need = NOSE[S] * (1 - TIDE.nose * tide(m, c)); if (t > ZIP.time - 0.03 || h.safe > T + t || k.nerve < need + (t < FROM[S] && !h.loading ? STUCK[S] : 0) || off(c.a, x + vx * t, z + vz * t) > 1.2 || c.was || !clear(c, x + vx * t, z + vz * t, l)) return;
+  const need = NOSE[S] * (m.rules.vault && m.size > 1 ? DUO[S] : 1) * (1 - TIDE.nose * tide(m, c)); if (t > ZIP.time - 0.03 || h.safe > T + t || k.nerve < need + (t < FROM[S] && !h.loading ? STUCK[S] : 0) || off(c.a, x + vx * t, z + vz * t) > 1.2 || c.was || !clear(c, x + vx * t, z + vz * t, l)) return;
   const q = hypot(x + vx * t, z + vz * t) || 1; k.tell = T; k.at = { x: (x + vx * t) / q, z: (z + vz * t) / q };
 }
 

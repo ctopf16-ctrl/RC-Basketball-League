@@ -12,6 +12,7 @@ export const FUSSY  = [1.5, 1.7, 1.8];     // points a chance has to be worth at
 export const LATE   = [0.42, 0.32, 0.16];  // seconds to see the rim, a lob or a rival in the air
 export const SLOPPY = [0.35, 0.2, 0.08];   // how often they jump for a lob a good deal too late
 export const LEAP   = [0.4, 0.5, 0.66];    // how often they go up for a block when they could
+export const SURE   = [0.55, 0.8, 1];       // how often they wait until the jump really gets to the rim. Otherwise they just go, and may come up short
 export const DISH   = [0.25, 0.45, 0.8];   // how often they see a rival coming in mid-air and give the ball away in time
 export const SHOW   = [0.12, 0.3, 0.5];    // how often they add a flip for a point when there is time for one
 export const NERVE  = [1, 1.25, 0.85];     // patience before they flip for the ball, next to the other games
@@ -51,7 +52,7 @@ function soloWorth(m, c, go) {
 // ── with the ball ──
 function plan(m, c) { // a new way to the hoop: how far out to take off
   const k = c.bot, S = m.skill, near = 15 + 7 * m.rand(), far = THROW.threeLine + 0.8 + 2 * m.rand(), more = late(m) < 12 && m.score[1 - c.team] - m.score[c.team] > 2 ? 1 : 0;
-  Object.assign(k, { seen: 0, eye: m.rand() < DISH[S] ? 1 : 0, show: m.rand() < SHOW[S] ? 1 + (m.rand() < 0.3 ? 1 : 0) : 0, out: false, go: soloWorth(m, c, far) + more > soloWorth(m, c, near) + 0.25 ? far : near, slip: LATE[S] * (0.6 + m.rand() * 0.7) });
+  Object.assign(k, { seen: 0, sure: m.rand() < SURE[S] ? 1 : 0, eye: m.rand() < DISH[S] ? 1 : 0, show: m.rand() < SHOW[S] ? 1 + (m.rand() < 0.3 ? 1 : 0) : 0, out: false, go: soloWorth(m, c, far) + more > soloWorth(m, c, near) + 0.25 ? far : near, slip: LATE[S] * (0.6 + m.rand() * 0.7) });
 }
 function give(m, c, side) { const h = HOOPS[c.team]; drive(m, c, h.x, h.z); out.action = false; out.side = side; c.bot.wait = 0.3; }
 // Lob it, pass it or keep it? True when it is gone. need: points it has to be worth
@@ -70,7 +71,7 @@ function carry(m, c, dt) {
   if (k.up) { k.up = false; plan(m, c); } // that didn't work: again
   const held = m.time - k.since, soon = danger(m, c), keep = left < 7 && m.score[c.team] > m.score[1 - c.team] && S > 0 && D > 24; k.hot = soon < REACT[S] + 0.1; // keep: ahead with seconds to go
   if (c.dunk.squat) { // all the way down, and let go where the jump gets there
-    drive(m, c, h.x, h.z); const at = flight(c, c.dunk.squat, 0, S ? max(0.15, k.slip - 0.1) : k.slip); out.throttle = 1; k.sq = (k.sq || 0) + dt; out.action = !((c.dunk.squat > 0.97 && at >= 0 && D < k.go + 0.5) || D < 12.5 || D > 62 || k.sq > 1.7 || (k.hot && at >= 0 && D < THROW.threeLine) || (left < 0.35 && c.dunk.squat > 0.4)); return;
+    drive(m, c, h.x, h.z); const at = flight(c, c.dunk.squat, 0, S ? max(0.15, k.slip - 0.1) : k.slip); out.throttle = 1; k.sq = (k.sq || 0) + dt; out.action = !((c.dunk.squat > 0.97 && (at >= 0 ? D < k.go + 0.5 : !k.sure && D < k.go + 6)) || D < 12.5 || D > 62 || k.sq > 1.7 || (k.hot && at >= 0 && D < THROW.threeLine) || (left < 0.35 && c.dunk.squat > 0.4)); return;
   }
   if (m.ball.holdT > 0.27 && due(k, 'look', dt, mates(m, c).some((o) => !o.bot) ? min(LOOK[S], 0.2) : LOOK[S])) { // a press sooner than that does nothing. With a person along they look up more often
     if (!k.out && D > 40) plan(m, c); const mine = soloWorth(m, c, k.go), need = left < 3 ? 0.4 : max(0.7, FUSSY[S] - max(0, held - 1) * 0.25 - (k.hot ? 0.5 : 0)); k.mine = mine;

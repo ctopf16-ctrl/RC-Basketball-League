@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Match, STEP, shell, strike, moveBall, aim, flight, send, preview } from '../bigair/js/sim.js';
 import { HOOP, CAR, BALL, HIT } from '../bigair/js/config.js';
+import { think } from '../bigair/js/bots.js';
 const idle = { x: 0, y: 0, jump: false, jets: false };
 const run = (m, s, inp = idle, each) => { for (let i = 0; i < s / STEP; i++) { m.step(typeof inp === 'function' ? inp(m) : inp); each && each(m); } };
 const free = () => { const m = new Match({ practice: true, seed: 4 }); m.phase = 'play'; return m; };
@@ -78,4 +79,34 @@ test('better bots score more against a parked car', () => {
 });
 test('nobody knocks a clean hit into their own hoop', () => {
   for (const team of [0, 1]) { const dir = team ? -1 : 1; for (let x = -26; x < 10; x += 1) for (const s of [15, 22, 30, 38, 46]) for (const ny of [0, 0.4, 0.7]) { const p = { x: x * dir, y: 6 }, v = send(p, { x: 0, y: 0 }, { x: -Math.sqrt(1 - ny * ny) * dir, y: ny }, { x: -s * dir, y: 0 }, team, false); if (v) assert.notEqual(flight(p, v).side, -dir); } }
+});
+
+// ── the computer drivers ──
+// A match with only computer drivers, already going. The ones not named are parked behind the play.
+const scene = (skill, seed, { size = 1, ball, v = [0, 0], cars }) => { const m = new Match({ size, skill, seed, allBots: true }); m.phase = 'play'; m.cars.forEach((c, i) => { const p = cars[i]; if (p) { c.p.x = p[0]; c.p.y = p[1] ?? CAR.ride; } }); Object.assign(m.ball.p, { x: ball[0], y: ball[1] }); Object.assign(m.ball.v, { x: v[0], y: v[1] }); return m; };
+const park = (m, ...ids) => { for (const i of ids) { m.cars[i].bot = null; m.cars[i].human = true; } };
+test('computer drivers knock away a ball that is dropping into their own ring', () => {
+  const saved = [0, 1, 2].map((skill) => { let n = 0; for (let seed = 1; seed <= 30; seed++) { const m = scene(skill, seed, { ball: [-14, 20], v: [-13.5, 16], cars: [[-22], [30]] }); park(m, 1); run(m, 2.6); n += m.score[1] === 0; } return n; });
+  const m = scene(0, 1, { ball: [-14, 20], v: [-13.5, 16], cars: [[20], [30]] }); park(m, 0, 1); run(m, 2.6); assert.equal(m.score[1], 2, 'left alone it goes in');
+  console.log('saves out of 30 by level', saved.join(' ')); assert.ok(saved[2] >= 20 && saved[2] > saved[0]);
+});
+test('they leave a shot alone that is going in', () => {
+  for (const skill of [0, 1, 2]) for (let seed = 1; seed <= 6; seed++) { const m = scene(skill, seed, { size: 2, ball: [14, 20], v: [13.5, 16], cars: [[20], [4], [-30], [-20]] }); park(m, 2, 3); let hits = 0; run(m, 2.4, idle, () => { hits += m.events.splice(0).filter((e) => e.type === 'hit' && m.score[0] === 0).length; }); assert.equal(m.score[0], 2); assert.equal(hits, 0); }
+});
+test('on the wrong side of the ball they go round it, never at their own ring', () => {
+  for (const skill of [0, 1, 2]) for (let seed = 1; seed <= 8; seed++) { const m = scene(skill, seed, { ball: [-8, BALL.radius], cars: [[6], [40]] }); park(m, 1); run(m, 6); assert.equal(m.score[1], 0); assert.ok(m.cars[0].stats.hits > 0); }
+});
+test('in twos one goes for the ball and the other covers', () => {
+  let both = 0, open = 0, n = 0; for (const seed of [1, 2, 3]) { const m = new Match({ size: 2, skill: 1, seed, minutes: 1, allBots: true }); run(m, 60, idle, () => { m.events.length = 0; if (m.phase !== 'play') return; for (const t of [0, 1]) { const mine = m.cars.filter((c) => c.team === t), b = m.ball.p, d = t ? -1 : 1; n++; both += mine.every((c) => Math.hypot(c.p.x - b.x, c.p.y - b.y) < 8); open += mine.every((c) => (c.p.x - b.x) * d > 2); } }); }
+  console.log(`both on the ball ${(both / n * 100).toFixed(1)}%, nobody behind it ${(open / n * 100).toFixed(1)}%`); assert.ok(both < n * 0.06 && open < n * 0.25);
+});
+test('a person who is on the ball gets it to themselves', () => {
+  for (let seed = 1; seed <= 6; seed++) { const m = scene(1, seed, { size: 2, ball: [0, BALL.radius], cars: [[-7], [-10], [40], [44]] }); park(m, 0, 2, 3); let hits = 0; run(m, 1, idle, () => { hits += m.events.splice(0).filter((e) => e.type === 'hit' && e.car === m.cars[1]).length; }); assert.equal(hits, 0); }
+});
+test('they flip to shoot, and the better ones more often', () => {
+  const n = [0, 1, 2].map((skill) => { let f = 0; for (const seed of [1, 2]) { const m = new Match({ skill, seed, minutes: 2, allBots: true }); run(m, 120, idle, () => { for (const e of m.events.splice(0)) f += e.type === 'flip'; }); } return f; }); console.log('flips by level', n.join(' ')); assert.ok(n[0] > 8 && n[2] > n[0]);
+});
+test('a driver can start with an empty head, and what it remembers is plain data', () => {
+  const m = new Match({ size: 2, skill: 2, seed: 5, allBots: true }); run(m, 12, idle, () => { m.events.length = 0; }); for (const c of m.cars) c.bot = {}; run(m, 8, idle, () => { m.events.length = 0; });
+  for (const c of m.cars) { assert.deepEqual(JSON.parse(JSON.stringify(c.bot)), c.bot); assert.ok(JSON.stringify(c.bot).length < 700); const o = think(m, c, STEP); assert.ok(Number.isFinite(o.x + o.y)); }
 });

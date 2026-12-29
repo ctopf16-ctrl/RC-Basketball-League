@@ -216,7 +216,8 @@ Every game has its own `js/config.js` tuning sheet (High Rise shares Night Court
 - `js/carmodel.js`: the car's shape, built from code
 - `js/sim.js`: physics and rules
 - `js/dunk.js`: the rules of the dunk games: jumping, the ramps, the slam, the lob and the block. `js/props.js` draws the ramps and the glow on the rim
-- `js/bots.js`: computer drivers
+- `js/brain.js`: what every computer driver knows: driving, cutting off, when to go for the ball, passing, getting open. The rows at the top are the three levels (Easy, Medium, Hard). What they do with the ball is a file for each way to play: `brain-aim.js` (Long Shot), `brain-trick.js` (Flip Shot and Pop Shot), `brain-dunk.js` (Jump Slam and Ramp Slam) and `brain-oop.js` (Alley-Oop). `js/bots.js` only picks one
+- `tools/arena.mjs`: plays the computer drivers against each other, or against the ones from before they were redesigned, to see whether a change made them better: `node tools/arena.mjs aim new:2 new:1 size=2`
 - `js/render.js`: court, crowd, effects, camera
 - `index.html`, `css/style.css`: the start screen and Other games, a tile for each game. The four colours are `--type-classic`, `--type-dunk`, `--type-sticks` and `--type-street`, and the pictures are in `pics/`. `css/setup.css` is the page behind each rooftop game, and `js/pages.js` handles Back and the settings every game shares
 - `js/main.js`, `js/input.js`: menus and HUD, controls

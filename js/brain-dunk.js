@@ -17,7 +17,7 @@ export const DODGE = [0.12, 0.4, 0.7];          // how often they roll or flip a
 export const BOOST = [0.45, 0.8, 1];            // Ramp Slam: how often they flip for speed on a straight bit
 export const HURRY = [0.22, 0.27, 0.3];         // points they think a second costs them, with nobody near...
 export const CALM = [1.2, 1.8, 1], CALMER = [1, 0.8, 0.9];    // Jump Slam, Ramp Slam: how long they wait before going for the ball, on top of what brain.js says
-export const HOME = [0.5, 0.5, 0.6], STAY = [0, 0, 0]; // Ramp Slam: how often they stay home and wait behind the ramp, to go up with them, instead of coming out to meet them
+export const HOME = [0.5, 0.5, 0.6], STAY = [0.15, 0.3, 0.3]; // Ramp Slam: how often they stay home and wait behind the ramp, to go up with them, instead of coming out to meet them
 const PRESS = 0.35;                      // ...this much more with a rival on them...
 const CROWD = 0.35;                      // ...and this much for each extra rival there is: with six cars about, nothing gets better by waiting
 

@@ -7,15 +7,15 @@ const { abs, hypot, max, min, sin, cos } = Math, G = WORLD.gravity, lerp = (a, b
 
 //                    rookie pro  all-star
 export const LOOK   = [0.4, 0.26, 0.16];   // seconds between two looks at what to do with the ball
-export const SPOT   = [0.2, 0.3, 0.55];    // how often a look finds the lob or the pass that is there
+export const SPOT   = [0.12, 0.25, 0.5];   // how often a look finds the lob or the pass that is there
 export const FUSSY  = [1.5, 1.7, 1.8];     // points a chance has to be worth at first. It drops the longer they have the ball
-export const LATE   = [0.45, 0.36, 0.18];  // seconds to see the rim, a lob or a rival in the air
-export const SLOPPY = [0.35, 0.2, 0.08];   // how often they jump for a lob a good deal too late
-export const LEAP   = [0.34, 0.46, 0.6];   // how often they go up for a block when they could
-export const SURE   = [0.65, 0.9, 1];      // how often they wait until the jump really gets to the rim. Otherwise they just go, and may come up short
-export const DISH   = [0.2, 0.4, 0.75];    // how often they see a rival coming in mid-air and give the ball away in time
+export const LATE   = [0.48, 0.4, 0.18];   // seconds to see the rim, a lob or a rival in the air
+export const SLOPPY = [0.35, 0.24, 0.08];  // how often they jump for a lob a good deal too late
+export const LEAP   = [0.34, 0.44, 0.55];  // how often they go up for a block when they could
+export const SURE   = [0.7, 0.85, 1];      // how often they wait until the jump really gets to the rim. Otherwise they just go, and may come up short
+export const DISH   = [0.2, 0.35, 0.75];   // how often they see a rival coming in mid-air and give the ball away in time
 export const SHOW   = [0.12, 0.3, 0.5];    // how often they add a flip for a point when there is time for one
-export const NERVE  = [1.35, 1.4, 1];      // patience before they flip for the ball, next to the other games
+export const NERVE  = [1.35, 2.1, 1];      // patience before they flip for the ball, next to the other games
 
 const late = (m) => m.overtime || m.practice ? 99 : m.clock; // seconds left
 
@@ -155,7 +155,7 @@ function guard(m, c, h, dt) {
   // the others watch who runs at the hoop, from where they can still go up for the lob
   const men = foes(m, c).filter((o) => o !== h).sort((a, b) => flat(a.p, own) - flat(b.p, own)), man = men[min(k.rank, men.length) - 1];
   let x = own.x + (h.p.x - own.x) * 0.3, z = own.z + (h.p.z - own.z) * 0.3;
-  if (man && !(D < 30 && k.rank === 1 && flat(man.p, own) > 40)) { const M = flat(man.p, own) || 1, r = clamp(M * 0.5, 9, k.rank > 1 ? 30 : 22) / M, lead = 0.4 * AHEAD[S]; x = own.x + (man.p.x + man.v.x * lead - own.x) * r; z = own.z + (man.p.z + man.v.z * lead - own.z) * r; x += (h.p.x - x) * 0.1; z += (h.p.z - z) * 0.1; }
+  if (man && !(D < 30 && k.rank === 1 && flat(man.p, own) > 40)) { const M = flat(man.p, own) || 1, r = clamp(M * 0.35, 8, k.rank > 1 ? 26 : 14) / M, lead = 0.4 * AHEAD[S]; x = own.x + (man.p.x + man.v.x * lead - own.x) * r; z = own.z + (man.p.z + man.v.z * lead - own.z) * r; x += (h.p.x - x) * 0.1; z += (h.p.z - z) * 0.1; }
   drive(m, c, x, z, { stop: 3, dash: flat(c.p, own) > 40 }); if (flat(c.p, h.p) < 14) steal(m, c, h, dt, NERVE[S] * 1.8);
 }
 function under(m, c) { // their lob is up: whoever is closest goes to where it comes down, the others stay in front of the hoop

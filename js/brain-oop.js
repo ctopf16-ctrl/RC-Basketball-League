@@ -7,15 +7,15 @@ const { abs, hypot, max, min, sin, cos, sign } = Math, G = WORLD.gravity, lerp =
 
 //                    rookie pro  all-star
 export const LOOK   = [0.4, 0.26, 0.16];   // seconds between two looks at what to do with the ball
-export const SPOT   = [0.2, 0.34, 0.6];   // how often a look finds the lob or the pass that is there
+export const SPOT   = [0.2, 0.3, 0.55];    // how often a look finds the lob or the pass that is there
 export const FUSSY  = [1.5, 1.7, 1.8];     // points a chance has to be worth at first. It drops the longer they have the ball
-export const LATE   = [0.42, 0.32, 0.16];  // seconds to see the rim, a lob or a rival in the air
+export const LATE   = [0.45, 0.36, 0.18];  // seconds to see the rim, a lob or a rival in the air
 export const SLOPPY = [0.35, 0.2, 0.08];   // how often they jump for a lob a good deal too late
-export const LEAP   = [0.4, 0.5, 0.66];    // how often they go up for a block when they could
-export const SURE   = [0.55, 0.8, 1];       // how often they wait until the jump really gets to the rim. Otherwise they just go, and may come up short
-export const DISH   = [0.25, 0.45, 0.8];   // how often they see a rival coming in mid-air and give the ball away in time
+export const LEAP   = [0.34, 0.46, 0.6];   // how often they go up for a block when they could
+export const SURE   = [0.65, 0.75, 1];     // how often they wait until the jump really gets to the rim. Otherwise they just go, and may come up short
+export const DISH   = [0.2, 0.4, 0.75];    // how often they see a rival coming in mid-air and give the ball away in time
 export const SHOW   = [0.12, 0.3, 0.5];    // how often they add a flip for a point when there is time for one
-export const NERVE  = [1, 1.25, 0.85];     // patience before they flip for the ball, next to the other games
+export const NERVE  = [1.35, 1.4, 1];      // patience before they flip for the ball, next to the other games
 
 const late = (m) => m.overtime || m.practice ? 99 : m.clock; // seconds left
 const face = (c) => -sign(HOOPS[c.team].x); // from our hoop toward the middle of the court

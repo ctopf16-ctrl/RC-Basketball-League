@@ -9,19 +9,19 @@ import { BOX, CAR, HOOP, RAMP, SHOT, ZIP, HOT, PACE, SLAM, GRAVITY } from './con
 import { HOOPS, RAMPS, flat, wrap, clamp, onRamp } from './sim.js';
 const { abs, cos, sin, atan2, hypot, max, min, sign, sqrt, tanh, PI } = Math;
 //             Rookie Pro  All-star
-const PUSH = [0.75, 0.91, 1];     // how much of the stick they use
+const PUSH = [0.79, 0.91, 1];     // how much of the stick they use
 const LOOK = [0.2, 0.13, 0.08];   // seconds between two looks at the court
-const HAND = [0.23, 0.132, 0.115]; // how far out their timing usually is on a shot, in seconds
-const NOSE = [1.25, 0.33, 0.25];   // seconds they line up a zip before they go for it
+const HAND = [0.22, 0.132, 0.115]; // how far out their timing usually is on a shot, in seconds
+const NOSE = [1, 0.33, 0.25];   // seconds they line up a zip before they go for it
 const FROM = [0.2, 0.19, 0.17];   // they let a zip go from this many seconds away at the least, so there is time to turn out of it...
 const STUCK = [1.2, 0.8, 0.5];    // ...unless you let them sit next to you this much longer
-const CUT = [0.5, 0.85, 1];       // how far they go to cut you off instead of chasing you
-const LEAD = [0.15, 0.55, 0.75];    // how much of your speed they allow for when they pick the way to zip
+const CUT = [0.7, 0.85, 1];       // how far they go to cut you off instead of chasing you
+const LEAD = [0.2, 0.55, 0.75];    // how much of your speed they allow for when they pick the way to zip
 const DASH = [0.2, 0.65, 0.9];   // how often they zip just to get somewhere
 const NOTICE = [0.4, 0.78, 0.9];   // chance they see a zip coming at them
 const REACT = [0.3, 0.18, 0.14];   // and how long that takes
 const RAMPY = [0.5, 0.95, 1];       // how much they like a slam next to a shot
-const CARE = [1, 2.2, 3];       // how wide a berth they give a rival when they have the ball
+const CARE = [1.2, 2.2, 3];       // how wide a berth they give a rival when they have the ball
 const RUN = [-14, -10, -6];        // after a basket against them they run this far past the middle and take the ball there
 const BLOCK = { vault: [0.25, 0.5, 0.75], hook: [0.16, 0.38, 0.56] }; // chance they go for a block at all, once for each try at the hoop
 const LATE = [0.4, 0.22, 0.1];    // at most this many seconds slow on the button
@@ -162,7 +162,7 @@ function plan(m, c, k, D, H, mate, seen) {
   const hold = (live && S > 0 && !m.double && T > PACE.double && T < PACE.double + 2.2 && near > 11), early = hold && kick.t + SLAM.time < T - PACE.double, soon = hold && fly < T - PACE.double;
   if (mate && !(c.safe > 0.6) && held > 0.25) { // a team-mate in a better place?
     const f = 0.5 + flat(mate.p, c.p) / 75, X = clamp(mate.p.x + mate.v.x * f * 0.7, -38, 38), Z = clamp(mate.p.z + mate.v.z * f * 0.7, -22, 22), q = kicker(X, Z, mate.a, s), dx = X - c.p.x, dz = Z - c.p.z, L = hypot(dx, dz) || 1; let lane = 1, better = 1;
-    for (const e of foes) { const ex = e.p.x - c.p.x, ez = e.p.z - c.p.z, u = (ex * dx + ez * dz) / L; if (u > 0 && u < 7 && abs(ex * dz - ez * dx) / L < 4) lane *= 0.4; if (e.p.y < 3) lane *= clamp(0.75 + reach(e, X, Z, 4.5) - f, 0.35, 1); better *= // it can only be picked off right in front of you, or where it lands
+    for (const e of foes) { const ex = e.p.x - c.p.x, ez = e.p.z - c.p.z, u = (ex * dx + ez * dz) / L; if (u > 0 && u < 7 && abs(ex * dz - ez * dx) / L < 4) lane *= 0.4; if (e.p.y < 3) lane *= clamp(1 + reach(e, X, Z, 4.5) - f, 0.35, 1); better *= // it can only be picked off right in front of you, or where it lands
         q.t < 0.6 ? 0.92 : clamp(0.72 + (reach(e, q.x, q.z, 4) - f - q.t + 0.35 + m.rules.protect) * 0.5, 0.42, 0.97); }
     const gain = 2 * RAMPY[S] * better * lane * (1 - blocked(m, mate, f + q.t + SLAM.time, true)) * (1 - 0.06 * (q.t + f)) - max(shot, slam); if (L > 9 && L < 55 && mate.flop <= 0 && !mate.slam && gain > (near > 13 ? 0.2 : q.t < 0.6 && kick.t > 0.7 ? -0.4 : 0.02)) { k.act = 'pass'; return; }
   }

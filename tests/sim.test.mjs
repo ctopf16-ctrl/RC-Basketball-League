@@ -205,7 +205,7 @@ test('after a basket the side that was scored on starts at its own end with the 
     assert.ok(Math.sign(who.p.x) === Math.sign(end) && Math.abs(who.p.x) > 30 && who.f.x * end < 0, 'own end, facing the other hoop'); for (const c of m.cars) if (c.team === other) assert.ok(c.p.x * end > 0);
     const still = m.cars.map(c => ({ ...c.p })); let n = 0; while (m.phase === 'inbound') { m.step({ ...B2, throttle: 1 }); near(); n++; } assert.ok(Math.abs(n * STEP - RESTART.wait) < 0.03);
     m.cars.forEach((c, i) => { const d = Math.hypot(c.p.x - still[i].x, c.p.z - still[i].z); if (c.team === other) assert.ok(d < 0.8, `waits ${d}`); else if (c.human) assert.ok(d > 5, `can drive ${d}`); }); assert.ok(jump < 1, `scorer jumped ${jump}`);
-    assert.equal(m.phase, 'play'); assert.equal(m.ball.holder, who); assert.ok(who.safe > 1); assert.ok(m.clock > t0 - 0.02, 'the clock waits');
+    assert.equal(m.phase, 'play'); assert.equal(m.ball.holder, who); assert.ok(who.safe > 0.4 && who.safe < 1, `safe for a moment, not for long: ${who.safe}`); assert.ok(m.clock > t0 - 0.02, 'the clock waits');
     if (who.human) { m.step({ ...B2, throttle: 1 }); run(m, 0.5, { ...B2, throttle: 1 }); assert.equal(m.ball.holder, who, 'a button held through the wait never throws the ball away'); }
   }
 });

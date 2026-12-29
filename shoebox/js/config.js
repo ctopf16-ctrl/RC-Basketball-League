@@ -13,8 +13,8 @@ export const CAR = {
   radius: 2,
   scoop: 4.3,             // how close a loose ball has to be to hop aboard
   pull: 9, pullForce: 95, // low loose balls inside this distance drift toward you
-  protect: 1.5,           // seconds a fresh carrier can't be robbed
-  freeTime: 3.6, freeLine: 6, // after a basket the other side can't be robbed until they are this far past the middle, or for this long
+  protect: 0.5,           // seconds a fresh carrier can't be robbed
+  freeTime: 1.1, freeLine: 6, // after a basket the other side can't be robbed until they are this far past the middle, or for this long
 };
 export const ZIP = {
   speed: 60,              // the spring lets go
@@ -46,7 +46,7 @@ export const RULES = {
   classic: { reach: ZIP.reach, reachBot: ZIP.reachBot, near: ZIP.near, cone: ZIP.cone, lead: ZIP.lead, protect: CAR.protect },
   // Block Party: an easier zip, and a ramp throws you up to meet a shot or a slam
   blocks: {
-    reach: 7, reachBot: 4.5, near: 26, cone: 0.95, lead: 0.95, protect: 1,
+    reach: 7, reachBot: 4.5, near: 26, cone: 0.95, lead: 0.95, protect: 0.35,
     vault: {
       up: 20, speed: 25,      // how hard the ramp throws you up, and your top speed in the air. Let go of the stick and you hang where you are
       touch: 3.4,             // just being this close to the ball in the air blocks it
@@ -57,7 +57,7 @@ export const RULES = {
   },
   // Junkyard: the car stands its arms on end and stretches them, and the front tyres go up to meet a ball that goes over you (c.hook in sim.js is where they are)
   tow: {
-    reach: 5.6, reachBot: 4.4, near: 23, cone: 0.75, lead: 0.7, protect: 1.3,
+    reach: 5.6, reachBot: 4.4, near: 23, cone: 0.75, lead: 0.7, protect: 0.45,
     hook: {
       over: 5.2,              // the ball has to be this nearly overhead, measured along the floor from the car
       len: 14,                // how far the arms stretch. A shot peaks about 9 above them, so height is no trouble

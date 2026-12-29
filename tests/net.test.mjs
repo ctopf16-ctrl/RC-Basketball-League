@@ -51,7 +51,9 @@ test('a dropped connection stops the match for both, and it picks up again', () 
 });
 for (const [name, Match, o, game] of GAMES) test(`${name}: two friends on one team against the computer`, () => {
   const w = pair(Match, o, game, { humans: [0, 1], size: 2 }), go = goFor(game);
-  try { for (let i = 0; i < 60 * 30; i++) w.frame(1 / 60, [go(0), go(1)]); assert.equal(w.host.m.cars.filter((c) => c.bot).length, 2); assert.ok(w.host.m.cars[0].team === 0 && w.host.m.cars[1].team === 0); assert.deepEqual(w.guest.m.score, w.host.m.score); } finally { w.end(); }
+  try { for (let i = 0; i < 60 * 30; i++) w.frame(1 / 60, [go(0), go(1)]); assert.equal(w.host.m.cars.filter((c) => c.bot).length, 2);
+    for (let i = 0; i < 15 && String(w.guest.m.score) !== String(w.host.m.score); i++) w.frame(1 / 60, [go(0), go(1)]); // the guest is a moment ahead, so it may have just seen a basket the host is about to give
+    assert.ok(w.host.m.cars[0].team === 0 && w.host.m.cars[1].team === 0); assert.deepEqual(w.guest.m.score, w.host.m.score); } finally { w.end(); }
 });
 
 // real play: each side driven by a computer driver's brain, but through the same controls a person has

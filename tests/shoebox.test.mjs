@@ -70,7 +70,7 @@ test('shoebox: driving roughly up a kicker with the ball always slams, at your o
 });
 test('shoebox: play rolls on after a basket and the ball goes to the side that was scored on', () => {
   const m = new Match({ size: 1, seed: 6 }), [c, r] = m.cars; m.phase = 'play'; r.bot = null; Object.assign(c.p, { x: 25, z: 0 }); Object.assign(r.p, { x: 10, z: 12 }); Object.assign(m.ball.p, { x: H.x, y: 8, z: 0 }); m.ball.last = c; m.basket(0); const t0 = m.time, was = m.clock; run(m, 0.1, right); assert.ok(c.v.x !== 0, 'cars keep moving'); while (!m.ball.holder && m.time - t0 < 4) m.step(idle);
-  assert.equal(m.ball.holder, r); assert.ok(m.time - t0 < 2, `${m.time - t0}`); assert.ok(m.clock < was); assert.ok(r.free && r.safe > 1);
+  assert.equal(m.ball.holder, r); assert.ok(m.time - t0 < 2, `${m.time - t0}`); assert.ok(m.clock < was); assert.ok(r.free && r.safe > 0.9 && r.safe < 1.3, `safe for about a second: ${r.safe}`);
 });
 test('shoebox: three in a row catches fire, a rival basket puts it out', () => {
   const m = new Match({ size: 1, seed: 6 }), score = (t) => { m.phase = 'play'; m.basket(t); }; for (let i = 1; i <= HOT.need; i++) { score(0); assert.equal(m.hot, i >= HOT.need ? 0 : -1); } assert.equal(m.events.filter(e => e.lit).length, 1);

@@ -1,9 +1,11 @@
 // Jump Slam and Ramp Slam: nobody shoots, you take the ball up to the rim yourself.
 // A good driver knows before leaving the ground whether it will get there, and whether there is time for a flip. slot() below is that sum, the same one the dots on the screen show a player.
 import { COURT, CAR, FLIP, DUNK, JUMP, RAMPS, THROW, WORLD, HOOP } from './config.js';
-import { PUSH, REACT, AHEAD, CARE, HOOPS, flat, clamp, out, due, job, drive, weave, danger, strike, steal, team, foes, mates, lands, nearest, eta } from './brain.js';
-import { ramps, rise, inReach, canBlock, toward } from './dunk.js';
-const { abs, hypot, max, min, sin, cos, atan2, sqrt, sign, PI } = Math, G = WORLD.gravity, REST = FLIP.time + FLIP.rest + 0.02;
+import { PUSH, REACT, AHEAD, CARE, HOOPS, flat, clamp, out, due, job, drive, weave, danger, strike, steal, team, foes, mates, lands, nearest, eta, from, wing, inside, high } from './brain.js';
+import { ramps, inReach, canBlock, toward } from './dunk.js';
+import { rise, along, wallAt } from '../courts/roof.js';
+const { abs, hypot, max, min, sin, cos, atan2, sqrt } = Math, G = WORLD.gravity, REST = FLIP.time + FLIP.rest + 0.02, wall = {};
+const floor = (x, z) => -high({ x, y: 0, z }), kicks = () => COURT.bumps?.filter((q) => q.kick) || [];
 
 //                  rookie pro  all-star
 export const WILD = [4.5, 2.4, 1];       // how far from the right spot they can take off
@@ -19,15 +21,15 @@ const PRESS = 0.35;                      // ...this much more with a rival on th
 const CROWD = 0.35;                      // ...and this much for each extra rival there is: with six cars about, nothing gets better by waiting
 
 // ── the sum ──
-// Leaving at height y, `along` from the hoop the way it flies and `miss` to the side, at speed sp and vy upwards: when could it slam, after n flips in the air? { from, len }: len is how long that lasts, 0 for never
+// Leaving at height y, with the hoop `ahead` the way it flies and `miss` to the side, at speed sp and vy upwards: when could it slam, after n flips in the air? { from, len }: len is how long that lasts, 0 for never
 const at = { from: 9, len: 0 };
-export function slot(along, miss, y, sp, vy, n = 0, wait = 0) {
+export function slot(ahead, miss, y, sp, vy, n = 0, wait = 0) {
   at.from = 9; at.len = 0; const R = DUNK.reach - 0.3, first = wait + 0.1; if (abs(miss) >= R - 1) return at;
   const lift = y + (n ? DUNK.cost * (n * first + REST * n * (n - 1) / 2) : 0) - DUNK.low - 0.2, up = vy - DUNK.cost * n, q = up * up + 2 * G * lift; if (q < 0) return at;
   const lo = max(0, (up - sqrt(q)) / G), hi = (up + sqrt(q)) / G, push = CAR.airPush * DUNK.push, when = (s) => s <= 0 ? 0 : (sqrt(sp * sp + 2 * push * s) - sp) / push, gone = (t) => sp * t + push * t * t / 2;
-  if (lift < 0 && along - gone(lo) < 6) return at; // up into the net from below
-  const from = max(lo, when(along - sqrt(R * R - miss * miss))), last = first + REST * (n - 1); if (n && from - DUNK.early - 0.03 < last) return at; // that close to the rim the button slams it
-  at.from = max(from, n ? last + REST : wait); at.len = max(0, min(hi, when(along + 2.5)) - at.from); return at;
+  if (lift < 0 && ahead - gone(lo) < 6) return at; // up into the net from below
+  const from = max(lo, when(ahead - sqrt(R * R - miss * miss))), last = first + REST * (n - 1); if (n && from - DUNK.early - 0.03 < last) return at; // that close to the rim the button slams it
+  at.from = max(from, n ? last + REST : wait); at.len = max(0, min(hi, when(ahead + 2.5)) - at.from); return at;
 }
 const fine = (S, len) => clamp(len / SURE[S], 0, 1) * 0.96;
 // How likely is it that somebody gets up there too? x, z: where it leaves from. t: when. air: how long it is up
@@ -43,11 +45,11 @@ const hurry = (m, c) => HURRY[m.skill] + PRESS * clamp((26 - nearest(foes(m, c),
 // ── up in the air ──
 export function air(m, c, dt) { // a flip if there is time, then down through the rim
   const k = c.bot, S = m.skill, h = HOOPS[c.team], D = flat(c.p, h); drive(m, c, h.x, h.z); out.throttle = 1; if (!k.up) { k.up = true; k.seen = 0; k.slip = (0.1 + 0.5 * m.rand()) * LATE[S]; k.show = m.rand() < SHOW[S] ? 1 + (m.rand() < 0.7) : 0; if (m.overtime) k.show = 0; }
-  if (c.dunk.slam >= 0 || c.p.y < 2.6 || c.was || c.flip.t < FLIP.time + FLIP.rest + 0.01) return;
+  if (c.dunk.slam >= 0 || high(c.p) < 2.6 || c.was || c.flip.t < FLIP.time + FLIP.rest + 0.01) return;
   if (inReach(m, c)) { k.seen += dt; if (k.seen > k.slip) out.action = true; return; }
   if (!(k.show > 0) || !due(k, 'at', dt, 0.05)) return;
-  const sp = hypot(c.v.x, c.v.z) || 0.01, along = ((h.x - c.p.x) * c.v.x + (h.z - c.p.z) * c.v.z) / sp, miss = ((h.x - c.p.x) * c.v.z - (h.z - c.p.z) * c.v.x) / sp;
-  if (slot(along, miss, c.p.y, sp, c.v.y, 1, -0.1).len > SURE[S] * 0.8) { k.show--; out.action = true; }
+  const sp = hypot(c.v.x, c.v.z) || 0.01, ahead = ((h.x - c.p.x) * c.v.x + (h.z - c.p.z) * c.v.z) / sp, miss = ((h.x - c.p.x) * c.v.z - (h.z - c.p.z) * c.v.x) / sp;
+  if (slot(ahead, miss, c.p.y, sp, c.v.y, 1, -0.1).len > SURE[S] * 0.8) { k.show--; out.action = true; }
 }
 
 // ── on the ground with it ──
@@ -56,14 +58,14 @@ function dodge(m, c, dt, straight) {
   const k = c.bot, S = m.skill; if (!due(k, 'dg', dt, 0.06)) return false; k.soon = danger(m, c); if (k.soon > 0.42) { k.hot = 0; return false; }
   k.hot = (k.hot || 0) + 0.06; if (k.hot < REACT[S] * (0.4 + (k.seed ?? 0.5) * 0.4) || c.was || c.dunk.wait > 0 || c.dunk.squat) return false; k.hot = -0.6; if (m.rand() > DODGE[S]) return false;
   const [o] = nearest(foes(m, c), c.p), a = toward(c, o.p), h = HOOPS[c.team], b = toward(c, h); if (straight) { out.action = true; return true; }
-  out.side = abs(a) > 2.6 || abs(a) < 0.3 ? (b > 0 ? 1 : -1) : a > 0 ? -1 : 1; const x = c.f.x * cos(0.85) - c.f.z * sin(0.85) * out.side, z = c.f.z * cos(0.85) + c.f.x * sin(0.85) * out.side; if (abs(c.p.x + x * 14) > COURT.halfL - 4 || abs(c.p.z + z * 14) > COURT.halfW - 4) { out.side = 0; return false; } return true;
+  out.side = abs(a) > 2.6 || abs(a) < 0.3 ? (b > 0 ? 1 : -1) : a > 0 ? -1 : 1; const x = c.f.x * cos(0.85) - c.f.z * sin(0.85) * out.side, z = c.f.z * cos(0.85) + c.f.x * sin(0.85) * out.side; const X = c.p.x + x * 14, Z = c.p.z + z * 14, q = inside(X, Z, 4); if (hypot(q.x - X, q.z - Z) > 1) { out.side = 0; return false; } return true;
 }
 // Jump Slam: where to take off, and with how many flips? Is that right now?
 const TOP = CAR.maxSpeed * CAR.carrySpeed * JUMP.slow;
 function plan(m, c, D) {
-  const k = c.bot, S = m.skill, h = HOOPS[c.team], v = min(TOP * PUSH[S], max(0, c.speed) + 22), rush = hurry(m, c), left = m.overtime || m.practice ? 99 : m.clock, y = CAR.rideHeight + 0.12; let best = -9, now = false;
-  const tryIt = (d, q, n, first) => { const t = first ? JUMP.squat * q : (D - d) / v, vy = JUMP.low + (JUMP.high - JUMP.low) * q, w = slot(d, 0, y, v * JUMP.carry, vy, n); if (w.len <= 0) return; const f = d / (D || 1), pts = (d > THROW.threeLine + 0.5 ? 3 : 2) + n;
-    const s = price(m, c, pts) * fine(S, w.len) * (1 - risk(m, c, h.x + (c.p.x - h.x) * f, h.z + (c.p.z - h.z) * f, t, w.from + 0.3)) - (t + w.from * 0.5) * rush - (t > left - 0.2 ? 3 : 0); if (s > best) { best = s; now = first; k.go = d; k.dip = q; } };
+  const k = c.bot, S = m.skill, h = HOOPS[c.team], v = min(TOP * PUSH[S], max(0, c.speed) + 22), rush = hurry(m, c), left = m.overtime || m.practice ? 99 : m.clock; let best = -9, now = false;
+  const tryIt = (d, q, n, first) => { const t = first ? JUMP.squat * q : (D - d) / v, vy = JUMP.low + (JUMP.high - JUMP.low) * q, f = d / (D || 1), x = h.x + (c.p.x - h.x) * f, z = h.z + (c.p.z - h.z) * f, w = slot(d, 0, floor(x, z) + CAR.rideHeight + 0.12, v * JUMP.carry, vy, n); if (w.len <= 0) return; const pts = (d > THROW.threeLine + 0.5 ? 3 : 2) + n;
+    const s = price(m, c, pts) * fine(S, w.len) * (1 - risk(m, c, x, z, t, w.from + 0.3)) - (t + w.from * 0.5) * rush - (t > left - 0.2 ? 3 : 0); if (s > best) { best = s; now = first; k.go = d; k.dip = q; } };
   for (let i = 0; i < 8; i++) { const d = D - v * JUMP.squat - i * 4; if (d < 11) break; for (let n = 0; n <= (S ? 2 : 1); n++) tryIt(d, 1, n, !i); }
   const d = D - v * JUMP.squat * 0.55; if (d > 11) tryIt(d, 0.55, 0, true); // a quick one, not so high
   return best < -8 ? null : now;
@@ -74,9 +76,9 @@ function jumper(m, c, dt) {
     drive(m, c, h.x, h.z); if (due(k, 'dg', dt, 0.06)) k.soon = danger(m, c); const sp = hypot(c.v.x, c.v.z) * JUMP.carry, w = slot(D * cos(ang), D * sin(ang), c.p.y + 0.12, sp, JUMP.low + (JUMP.high - JUMP.low) * d.squat);
     const there = D < k.go + k.off && d.squat > (k.dip || 1) - 0.04, scared = S && k.soon < 0.25 && w.len > SURE[S] && abs(ang) < 1; k.hold = (k.hold || 0) + dt; out.action = !(there || scared || D < 11 || k.hold > 1.3); return;
   }
-  k.hold = 0; if (k.away) { k.away = D < 27; weave(m, c, h.x - sign(h.x) * 40, c.p.z > 0 ? 14 : -14, dt); dodge(m, c, dt); return; } // too close: out again
+  k.hold = 0; if (k.away) { k.away = D < 27; const q = from(h, 40, wing(h, c.p) > 0 ? 14 : -14); weave(m, c, q.x, q.z, dt); dodge(m, c, dt); return; } // too close: out again
   if (dodge(m, c, dt)) return; if (k.now) drive(m, c, h.x, h.z); else weave(m, c, h.x, h.z, dt); // now is the moment: square up
-  if (!due(k, 'pl', dt, [0.16, 0.11, 0.07][S]) || c.p.y > 2.5) return; const q = D > 82 ? false : plan(m, c, D); k.now = !!q; if (q === null) { if (D < 24) k.away = true; return; }
+  if (!due(k, 'pl', dt, [0.16, 0.11, 0.07][S]) || high(c.p) > 2.5) return; const q = D > 82 ? false : plan(m, c, D); k.now = !!q; if (q === null) { if (D < 24) k.away = true; return; }
   if (q && !c.was && m.ball.holdT > 0.15 && c.flip.t > FLIP.time * 0.75 && abs(ang) * D < 9 && abs(ang) < 0.5) { k.off = (m.rand() + m.rand() - 1) * WILD[S]; out.action = true; }
 }
 
@@ -92,17 +94,17 @@ export function line(r, x, z, fx, fz, bend = 0) {
 }
 // Drive it in the head first. How long, how tight past the others, and is the slam there at the end? Points it is worth on average
 function trip(m, c, r, bend) {
-  const S = m.skill, dt = 0.1, others = foes(m, c), fast = c.bot.fast ? 42 : 32; let x = c.p.x, z = c.p.z, a = atan2(c.f.z, c.f.x), v = max(10, c.speed), t = 0, tight = 0, rough = 0, straight = 0;
+  const S = m.skill, dt = 0.1, others = foes(m, c), bumps = [...ramps, ...kicks()], fast = c.bot.fast ? 42 : 32; let x = c.p.x, z = c.p.z, a = atan2(c.f.z, c.f.x), v = max(10, c.speed), t = 0, tight = 0, rough = 0, straight = 0;
   for (; t < 4.4; t += dt) {
     const fx = cos(a), fz = sin(a), q = line(r, x, z, fx, fz, bend), e = atan2(fx * (q.z - z) - fz * (q.x - x), fx * (q.x - x) + fz * (q.z - z)), s = clamp(e * 2.4, -1, 1);
     a += s * (3.9 - 1.4 * min(1, v / 51)) * dt * 0.9; straight = abs(e) < 0.2 ? straight + dt : 0; const top = straight > 0.25 ? max(v, fast) : abs(e) > 1.3 ? 18 : 32 - 6 * abs(s); v += clamp(top - v, -30 * dt, 45 * dt); x += fx * v * dt; z += fz * v * dt;
-    if (abs(x) > COURT.halfL - 4 || abs(z) > COURT.halfW - 4) rough += 0.12;
+    if (wallAt(COURT, x, z, wall).w < 4) rough += 0.12; for (const o of COURT.round) if (hypot(x - o.x, z - o.z) < o.r + 3.5) rough += 0.3;
     if (t < 1.3) for (const o of others) if (o.stun < t) { const l = min(t, 0.5) * AHEAD[S], gap = hypot(x - o.p.x - o.v.x * l, z - o.p.z - o.v.z * l) - 6 - max(0, t - 0.25) * 9; if (gap < 5) tight = max(tight, (5 - gap) * (1.15 - t * 0.5)); }
-    for (const g of ramps) if (g !== r || fx * r.dx + fz * r.dz < 0.5) { const X = x - g.x, Z = z - g.z; if (abs(X) < 14 && abs(Z) < 14 && rise(g, X * g.dx + Z * g.dz, Z * g.dx - X * g.dz) > 0.6) rough += 0.2; } // over another ramp, or the wrong way over this one
+    for (const g of bumps) if ((g !== r || fx * r.dx + fz * r.dz < 0.5) && abs(x - g.x) < 14 && abs(z - g.z) < 14 && rise(g, ...along(g, { x, z })) > 0.6) rough += 0.2; // over another ramp, or the wrong way over this one
     const X = x - r.x, Z = z - r.z, u = X * r.dx + Z * r.dz; if (u > -1 && q.on) break;
   }
-  const h = HOOPS[c.team], end = t < 4.4, fx = cos(a), fz = sin(a), sp = sqrt(max(60, v * v - 1.3 * G * r.high)), dx = h.x - x, dz = h.z - z, along = dx * fx + dz * fz, miss = dx * fz - dz * fx, far = hypot(dx, dz) > THROW.threeLine || r.from > THROW.threeLine; let best = 0;
-  if (end) for (let n = 0; n <= (S ? 1 : 0); n++) { const w = slot(along, miss, r.high + CAR.rideHeight, sp * cos(r.tilt), sp * sin(r.tilt), n); if (w.len > 0) best = max(best, price(m, c, (far ? 3 : 2) + n) * fine(S, w.len) * (1 - risk(m, c, r.x, r.z, t, w.from + 0.3))); }
+  const h = HOOPS[c.team], end = t < 4.4, fx = cos(a), fz = sin(a), sp = sqrt(max(60, v * v - 1.3 * G * r.high)), dx = h.x - x, dz = h.z - z, ahead = dx * fx + dz * fz, miss = dx * fz - dz * fx, far = hypot(dx, dz) > THROW.threeLine || r.from > THROW.threeLine; let best = 0;
+  if (end) for (let n = 0; n <= (S ? 1 : 0); n++) { const w = slot(ahead, miss, r.high + CAR.rideHeight, sp * cos(r.tilt), sp * sin(r.tilt), n); if (w.len > 0) best = max(best, price(m, c, (far ? 3 : 2) + n) * fine(S, w.len) * (1 - risk(m, c, r.x, r.z, t, w.from + 0.3))); }
   const left = m.overtime || m.practice ? 99 : m.clock; return best - t * hurry(m, c) - tight * tight * 0.035 * CARE[S] - rough - (t > left - 0.1 ? 3 : 0) - (end ? 0 : 1);
 }
 function rider(m, c, dt) {
@@ -112,20 +114,20 @@ function rider(m, c, dt) {
     let best = -99; const was = k.ramp, bent = k.bend; for (let i = 0; i < ramps.length; i++) if (ramps[i].end === c.team) for (let b = -1; b <= 1; b++) { const s = trip(m, c, ramps[i], b) + (i === was ? 0.5 : 0) + (i === was && b === bent ? 0.15 : 0) + m.rand() * [0.5, 0.2, 0.08][S]; if (s > best) { best = s; k.ramp = i; k.bend = b; } }
     if (k.ramp !== was || !r) { k.wide = (m.rand() + m.rand() - 1) * WILD[S] * 0.8; k.fast = m.rand() < BOOST[S] ? 4 + m.rand() * [16, 8, 3][S] : 0; } r = ramps[k.ramp]; q = line(r, c.p.x, c.p.z, c.f.x, c.f.z, k.bend);
   }
-  drive(m, c, q.x - r.dz * (k.wide || 0), q.z + r.dx * (k.wide || 0)); if (q.on) out.throttle = 1; if (!c.grounded || c.p.y > 2.4) return;
+  drive(m, c, q.x - r.dz * (k.wide || 0), q.z + r.dx * (k.wide || 0)); if (q.on) out.throttle = 1; if (!c.grounded || high(c.p) > 2.4) return;
   // flip for speed: on a straight bit, and in time to do it again before the ramp
   const U = (c.p.x - r.x) * r.dx + (c.p.z - r.z) * r.dz, togo = -r.long - U, ang = toward(c, q); if (dodge(m, c, dt, abs(ang) < 0.3 && !(togo < 3 && togo > -14))) return;
   if (k.fast && !c.was && c.dunk.wait <= 0 && c.speed > 12 && c.speed < 40 && m.ball.holdT > 0.2 && (q.on ? togo > -5 && (togo < k.fast || togo > 50) && abs(ang) < (togo < 9 ? 0.3 : 0.16) : abs(ang) < 0.12 && U < -60)) out.action = true;
 }
 export function carry(m, c, dt) { // with the ball
   const k = c.bot; if (job(k, 'ball')) Object.assign(k, { up: false, away: false, show: 0, seen: 0, hot: 0, hold: 0, now: false, pl: 0, go: 0, off: 0 });
-  if (!c.grounded && c.p.y > 1.6) { air(m, c, dt); return; } if (k.up) { k.up = false; k.pl = 0; }
+  if (!c.grounded && high(c.p) > 1.6) { air(m, c, dt); return; } if (k.up) { k.up = false; k.pl = 0; }
   if (m.ramps) rider(m, c, dt); else jumper(m, c, dt);
 }
 // To a team-mate who is free, when it is getting tight here or they are much better placed
 // The best place to have it is a good run-up from the hoop, not under it and not at the other end
 export function passes(m, c, dt = 1 / 120) {
-  const k = c.bot, S = m.skill, hoop = HOOPS[c.team]; if (c.was || c.dunk.wait > 0 || c.dunk.squat || m.ball.holdT < 0.3 || c.p.y > 2.4 || !due(k, 'pt', dt, [0.4, 0.28, 0.18][S])) return false;
+  const k = c.bot, S = m.skill, hoop = HOOPS[c.team]; if (c.was || c.dunk.wait > 0 || c.dunk.squat || m.ball.holdT < 0.3 || high(c.p) > 2.4 || !due(k, 'pt', dt, [0.4, 0.28, 0.18][S])) return false;
   const o = m.openMate(c), q = o && lands(m, c, o); if (!q?.ok || q.room < 0.3) return false; const D = flat(c.p, hoop), soon = danger(m, c), seat = (d) => -max(0, d - 38) * 0.012 - max(0, 22 - d) * 0.03, gain = seat(flat(q, hoop)) - seat(D) + min(q.room, 1) * 0.35 + (o.bot ? 0 : 0.15) - q.t * 0.2, need = k.away || soon < 0.5 ? 0 : k.tight > 1.5 ? 0.2 : 0.45;
   if (gain < need || m.rand() > [0.4, 0.6, 0.8][S]) return false; drive(m, c, hoop.x, hoop.z); if (m.shot === 'oop') out.side = -1; else out.action = out.pass = true; return true;
 }
@@ -145,7 +147,7 @@ export function meetsIt(m, c, early = 0) {
 }
 // A rival in the air with it, or their lob: go up and knock it away, if that would get there
 export function block(m, c, dt) {
-  const k = c.bot, S = m.skill, b = m.ball; if (!canBlock(m, c)) { if (k.spot !== undefined && !(b.holder && !b.holder.grounded)) k.spot = undefined; return false; } if (!c.grounded && c.p.y > 3) return false;
+  const k = c.bot, S = m.skill, b = m.ball; if (!canBlock(m, c)) { if (k.spot !== undefined && !(b.holder && !b.holder.grounded)) k.spot = undefined; return false; } if (!c.grounded && high(c.p) > 3) return false;
   if (k.spot === undefined) { k.spot = m.rand() < SPOT[S] * (1.2 - m.size * 0.2); k.near = 0; k.slip = (0.3 + 0.7 * m.rand()) * LATE[S]; k.off = (m.rand() + m.rand() - 1) * LATE[S] * 0.4; }
   const h = b.holder, goal = HOOPS[1 - c.team], q = h || b; drive(m, c, q.p.x * 0.5 + goal.x * 0.5, q.p.z * 0.5 + goal.z * 0.5, { stop: 3 }); // between them and the rim
   if (!k.spot || c.was || (h && h.safe > 0.2) || mates(m, c).some((o) => o.dunk.leap < 0.6 || (o.stun <= 0 && flat(o.p, b.p) < flat(c.p, b.p)))) return true; // the nearest one goes

@@ -16,7 +16,7 @@ export const SPOT  = [0.35, 0.45, 0.55];         // how many of the slams within
 export const DODGE = [0.12, 0.4, 0.7];          // how often they roll or flip away from somebody about to take the ball
 export const BOOST = [0.45, 0.8, 1];            // Ramp Slam: how often they flip for speed on a straight bit
 export const HURRY = [0.22, 0.27, 0.3];         // points they think a second costs them, with nobody near...
-export const CALM = [[1, 1, 1], [1, 0.7, 0.7]];     // Jump Slam, Ramp Slam: how long they wait before going for the ball, on top of what brain.js says
+export const CALM = [[1.2, 1.5, 1.6], [1, 1, 1.2]];     // Jump Slam, Ramp Slam: how long they wait before going for the ball, on top of what brain.js says
 const PRESS = 0.35;                      // ...this much more with a rival on them...
 const CROWD = 0.35;                      // ...and this much for each extra rival there is: with six cars about, nothing gets better by waiting
 
@@ -31,12 +31,14 @@ export function slot(ahead, miss, y, sp, vy, n = 0, wait = 0) {
   const from = max(lo, when(ahead - sqrt(R * R - miss * miss))), last = first + REST * (n - 1); if (n && from - DUNK.early - 0.03 < last) return at; // that close to the rim the button slams it
   at.from = max(from, n ? last + REST : wait); at.len = max(0, min(hi, when(ahead + 2.5)) - at.from); return at;
 }
+// They get tired of waiting for the perfect chance: the longer they have had it, the less they care about who is near
+const patience = (m, c) => clamp(1.25 - (m.time - (c.bot.since ?? m.time)) / 8, 0.1, 1);
 const fine = (S, len) => clamp(len / SURE[S], 0, 1) * 0.96;
 // How likely is it that somebody gets up there too? x, z: where it leaves from. t: when. air: how long it is up
 function risk(m, c, x, z, t, air) {
-  const h = HOOPS[c.team]; let all = 0;
+  const h = HOOPS[c.team], calm = patience(m, c); let all = 0;
   for (const o of foes(m, c)) { const w = min(t, 0.8), X = o.p.x + o.v.x * w * 0.5, Z = o.p.z + o.v.z * w * 0.5, D = hypot(X - (x + h.x) / 2, Z - (z + h.z) / 2) - max(0, t - o.stun) * 14; all = max(all, clamp((36 - D) / 18, 0, 1)); }
-  return all * clamp((air - 0.2) * 0.75, 0, 0.6);
+  return all * clamp((air - 0.2) * 0.75, 0, 0.6) * calm;
 }
 // Points still to be had: what are they worth right now? Near the end only what helps counts
 function price(m, c, pts) { const down = m.score[1 - c.team] - m.score[c.team]; if (m.overtime) return 2 + pts * 0.05; if (m.clock < 14 && !m.practice) return down > 0 ? (pts >= down ? 3 : 1) + pts * 0.1 : 2 + pts * 0.15; return pts; }
@@ -55,9 +57,10 @@ export function air(m, c, dt) { // a flip if there is time, then down through th
 // ── on the ground with it ──
 // Somebody is about to flip for the ball: roll out of the way. True if it did
 function dodge(m, c, dt, straight) {
-  const k = c.bot, S = m.skill; if (!due(k, 'dg', dt, 0.06)) return false; k.soon = danger(m, c); if (k.soon > 0.42) { k.hot = 0; return false; }
-  k.hot = (k.hot || 0) + 0.06; if (k.hot < REACT[S] * (0.4 + (k.seed ?? 0.5) * 0.4) || c.was || c.dunk.wait > 0 || c.dunk.squat) return false; k.hot = -0.6; if (m.rand() > DODGE[S]) return false;
-  const [o] = nearest(foes(m, c), c.p), a = toward(c, o.p), h = HOOPS[c.team], b = toward(c, h); if (straight) { out.action = true; return true; }
+  const k = c.bot, S = m.skill; if (!due(k, 'dg', dt, 0.06)) return false; k.soon = danger(m, c); const [o, near] = nearest(foes(m, c), c.p); if (!o) return false;
+  const a = toward(c, o.p), stuck = near < 7.5 && abs(a) < 1.2 && c.speed < 14; if (k.soon > 0.42 && !stuck) { k.hot = 0; return false; } // stuck: nose to nose with them
+  k.hot = (k.hot || 0) + 0.06; if (k.hot < REACT[S] * (0.4 + (k.seed ?? 0.5) * 0.4) || c.was || c.dunk.wait > 0 || c.dunk.squat) return false; k.hot = -0.6; if (m.rand() > DODGE[S] + (stuck ? 0.4 : 0)) return false;
+  const h = HOOPS[c.team], b = toward(c, h); if (straight && !stuck) { out.action = true; return true; }
   out.side = abs(a) > 2.6 || abs(a) < 0.3 ? (b > 0 ? 1 : -1) : a > 0 ? -1 : 1; const x = c.f.x * cos(0.85) - c.f.z * sin(0.85) * out.side, z = c.f.z * cos(0.85) + c.f.x * sin(0.85) * out.side; const X = c.p.x + x * 14, Z = c.p.z + z * 14, q = inside(X, Z, 4); if (hypot(q.x - X, q.z - Z) > 1) { out.side = 0; return false; } return true;
 }
 // Jump Slam: where to take off, and with how many flips? Is that right now?
@@ -77,7 +80,7 @@ function jumper(m, c, dt) {
     const there = D < k.go + k.off && d.squat > (k.dip || 1) - 0.04, scared = S && k.soon < 0.25 && w.len > SURE[S] && abs(ang) < 1; k.hold = (k.hold || 0) + dt; out.action = !(there || scared || D < 11 || k.hold > 1.3); return;
   }
   k.hold = 0; if (k.away) { k.away = D < 27; const q = from(h, 40, wing(h, c.p) > 0 ? 14 : -14); weave(m, c, q.x, q.z, dt); dodge(m, c, dt); return; } // too close: out again
-  if (dodge(m, c, dt)) return; if (k.now) drive(m, c, h.x, h.z); else weave(m, c, h.x, h.z, dt); // now is the moment: square up
+  if (dodge(m, c, dt)) return; if (k.now) drive(m, c, h.x, h.z); else { const q = D > 58 && k.lane ? from(h, 46, k.lane) : h; weave(m, c, q.x, q.z, dt); } // now is the moment: square up. Before that, up one side or the other
   if (!due(k, 'pl', dt, [0.16, 0.11, 0.07][S]) || high(c.p) > 2.5) return; const q = D > 82 ? false : plan(m, c, D); k.now = !!q; if (q === null) { if (D < 24) k.away = true; return; }
   if (q && !c.was && m.ball.holdT > 0.15 && c.flip.t > FLIP.time * 0.75 && abs(ang) * D < 9 && abs(ang) < 0.5) { k.off = (m.rand() + m.rand() - 1) * WILD[S]; out.action = true; }
 }
@@ -105,7 +108,7 @@ function trip(m, c, r, bend) {
   }
   const h = HOOPS[c.team], end = t < 4.4, fx = cos(a), fz = sin(a), sp = sqrt(max(60, v * v - 1.3 * G * r.high)), dx = h.x - x, dz = h.z - z, ahead = dx * fx + dz * fz, miss = dx * fz - dz * fx, far = hypot(dx, dz) > THROW.threeLine || r.from > THROW.threeLine; let best = 0;
   if (end) for (let n = 0; n <= (S ? 1 : 0); n++) { const w = slot(ahead, miss, r.high + CAR.rideHeight, sp * cos(r.tilt), sp * sin(r.tilt), n); if (w.len > 0) best = max(best, price(m, c, (far ? 3 : 2) + n) * fine(S, w.len) * (1 - risk(m, c, r.x, r.z, t, w.from + 0.3))); }
-  const left = m.overtime || m.practice ? 99 : m.clock; return best - t * hurry(m, c) - tight * tight * 0.035 * CARE[S] - rough - (t > left - 0.1 ? 3 : 0) - (end ? 0 : 1);
+  const left = m.overtime || m.practice ? 99 : m.clock; return best - t * hurry(m, c) - tight * tight * 0.035 * CARE[S] * patience(m, c) - rough - (t > left - 0.1 ? 3 : 0) - (end ? 0 : 1);
 }
 function rider(m, c, dt) {
   const k = c.bot, S = m.skill, h = HOOPS[c.team]; let r = ramps[k.ramp]; if (r?.end !== c.team) r = null; let q = r && line(r, c.p.x, c.p.z, c.f.x, c.f.z, k.bend);
@@ -120,7 +123,7 @@ function rider(m, c, dt) {
   if (k.fast && !c.was && c.dunk.wait <= 0 && c.speed > 12 && c.speed < 40 && m.ball.holdT > 0.2 && (q.on ? togo > -5 && (togo < k.fast || togo > 50) && abs(ang) < (togo < 9 ? 0.3 : 0.16) : abs(ang) < 0.12 && U < -60)) out.action = true;
 }
 export function carry(m, c, dt) { // with the ball
-  const k = c.bot; if (job(k, 'ball')) Object.assign(k, { up: false, away: false, show: 0, seen: 0, hot: 0, hold: 0, now: false, pl: 0, go: 0, off: 0 });
+  const k = c.bot; if (job(k, 'ball')) Object.assign(k, { since: m.time, lane: (m.rand() * 2 - 1) * 26, up: false, away: false, show: 0, seen: 0, hot: 0, hold: 0, now: false, pl: 0, go: 0, off: 0 });
   if (!c.grounded && high(c.p) > 1.6) { air(m, c, dt); return; } if (k.up) { k.up = false; k.pl = 0; }
   if (m.ramps) rider(m, c, dt); else jumper(m, c, dt);
 }
@@ -172,11 +175,11 @@ function guard(m, c, h, dt) {
   if (!k.rank) {
     const lead = clamp(D / 45, 0, 0.45) * AHEAD[S]; if (D < 9 || (D < 20 && flat(c.p, own) < gap + 2)) drive(m, c, h.p.x + h.v.x * lead + (own.x - h.p.x) * 0.06, h.p.z + h.v.z * lead + (own.z - h.p.z) * 0.06);
     else if (k.late) keep(); else { const f = 0.4 + 0.6 * AHEAD[S]; drive(m, c, h.p.x + (k.gx - h.p.x) * f, h.p.z + (k.gz - h.p.z) * f, { dash: D > 30 }); }
-    steal(m, c, h, dt, CALM[+!!m.ramps][S] * (0.6 + m.size * 0.4)); return;
+    steal(m, c, h, dt, CALM[+!!m.ramps][S] * (k.mood ?? 1) * (0.6 + m.size * 0.4)); return;
   }
   const [man] = k.rank > 1 ? nearest(foes(m, c).filter((o) => o !== h), c.p) : [null]; if (man) drive(m, c, man.p.x + (own.x - man.p.x) * 0.3, man.p.z + (own.z - man.p.z) * 0.3, { stop: 3, dash: true }); else keep();
-  if (D < 14) steal(m, c, h, dt, CALM[+!!m.ramps][S] * 2.5);
+  if (D < 14) steal(m, c, h, dt, CALM[+!!m.ramps][S] * (k.mood ?? 1) * 2.5);
 }
 export function dunk(m, c, dt) {
-  if (block(m, c, dt)) return; const h = m.owner; if (h === c) { if (!(m.size > 1 && c.grounded && passes(m, c, dt))) carry(m, c, dt); } else if (h && h.team !== c.team) { job(c.bot, 'def'); guard(m, c, h, dt); } else team(m, c, dt, { near: 22, far: 38 });
+  if (block(m, c, dt)) return; const h = m.owner; if (h === c) { if (!(m.size > 1 && c.grounded && passes(m, c, dt))) carry(m, c, dt); } else if (h && h.team !== c.team) { if (job(c.bot, 'def')) c.bot.mood = 0.6 + m.rand() * 0.8; guard(m, c, h, dt); } else team(m, c, dt, { near: 22, far: 38 });
 }

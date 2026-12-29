@@ -39,8 +39,8 @@ export const SCOOP = {
   high: 3.9,           // how far above the car it still drops into the cradle
   pull: 64, pullFrom: 12, // a loose ball this close is drawn toward you, harder the nearer it is
   catchSpeed: 62,      // faster than this and it bounces off
-  protect: 1.7,        // seconds the ball can't be taken after you get it...
-  human: [1.8, 1.3, 1], // ...times this for you, against rookie, pro, all-star
+  protect: 0.55,       // seconds the ball can't be taken after you get it...
+  human: [1.5, 1.2, 1], // ...times this for you, against rookie, pro, all-star
 };
 
 // Flipping: tap any tyre without the ball. It is your speed, your dodge and the only way to take the ball.
@@ -141,7 +141,7 @@ export const WORLD = { gravity: 30 };
 // never moved: it can drive the whole time, so it can get back.
 export const RESTART = {
   cheer: 1.3,            // seconds after the basket before they line up
-  wait: 1.5,             // seconds they stand still with the ball, so the scorer can get set
+  wait: 0.8,             // seconds they stand still with the ball, so the scorer can get set. SCOOP.protect starts when this ends
   back: 30,              // how far from the end wall the ball starts: far enough out that the camera isn't behind the net
   clear: 9,              // start at another spot if a rival is this close to it
 };

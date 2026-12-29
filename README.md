@@ -124,7 +124,7 @@ In Night Court (it used to be called Shoebox, and the address still is):
 
 - **One button.** Without the ball it zips you forward, and a zip into a rival takes the ball. With the ball, hold it and let go when the cross is in the hoop: everything turns green. The shot finds the hoop for you while you keep driving, the timing is yours.
 - **No sliding.** The car goes where its nose points, and holding one way builds up extra speed.
-- **No stoppages.** After a basket the net tosses the ball to the side that was scored on, who can't be robbed until just past the middle.
+- **No stoppages.** After a basket the net tosses the ball to the side that was scored on, who can't be robbed for about a second.
 - **Three in a row sets you on fire:** faster, with a wider shot window, until the other side scores. The last 20 seconds count double.
 
 | | Keyboard | Phone | Mouse | Gamepad |
@@ -153,7 +153,7 @@ In Twin Stick (Quick Flick and Slingshot), which has its own page, numbers and s
 
 In Block Party:
 
-- **Steal from further off.** A zip reaches further, bends harder toward the carrier, and a fresh carrier is only safe for a second.
+- **Steal from further off.** A zip reaches further, bends harder toward the carrier, and a fresh carrier is only safe for a third of a second.
 - **Block off a ramp.** When a rival goes for your hoop, the ramps beside it flash green. Drive up one and you fly to the rim. Touching the ball blocks it; the button is one longer swat each jump. Slams can be blocked the same way.
 
 In Junkyard:

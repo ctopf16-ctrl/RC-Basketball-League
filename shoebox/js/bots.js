@@ -6,6 +6,7 @@ const { abs, cos, sin, atan2, hypot, max, min, sign } = Math;
 const PUSH = [0.75, 0.89, 1];    // how much of the stick they use
 const MISS = [1.35, 1.1, 0.95];  // spread of their timing, in window widths
 const NOSE = [1.2, 0.8, 0.5];    // seconds beside a carrier before they zip at them
+const SOON = [0.196, 0.296, 0.396]; // seconds of safety left when a carrier starts to dodge, pass or shoot. Between two steps of the game, so online both sides make up their minds on the same one
 const DASH = [0.15, 0.5, 0.9];     // how often they zip just to get somewhere
 const SLAM = [0.2, 0.4, 0.5];    // how often they pick the kicker
 const DODGE = [0.15, 0.4, 0.8];  // chance to swerve when someone zips at them
@@ -58,10 +59,10 @@ export function think(m, c, dt) {
     if (k.fire) { // drift toward the hoop and let go on the beat
       if (D > 9) go(m, c, goal.x, goal.z); const l = m.lob(c); o.btn = !(c.loading && c.loadT > SHOT.tap + 0.04 && l.err >= k.err * l.good); if (!c.loading && c.was) o.btn = false; return o;
     }
-    if (rival && rival.zip > 0 && near < 17 && c.safe < 0.2) { if (!k.saw) { k.saw = true; k.dodge = m.rand() < DODGE[S] ? 0.35 : 0; const a = rival.zipA; k.way = (c.p.x - rival.p.x) * -sin(a) + (c.p.z - rival.p.z) * cos(a) > 0 ? 1 : -1; k.zx = -sin(a) * k.way; k.zz = cos(a) * k.way; } } else k.saw = false;
+    if (rival && rival.zip > 0 && near < 17 && c.safe < SOON[0]) { if (!k.saw) { k.saw = true; k.dodge = m.rand() < DODGE[S] ? 0.35 : 0; const a = rival.zipA; k.way = (c.p.x - rival.p.x) * -sin(a) + (c.p.z - rival.p.z) * cos(a) > 0 ? 1 : -1; k.zx = -sin(a) * k.way; k.zz = cos(a) * k.way; } } else k.saw = false;
     if (k.dodge > 0) { k.dodge -= dt; go(m, c, c.p.x + k.zx * 12, c.p.z + k.zz * 12); return o; }
     const mate = m.cars.find(q => q !== c && q.team === c.team);
-    if (mate && !k.passed && near < 9 && c.safe < 0.3 && flat(mate.p, goal) < D - 4) { k.passed = true; if (m.rand() < 0.55) { o.btn = !c.was; go(m, c, goal.x, goal.z); return o; } }
+    if (mate && !k.passed && near < 9 && c.safe < SOON[1] && flat(mate.p, goal) < D - 4) { k.passed = true; if (m.rand() < 0.55) { o.btn = !c.was; go(m, c, goal.x, goal.z); return o; } }
     const late = m.time - k.t0 > 4.5 || (m.clock < 2 && !m.overtime && !m.practice);
     if (k.slam && !late) {
       const r = RAMPS.find(q => q.s === side && sign(q.z) === k.lane), X = c.p.x - r.x, Z = c.p.z - r.z, u = X * r.dx + Z * r.dz, w = -X * r.dz + Z * r.dx;
@@ -69,7 +70,7 @@ export function think(m, c, dt) {
       else if (abs(w) < 3.5 || u > -2) go(m, c, r.x + r.dx * RAMP.len, r.z + r.dz * RAMP.len); else go(m, c, r.x - r.dx * 6, r.z - r.dz * 6);
       return o;
     }
-    if (D < k.range || (late && D < 48) || (near < 8 && D < 26 && c.safe < 0.4)) { k.fire = true; o.btn = !c.was; go(m, c, goal.x, goal.z); return o; }
+    if (D < k.range || (late && D < 48) || (near < 8 && D < 26 && c.safe < SOON[2])) { k.fire = true; o.btn = !c.was; go(m, c, goal.x, goal.z); return o; }
     let tx = goal.x - side * 8, tz = clamp(k.lane * k.wide * min(1, D / 30), -20, 20);
     if (rival && near < 19) { // swing round whoever is in the way
       const dx = tx - c.p.x, dz = tz - c.p.z, l = hypot(dx, dz) || 1, ox = rival.p.x - c.p.x, oz = rival.p.z - c.p.z, ahead = (ox * dx + oz * dz) / l, across = (oz * dx - ox * dz) / l;

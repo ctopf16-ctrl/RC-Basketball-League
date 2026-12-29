@@ -36,7 +36,7 @@ export const quick = {
   build(night, w) {
     // small cones on the lip of the wall, each with a light in it
     const { COURT: { fillet: F }, perimeter } = night, put = (x, z, i) => { const c = [0xff7a22, 0xffc23a][i % 2]; w.can(c, 0.42, 1, [x, F + 0.75, z], undefined, { sides: 8, top: 0.2, glow: 1.5 }); w.box(0x15181d, [1.1, 0.16, 1.1], [x, F + 0.22, z]); };
-    const P = perimeter(12); let run = 0, n = 0; for (let i = 1; i < P.length; i++) { const [ax, az, anx, anz] = P[i - 1], [bx, bz] = P[i], d = Math.hypot(bx - ax, bz - az); while (run < d) { const t = run / d; put(ax + (bx - ax) * t + anx * 0.8, az + (bz - az) * t + anz * 0.8, n++); run += 11; } run -= d; }
+    w.still(() => { const P = perimeter(12); let run = 0, n = 0; for (let i = 1; i < P.length; i++) { const [ax, az, anx, anz] = P[i - 1], [bx, bz] = P[i], d = Math.hypot(bx - ax, bz - az); while (run < d) { const t = run / d; put(ax + (bx - ax) * t + anx * 0.8, az + (bz - az) * t + anz * 0.8, n++); run += 11; } run -= d; } });
     // the words are painted again when the font arrives
     if (!document.fonts?.check(FONT)) document.fonts?.load(FONT, 'HOMEAWY').then(() => { if (night.stage.night === night) night.repaint(); }).catch(() => {});
   },

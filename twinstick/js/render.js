@@ -1,7 +1,9 @@
 // Everything you see: court, sky, crowd, hoops, cars, particles and camera.
 import * as T from '../../vendor/three.min.js';
 import { COURT, HOOP, TEAMS, BALL, PAINTS, THROW, ARM, CAR, FLIP } from './config.js';
-import { shell, HOOPS, moveBall, inHoop } from './sim.js';
+import { shell, HOOPS, moveBall, inHoop, endOf, high as above } from './sim.js';
+import { around, floorAt, within } from '../../courts/roof.js';
+import { place, lean, ground, poles, fence, stands, raise, ramped, over as clear, art, scale } from '../../courts/draw.js';
 import { makeCar, glow } from './carmodel.js';
 import { Night, nightLook, giveWay, seeThrough } from '../../night/stage.js';
 
@@ -12,25 +14,25 @@ const canvas = (w, h) => { const c = document.createElement('canvas'); c.width =
 const tex = (c) => { const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; };
 
 function floorTexture(k) {
-  const S = 20, HX = COURT.halfL - HOOP.aim, K = COURT.halfL - 27, W = COURT.halfL * 2 * S, H = COURT.halfW * 2 * S, [c, g] = canvas(W, H);
+  const S = scale(COURT), HX = COURT.halfL - HOOP.aim, K = COURT.halfL - 27, W = COURT.halfL * 2 * S, H = COURT.halfW * 2 * S, [c, g] = canvas(W, H);
   let r = 7; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
   // painted concrete: a sunburst out of the middle
   g.fillStyle = k.floor[0]; g.fillRect(0, 0, W, H); g.save(); g.translate(W / 2, H / 2);
   for (let i = 0; i < 24; i++) { const a = i / 24 * 2 * PI; g.fillStyle = k.floor[i % 2 ? 1 : 2]; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, W, a, a + PI / 12); g.fill(); } g.restore();
   for (let i = 0; i < 9000; i++) { g.fillStyle = i % 2 ? 'rgba(80,70,50,.07)' : 'rgba(255,255,255,.12)'; g.fillRect(rnd() * W, rnd() * H, 3, 3); }
-  g.save(); g.translate(W / 2, H / 2); g.scale(S, S);
+  g.save(); g.translate(W / 2, H / 2); g.scale(S, S); art(g, COURT, HOOPS, { line: k.line, teams: TEAMS.map((t) => t.css), k: 0.5 });
   TEAMS.forEach((t, i) => { // the team defending an end owns its paint
-    const s = i ? 1 : -1; g.fillStyle = t.css; g.globalAlpha = 0.9;
+    const s = i ? 1 : -1; g.save(); place(COURT, HOOPS[1 - i]).on(g); g.fillStyle = t.css; g.globalAlpha = 0.9;
     g.fillRect(s > 0 ? K : -COURT.halfL, -9, COURT.halfL - K, 18);
     g.globalAlpha = 0.3; g.beginPath(); g.arc(s * HX, 0, THROW.threeLine, 0, 7); g.fill();
     g.globalAlpha = 1; g.strokeStyle = k.line; g.lineWidth = 0.28;
     g.strokeRect(s > 0 ? K : -COURT.halfL - 1, -9, COURT.halfL - K + 1, 18);
     g.beginPath(); g.arc(s * K, 0, 7, 0, 7); g.stroke(); g.beginPath(); g.arc(s * HX, 0, THROW.threeLine, 0, 7); g.stroke();
     // the outline of the hoop, straight below it
-    g.strokeStyle = k.mark; g.lineWidth = 0.34; g.beginPath(); g.moveTo(s * COURT.halfL, -HOOP.R); g.lineTo(s * (COURT.halfL - HOOP.S), -HOOP.R); g.arc(s * (COURT.halfL - HOOP.S), 0, HOOP.R, -PI / 2, PI / 2, s > 0); g.lineTo(s * COURT.halfL, HOOP.R); g.stroke();
+    g.strokeStyle = k.mark; g.lineWidth = 0.34; g.beginPath(); g.moveTo(s * COURT.halfL, -HOOP.R); g.lineTo(s * (COURT.halfL - HOOP.S), -HOOP.R); g.arc(s * (COURT.halfL - HOOP.S), 0, HOOP.R, -PI / 2, PI / 2, s > 0); g.lineTo(s * COURT.halfL, HOOP.R); g.stroke(); g.restore();
   });
   g.strokeStyle = k.line; g.lineWidth = 0.28;
-  g.beginPath(); g.moveTo(0, -COURT.halfW); g.lineTo(0, COURT.halfW); g.stroke();
+  g.rotate(lean(HOOPS)); g.beginPath(); g.moveTo(0, -COURT.halfW * 1.2); g.lineTo(0, COURT.halfW * 1.2); g.stroke();
   g.fillStyle = k.centre; g.beginPath(); g.arc(0, 0, 7, 0, 7); g.fill(); g.stroke();
   // centre mark: a wheel that is also a ball
   g.lineWidth = 0.55; const ink = TEAMS[0].css; g.strokeStyle = ink; g.beginPath(); g.arc(0, 0, 4.4, 0, 7); g.stroke();
@@ -60,18 +62,12 @@ function skyTexture(look) {
   return tex(c);
 }
 
-// Walk the rounded-rectangle perimeter: returns [x, z, nx, nz] with n pointing outward.
-function perimeter(n = 12) {
-  const { halfL: L, halfW: W, corner: C } = COURT, out = [];
-  for (const [cx, cz, a0] of [[L - C, W - C, 0], [-(L - C), W - C, PI / 2], [-(L - C), -(W - C), PI], [L - C, -(W - C), PI * 1.5]])
-    for (let i = 0; i <= n; i++) { const a = a0 + i / n * PI / 2; out.push([cx + cos(a) * C, cz + sin(a) * C, cos(a), sin(a)]); }
-  out.push(out[0]); return out;
-}
+const perimeter = (n) => around(COURT, n); // along the foot of the wall: [x, z, nx, nz] with n pointing outward
 // Sweep a profile of [inset, height] points round the perimeter, coloured by side of court.
 function sweep(profile, colour) {
   const per = perimeter(), pos = [], col = [], idx = [], uv = [], m = profile.length; let run = 0;
-  // split the long sides at midcourt so the two team colours meet cleanly
-  const pts = []; per.forEach((p, i) => { const q = per[i - 1]; if (q && q[0] * p[0] < 0) for (const x of [0.02, -0.02]) pts.push([q[0] > 0 ? x : -x, p[1], p[2], p[3]]); pts.push(p); });
+  // split the sides at midcourt so the two team colours meet cleanly
+  const pts = []; per.forEach((p, i) => { const q = per[i - 1]; if (q && q[0] * p[0] < 0) for (const x of [0.02, -0.02]) { const u = q[0] > 0 ? x : -x, t = (u - q[0]) / (p[0] - q[0]); pts.push([u, q[1] + (p[1] - q[1]) * t, p[2], p[3]]); } pts.push(p); });
   pts.forEach((p, i) => { if (i) run += hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]); profile.forEach(([ins, h], j) => { pos.push(p[0] - p[2] * ins, h, p[1] - p[3] * ins); const k = colour(p[0], j / (m - 1)); col.push(k.r, k.g, k.b); uv.push(run / 4, h / 4); if (i && j) { const a = i * m + j; idx.push(a, a - m, a - 1, a - 1, a - m, a - m - 1); } }); });
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
@@ -120,8 +116,9 @@ export class Stage {
     if (this.scene) { this.night?.dispose(); if (!this.night) { this.envRT.dispose(); this.pm.dispose(); } this.scene.traverse(o => { o.geometry?.dispose(); for (const m of [].concat(o.material || [])) { if (m.map && m.map !== glow()) m.map.dispose(); m.dispose(); } o.dispose?.(); }); }
     const r = this.r, s = this.scene = new T.Scene(); this.cars = []; this.settled = false; this.before = null; this.n = this.sum = 0;
     const N = this.night = k.night ? new Night(this, k = nightLook(k), { COURT, HOOP, HOOPS, THROW, TEAMS, ARM, sweep, perimeter, hoopLine, makeNet }) : null; this.k = k;
-    const sun = this.sun = N ? N.sky() : this.day(k); sun.castShadow = true; const q = 2048; sun.shadow.mapSize.set(q, q); Object.assign(sun.shadow.camera, { left: -72, right: 72, top: 54, bottom: -54, near: 5, far: 160 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; s.add(sun, sun.target);
-    if (N) N.build(); else { this.court(); this.outside(); this.crowd(); this.hoops(); }
+    const sun = this.sun = N ? N.sky() : this.day(k); sun.castShadow = true; const q = 2048; sun.shadow.mapSize.set(q, q); Object.assign(sun.shadow.camera, { left: -max(66, COURT.halfL) - 6, right: max(66, COURT.halfL) + 6, top: max(42, COURT.halfW) + 12, bottom: -max(42, COURT.halfW) - 12, near: 5, far: COURT.halfL > 80 ? 190 : 160 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; s.add(sun, sun.target);
+    if (N) N.build(); else { this.court(); this.skyline(); this.crowd(); this.hoops(); }
+    const kicks = (COURT.bumps || []).filter((q) => q.kick); if (kicks.length) ramped(this.scene, kicks, { ply: N ? '#4d5a66' : '#c98f52' }, TEAMS, N ? 2.2 : 1);
     const ball = this.ball = new T.Mesh(new T.SphereGeometry(BALL.radius, 28, 20), new T.MeshStandardMaterial({ map: ballTexture(k), roughness: 0.7 })); ball.castShadow = true; if (N) ball.material.emissive.set(k.ball).multiplyScalar(k.ballGlow); this.ballBox = new T.Group(); this.ballBox.add(ball); s.add(this.ballBox);
     this.mark = new T.Mesh(new T.RingGeometry(1.5, 1.85, 32).rotateX(-PI / 2), new T.MeshBasicMaterial({ color: 0xfff3c4, transparent: true, opacity: 0.8, depthWrite: false })); s.add(this.mark);
     this.sparks = new Sparks(s); if (N) this.sparks.m.uniforms.hot.value = k.sparks;
@@ -147,10 +144,8 @@ export class Stage {
   }
 
   court() {
-    const { halfL: L, halfW: W, corner: C, fillet: F, wall: H } = COURT, s = new T.Shape(), l = L - F, w = W - F, c = C - F;
-    s.moveTo(-l + c, -w); s.lineTo(l - c, -w); s.absarc(l - c, -w + c, c, -PI / 2, 0); s.lineTo(l, w - c); s.absarc(l - c, w - c, c, 0, PI / 2); s.lineTo(-l + c, w); s.absarc(-l + c, w - c, c, PI / 2, PI); s.lineTo(-l, -w + c); s.absarc(-l + c, -w + c, c, PI, PI * 1.5);
-    const g = new T.ShapeGeometry(s, 12), p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / (2 * L) + 0.5, p.getY(i) / (2 * W) + 0.5); g.rotateX(-PI / 2);
-    const f = new T.Mesh(g, new T.MeshStandardMaterial({ map: floorTexture(this.k), roughness: 0.42, envMapIntensity: 0.5 })); f.receiveShadow = true; this.scene.add(f);
+    const { fillet: F, wall: H } = COURT, f = new T.Mesh(ground(COURT), new T.MeshStandardMaterial({ map: floorTexture(this.k), roughness: 0.42, envMapIntensity: 0.5 })); f.receiveShadow = true; this.scene.add(f);
+    this.fade = raise(COURT, this.scene, TEAMS, f.material, this.k.line, { night: false, glow: 1, foot: this.k.ramp, wall: '#d8cdbd', lit: ['#8fc7e8', '#bfe3f2', '#6aa9cf'], share: 0.8 }).fade;
     const A = TEAMS.map(t => new T.Color(t.color)), base = new T.Color(this.k.ramp), tmp = new T.Color(), pale = new T.Color(this.k.rail);
     const ramp = []; for (let i = 0; i <= 8; i++) { const a = i / 8 * PI / 2; ramp.push([F - sin(a) * F, F - cos(a) * F]); }
     const side = { vertexColors: true }; // drawn from the inside only: from behind, where the ball camera goes, there is nothing in the way
@@ -158,11 +153,11 @@ export class Stage {
     this.scene.add(new T.Mesh(sweep([[0, F], [0, F + 0.45]], (x) => tmp.copy(A[x > 0 ? 1 : 0])), new T.MeshBasicMaterial({ ...side })));
     this.scene.add(new T.Mesh(sweep([[0, H - 0.25], [0, H + 0.25]], () => pale), new T.MeshBasicMaterial({ ...side })));
     this.scene.add(new T.Mesh(sweep([[0, F + 0.45], [0, H]], (x) => tmp.copy(A[x > 0 ? 1 : 0]).lerp(pale, 0.6)), new T.MeshBasicMaterial({ ...side, transparent: true, opacity: 0.09, depthWrite: false })));
-    const posts = []; for (let i = 0, a = perimeter(3); i < a.length; i++) posts.push(a[i]); for (let x = -(L - C) + 10; x < L - C; x += 9.5) posts.push([x, W, 0, 1], [x, -W, 0, -1]); for (const z of [-14, 14]) posts.push([L, z, 1, 0], [-L, z, -1, 0]);
-    const im = new T.InstancedMesh(new T.BoxGeometry(0.3, H, 0.3), giveWay(new T.MeshLambertMaterial({ color: this.k.steel })), posts.length), o = new T.Object3D(); posts.forEach((q, i) => { o.position.set(q[0] + q[2] * 0.25, H / 2, q[1] + q[3] * 0.25); o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); this.scene.add(im);
+    const posts = poles(COURT);
+    const im = new T.InstancedMesh(new T.BoxGeometry(0.3, H, 0.3), giveWay(new T.MeshLambertMaterial({ color: this.k.steel })), posts.length), o = new T.Object3D(); posts.forEach((q, i) => { o.position.set(q[0] + q[2] * 0.25, H / 2, q[1] + q[3] * 0.25); o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); this.scene.add(fence(COURT, im, posts));
   }
 
-  outside() { // a rooftop above a skyline
+  skyline() { // a rooftop above a skyline
     const k0 = this.k, s = this.scene, o = new T.Object3D(), roof = new T.Mesh(new T.CircleGeometry(135, 40).rotateX(-PI / 2), new T.MeshLambertMaterial({ color: k0.roof })); roof.position.y = -0.4; s.add(roof);
     let r = 91; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647, n = 90;
     const [c, g] = canvas(64, 128); g.fillStyle = '#ffffff'; g.fillRect(0, 0, 64, 128); for (let y = 4; y < 124; y += 9) for (let x = 4; x < 60; x += 9) { g.fillStyle = rnd() < k0.windows[2] ? k0.windows[0] : k0.windows[1]; g.fillRect(x, y, 5, 5); }
@@ -176,9 +171,10 @@ export class Stage {
   }
 
   crowd() {
-    const dim = this.k.fans ?? 1, seats = [], step = new T.InstancedMesh(new T.BoxGeometry(1, 1.5, 2.5), giveWay(new T.MeshLambertMaterial({ color: this.k.seat })), 24), o = new T.Object3D(); let n = 0;
+    const dim = this.k.fans ?? 1, here = COURT.id === 'home' ? null : stands(COURT), seats = [], step = new T.InstancedMesh(new T.BoxGeometry(1, 1.5, 2.5), giveWay(new T.MeshLambertMaterial({ color: this.k.seat })), here ? here.steps.length : 24), o = new T.Object3D(); let n = 0;
     const { halfL: L, halfW: W } = COURT;
-    for (let row = 0; row < 6; row++) {
+    if (here) { const y = (row) => 1.6 + row * 1.9; for (const [x, z, a, l, row] of here.steps) { o.position.set(x, y(row) - 0.9, z); o.rotation.set(0, a, 0); o.scale.set(l, 1, 1); o.updateMatrix(); step.setMatrixAt(n++, o.matrix); } for (const [x, z, row, side] of here.seats) if (Math.random() < 0.86) seats.push([x, y(row), z, side]); }
+    else for (let row = 0; row < 6; row++) {
       const y = 1.6 + row * 1.9;
       for (const s of [-1, 1]) {
         o.rotation.set(0, 0, 0); o.position.set(0, y - 0.9, s * (W + 3.4 + row * 2.4)); o.scale.set(L * 1.55, 1, 1); o.updateMatrix(); step.setMatrixAt(n++, o.matrix);
@@ -205,7 +201,7 @@ export class Stage {
       const rim = mk(new T.TubeGeometry(ring, 150, HOOP.tube, 8, false), new T.MeshStandardMaterial({ color: 0xff7a1a, emissive: 0xff5a00, emissiveIntensity: 0.7, roughness: 0.4 }), X, y, 0); rim.castShadow = true;
       mk(new T.BoxGeometry(0.5, 0.9, 2 * R + 1.6), steel, X + s * 0.05, y - 0.1, 0);
       for (const k of [-1, 1]) { const b = mk(new T.BoxGeometry(S + 2.4, 0.26, 0.3), steel, X - s * (S + 1.4) / 2, y - 1.1, k * (R + 0.15)); b.rotation.z = s * 0.52; }
-      const net = makeNet(s); net.position.set(X, y - 0.1, 0); g.add(net); this.nets.push(net); this.rims.push(rim); this.scene.add(g);
+      const net = makeNet(s); net.position.set(X, y - 0.1, 0); g.add(net); this.nets.push(net); this.rims.push(rim); const at = place(COURT, h); g.position.set(at.x, 0, at.z); g.rotation.y = at.a; this.scene.add(g);
     });
   }
 
@@ -268,7 +264,7 @@ export class Stage {
       const w = c.tumble < 0.75 ? ease(c.tumble, 0.75) : 0; o.root.rotateZ(w * PI * 2);
       // a flip turns the whole car over: nose over tail, sideways, or half a turn backwards. With two sticks sideways is half a turn too: the car is the same both ways up
       const F = c.flip, p = F.t / FLIP.time, fl = p < 1; if (fl) { const e = p - sin(p * 2 * PI) * 0.09; o.root.position.addScaledVector(Y, sin(p * PI) * 2.1); if (F.back) o.root.rotateX((e - 1) * PI); else if (F.side) o.root.rotateZ(F.side * (c.sticks ? (e - 1) * PI : e * 2 * PI)); else o.root.rotateX(e * 2 * PI); }
-      const quick = fl || abs(c.speed) > CAR.maxSpeed + 3; o.under.visible = w === 0 && c.grounded && !fl && !(this.outside && c.u.y < 0.97); // seen from behind the wall, the light under a climbing car would stick out through it
+      const quick = fl || abs(c.speed) > CAR.maxSpeed + 3; o.under.visible = w === 0 && c.grounded && !fl && !(this.behind && c.u.y < 0.97); // seen from behind the wall, the light under a climbing car would stick out through it
       const lateral = c.w * c.speed * 0.0025; o.body.rotation.z += (max(-0.16, min(0.16, lateral)) - o.body.rotation.z) * min(1, dt * 9);
       for (const q of o.flames) { q.visible = quick; if (quick) q.scale.set(1, 1, 0.5 + F.chain * 0.25 + Math.random() * 0.6); }
       if (quick && dt) for (const s of [-1.5, 1.5]) S.add(c.p.x + X.x * s, c.p.y + X.y * s, c.p.z + X.z * s, 0, 0.4, 0, F.chain > 1 ? 0xffd166 : TEAMS[c.team].color, 0.75, 0.3 + F.chain * 0.05); // tyre streaks
@@ -277,7 +273,7 @@ export class Stage {
     });
     const b = m.ball, B = this.ball; const bx = L(b.prev.x, b.p.x), by = L(b.prev.y, b.p.y), bz = L(b.prev.z, b.p.z);
     if (!b.holder) { const a = X.set(b.v.z, 0, -b.v.x), l = a.length(); if (l > 0.1) B.rotateOnWorldAxis(a.divideScalar(l), l * dt / BALL.radius * 0.7); }
-    this.sq += (this.squash - this.sq) * min(1, dt * 40); this.squash *= exp(-11 * dt); if (this.sq > 0.02 && !b.holder) { const k = this.sq * 0.24; this.ballBox.scale.set(1 + k * 0.6, 1 - k, 1 + k * 0.6); } else this.ballBox.scale.setScalar(1); this.ballBox.position.set(bx, by, bz); this.mark.visible = !b.holder && by > 1.6; this.mark.position.set(bx, 0.09, bz); this.mark.scale.setScalar(1 + by * 0.05);
+    this.sq += (this.squash - this.sq) * min(1, dt * 40); this.squash *= exp(-11 * dt); if (this.sq > 0.02 && !b.holder) { const k = this.sq * 0.24; this.ballBox.scale.set(1 + k * 0.6, 1 - k, 1 + k * 0.6); } else this.ballBox.scale.setScalar(1); this.ballBox.position.set(bx, by, bz); this.mark.visible = !b.holder && by > 1.6; this.mark.position.set(bx, 0.09 + floorAt(COURT, bx, bz), bz); this.mark.scale.setScalar(1 + by * 0.05);
     if (b.shot && !b.holder) for (let i = 0; i < 2; i++) this.sparks.add(bx, by, bz, (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 2, i ? 0xffd166 : 0xff8a3c, 0.7, 0.4);
     this.nets.forEach((n, i) => { if (this.kick[i] > 0.01) { this.kick[i] *= exp(-3.2 * dt); n.userData.shape(this.kick[i] * abs(cos(this.t * 11))); } });
     this.cheer = max(0, this.cheer - dt * 0.33); this.fans.forEach((g, i) => { g.position.y = abs(sin(this.t * (3 + this.cheer * 7) + i * 1.7)) * (0.12 + this.cheer * 1.0); });
@@ -285,16 +281,16 @@ export class Stage {
     // only the first part of the flight is drawn: judging the rest is the skill
     // a steered shot also marks the floor under it, so the bend shows even when the arc leaves the screen
     const D = this.dots, up = m.raised(me), fly = opt.aim && !opt.menu && m.phase === 'play' ? m.preview(me) : null, trick = m.shot !== 'aim', aiming = !!fly && !(trick && b.holder === me && b.holdT < 0.2); D.visible = aiming;
-    if (aiming) { const v = { ...fly }, bend = !trick && me.bend !== null, p = { x: bx, y: by, z: bz }, o = new T.Object3D(), n = opt.line ? 36 : 26; D.count = bend ? n * 2 : n; D.material.color.set(trick || (up[0] !== null && up[1] !== null) ? this.k.dot : 0xffd166); for (let i = 0; i < n; i++) { for (let q = 0; q < 4; q++) moveBall(p, v, 1 / 60); o.position.set(p.x, p.y, p.z); o.scale.setScalar(opt.line ? 1.3 : 1.7 - i * 0.04); o.updateMatrix(); D.setMatrixAt(i, o.matrix); D.setColorAt(i, this.dotUp); if (bend) { o.position.y = 0.12; o.scale.set(3, 0.12, 3); o.updateMatrix(); D.setMatrixAt(n + i, o.matrix); D.setColorAt(n + i, this.dotFloor); } } D.instanceColor.needsUpdate = true; D.instanceMatrix.needsUpdate = true; }
+    if (aiming) { const v = { ...fly }, bend = !trick && me.bend !== null, p = { x: bx, y: by, z: bz }, o = new T.Object3D(), n = opt.line ? 36 : 26; D.count = bend ? n * 2 : n; D.material.color.set(trick || (up[0] !== null && up[1] !== null) ? this.k.dot : 0xffd166); for (let i = 0; i < n; i++) { for (let q = 0; q < 4; q++) moveBall(p, v, 1 / 60); o.position.set(p.x, p.y, p.z); o.scale.setScalar(opt.line ? 1.3 : 1.7 - i * 0.04); o.updateMatrix(); D.setMatrixAt(i, o.matrix); D.setColorAt(i, this.dotUp); if (bend) { o.position.y = 0.12 + floorAt(COURT, p.x, p.z); o.scale.set(3, 0.12, 3); o.updateMatrix(); D.setMatrixAt(n + i, o.matrix); D.setColorAt(n + i, this.dotFloor); } } D.instanceColor.needsUpdate = true; D.instanceMatrix.needsUpdate = true; }
     // the ring where it comes back down to the rim: always in Quick Flick, and in Slingshot while learning
     const G = this.land, l = aiming && (trick || opt.line || opt.ring) ? m.landing(b.p, fly) : null; G.visible = !!l; this.good = false;
-    if (l) { const x = max(1 - COURT.halfL, min(COURT.halfL - 1, l.x)), z = max(1 - COURT.halfW, min(COURT.halfW - 1, l.z)), good = this.scores(l, me); this.good = good; G.position.set(x, 0.14, z); this.landM.color.set(good ? 0xffc21a : this.k.dot); this.ghost.material.color.copy(this.landM.color); this.ghost.material.opacity = good ? 0.8 : 0.38; this.beam.material.color.copy(this.landM.color); this.beam.scale.y = HOOP.y; const far = 1 + max(0, hypot(x - bx, z - bz) - 15) * 0.012; G.children[0].scale.setScalar(far * (good ? 1.3 + sin(this.t * 24) * 0.12 : 1)); }
+    if (l) { const { x, z } = within(COURT, l.x, l.z, 1), up = floorAt(COURT, x, z), good = this.scores(l, me); this.good = good; G.position.set(x, 0.14 + up, z); this.ghost.position.y = -up; this.landM.color.set(good ? 0xffc21a : this.k.dot); this.ghost.material.color.copy(this.landM.color); this.ghost.material.opacity = good ? 0.8 : 0.38; this.beam.material.color.copy(this.landM.color); this.beam.scale.y = HOOP.y - up; const far = 1 + max(0, hypot(x - bx, z - bz) - 15) * 0.012; G.children[0].scale.setScalar(far * (good ? 1.3 + sin(this.t * 24) * 0.12 : 1)); }
     // a marker over whoever has the ball
     const h = m.owner; this.arrow.visible = !!h && h !== me && !opt.menu; if (h) { this.arrow.position.set(h.p.x, h.p.y + 4.4 + sin(this.t * 6) * 0.2, h.p.z); this.arrow.rotation.y = this.t * 3; this.arrow.material.color.set(TEAMS[h.team].color);
       // it jumps and turns gold when a flip from here would take the ball
       const near = h.team !== me.team && h.safe <= 0 && hypot(h.p.x - me.p.x, h.p.z - me.p.z) < 11; this.arrow.scale.setScalar(near ? 2 + sin(this.t * 22) * 0.4 : 1.3); if (near) this.arrow.material.color.set(0xffc21a); }
-    const W = this.way, q = h === me ? HOOPS[me.team] : b.p, mx = L(me.prev.p.x, me.p.x), mz = L(me.prev.p.z, me.p.z), wd = hypot(q.x - mx, q.z - mz); W.visible = !opt.menu && m.phase === 'play' && !(aiming && !trick) && wd > 9 && me.p.y < 3;
-    if (opt.followBall) this.nose(me, L, !opt.menu && m.phase !== 'over'); else if (W.visible) { const wx = (q.x - mx) / wd, wz = (q.z - mz) / wd, r = 5.6 + sin(this.t * 7) * 0.25; W.position.set(mx + wx * r, 0.12, mz + wz * r); W.rotation.set(0, Math.atan2(wx, wz), 0); W.scale.setScalar(1.35); W.material.color.set(h === me ? 0xff8a3c : h ? TEAMS[h.team].color : 0xffd166); }
+    const W = this.way, q = h === me ? HOOPS[me.team] : b.p, mx = L(me.prev.p.x, me.p.x), mz = L(me.prev.p.z, me.p.z), wd = hypot(q.x - mx, q.z - mz); W.visible = !opt.menu && m.phase === 'play' && !(aiming && !trick) && wd > 9 && above(me.p) < 3;
+    if (opt.followBall) this.nose(me, L, !opt.menu && m.phase !== 'over'); else if (W.visible) { const wx = (q.x - mx) / wd, wz = (q.z - mz) / wd, r = 5.6 + sin(this.t * 7) * 0.25; W.position.set(mx + wx * r, 0.12 + floorAt(COURT, mx + wx * r, mz + wz * r), mz + wz * r); W.rotation.set(0, Math.atan2(wx, wz), 0); W.scale.setScalar(1.35); W.material.color.set(h === me ? 0xff8a3c : h ? TEAMS[h.team].color : 0xffd166); }
     this.sparks.step(dt); this.view(m, me, dt, opt, bx, by, bz); if (this.night) { this.night.step(this.t, dt, this.cheer, opt.calm); this.night.paint(this.camera); } else this.r.render(this.scene, this.camera);
   }
 
@@ -306,7 +302,7 @@ export class Stage {
     const x = new T.Vector3().crossVectors(n, f); if (x.lengthSq() < 0.01) x.crossVectors(me.u, f); x.normalize(); W.position.copy(p); W.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(x, n, f.crossVectors(x, n))); W.scale.setScalar(1.45); W.material.color.set(0xffffff);
   }
 
-  scores(l, me) { return !!l && inHoop(l.x, l.z, 1.2) && abs(l.x) < COURT.halfL && l.x * HOOPS[me.team].x > 0; }
+  scores(l, me) { const h = HOOPS[me.team]; return !!l && inHoop(l.x, l.z, 1.2) && endOf(l.x, l.z) === me.team && (l.x - h.wx) * h.nx + (l.z - h.wz) * h.nz > 0; }
 
   // Up a wall there is no room for the camera behind a car that points away from it. Then the view turns as far as looking along the wall, on the side it is already on, and no further.
   offWall(n, yaw, back, wall) {
@@ -319,7 +315,10 @@ export class Stage {
     const C = this.camera, p = this.cars[opt.me || 0].root.position, tall = innerHeight > innerWidth, sh = {};
     if (opt.menu) { // showroom orbit
       const a = 0.62 + sin(this.t * 0.22) * 0.42, d = tall ? 17 : 10.4; C.position.set(p.x + cos(a) * d, tall ? 5 : 3.2, p.z + sin(a) * d); C.fov = tall ? 58 : 46; C.updateProjectionMatrix();
-      const s = tall ? 0 : opt.garage ? 2.2 : 2.7; C.lookAt(p.x - sin(a) * s, tall ? (opt.garage ? -1.4 : 0.9) : 1.9, p.z + cos(a) * s); this.outside = seeThrough(C.position, shell, COURT); this.dir.set(me.f.x, 0, me.f.z); this.cam.copy(C.position); this.look.copy(p); this.fresh = true; return;
+      const s = tall ? 0 : opt.garage ? 2.2 : 2.7; C.lookAt(p.x - sin(a) * s, tall ? (opt.garage ? -1.4 : 0.9) : 1.9, p.z + cos(a) * s); this.tour = max(0, (this.tour || 0) - dt); { // a court was just picked: up in the air first, to show all of it
+        const k = min(1, this.tour / 1.4), e = k * k * (3 - 2 * k); if (e) { const r = 1.1 + this.tour * 0.05, D = COURT.halfL * (tall ? 1.75 : 1.5), at = new T.Vector3(cos(r) * D, COURT.halfL * (tall ? 1.25 : 0.85), sin(r) * D), to = new T.Vector3(tall ? 0 : -sin(r) * D * -0.32, tall ? -14 : -4, tall ? 0 : cos(r) * D * -0.32), q = C.quaternion.clone(); C.position.lerp(at, e); C.lookAt(to); q.slerp(C.quaternion, e); C.quaternion.copy(q); }
+      }
+      this.behind = seeThrough(C.position, shell, COURT); this.dir.set(me.f.x, 0, me.f.z); this.cam.copy(C.position); this.look.copy(p); this.fresh = true; return;
     }
     // the camera sits behind the car and swings round with it, leaning a little toward the ball or the hoop
     const l0 = hypot(me.f.x, me.f.z), mine = m.owner === me, h = HOOPS[me.team], q = mine ? h : { x: bx, y: by, z: bz }, ax = q.x - p.x, az = q.z - p.z, d = hypot(ax, az), way = Math.atan2(az, ax), turn = (a) => Math.atan2(sin(a), cos(a));
@@ -332,7 +331,7 @@ export class Stage {
     const thru = !!opt.followBall; // the ball camera goes straight through the wall, so the car and the ball always stay in one line
     const back = (tall ? 21 : 18.5) + this.air * (shot ? 16 : 7) + (this.tip || 0) * 0.45;
     // how far up a wall we are, 0 to 1 (it starts a moment early if we are backing into one). The view still follows the nose there, but it doesn't lean toward the ball: that used to press it against the wall, right on top of the car
-    const n = shell({ x: p.x, y: COURT.ceiling / 2, z: p.z }, {}), into = -me.v.x * n.x - me.v.z * n.z, soon = me.speed < 0 && !thru && into > 6 ? min(1, (into - 6) / 5) * min(1, max(0, (0.9 - (n.d - COURT.fillet) / into) / 0.3)) : 0, up = max(soon, min(1, max(0, (p.y - 1.2) / 5)));
+    const n = shell({ x: p.x, y: COURT.ceiling / 2, z: p.z }, {}), into = -me.v.x * n.x - me.v.z * n.z, soon = me.speed < 0 && !thru && into > 6 ? min(1, (into - 6) / 5) * min(1, max(0, (0.9 - (n.d - COURT.fillet) / into) / 0.3)) : 0, up = max(soon, min(1, max(0, (above(p) - 1.2) / 5)));
     this.climb = this.fresh ? up : this.climb + (up - this.climb) * (1 - exp(-(up > this.climb ? 12 : 5) * dt)); const wall = this.climb;
     const aim = thru ? this.yaw + turn(way - this.yaw) * near : this.offWall(n, nose + over + (aiming ? 0 : 0.4 * sin(off - over) * near * level * (1 - wall)), back, wall);
     const to = turn(aim - this.yaw), k = to * (1 - exp(-(opt.followBall ? 4.2 + 6 * wall : 7.5) * dt)), cap = 6.5 * dt;
@@ -346,11 +345,12 @@ export class Stage {
     if (thru) { const o = shell({ x: want.x, y: COURT.ceiling / 2, z: want.z }, sh), by = max(0, -WALLCAM.out - o.d); want.x += o.x * by; want.z += o.z * by; }
     else { const gap = mix(0.8, WALLCAM.gap, wall); for (let i = 0; i < 3; i++) { shell(want, sh); if (sh.d < gap) { const by = gap - sh.d; want.x += sh.x * by; want.y += sh.y * by; want.z += sh.z * by; } } }
     if (wall && !thru) want.y = max(want.y, p.y + Math.sqrt(max(0, (WALLCAM.near * wall) ** 2 - (want.x - p.x) ** 2 - (want.z - p.z) ** 2))); // no room behind the car: go up instead of closer
+    if (COURT.bumps && !thru) want.y += clear(COURT, want, p); this.fade?.(this.cam, p);
     this.cam.lerp(want, this.fresh ? 1 : 1 - exp(-10 * dt));
     // look past the car from where the camera ended up, so being moved off the wall doesn't slide the car out of the picture
     const far = mix(7, WALLCAM.look, wall), rx = p.x - want.x, rz = p.z - want.z, rl = max(8, hypot(rx, rz)), lk = new T.Vector3(p.x + mix(this.dir.x, rx / rl, wall * 0.75) * far, ty + this.tip * 0.5, p.z + mix(this.dir.z, rz / rl, wall * 0.75) * far); this.look.lerp(lk, this.fresh ? 1 : 1 - exp(-(7 + 6 * wall) * dt)); this.fresh = false;
     this.shake = max(0, this.shake - dt * 1.1); const s = opt.calm ? 0 : this.shake * this.shake * 1.6;
-    C.position.set(this.cam.x + (Math.random() - 0.5) * s, this.cam.y + (Math.random() - 0.5) * s, this.cam.z + (Math.random() - 0.5) * s); C.lookAt(this.look); this.outside = seeThrough(C.position, shell, COURT);
+    C.position.set(this.cam.x + (Math.random() - 0.5) * s, this.cam.y + (Math.random() - 0.5) * s, this.cam.z + (Math.random() - 0.5) * s); C.lookAt(this.look); this.behind = seeThrough(C.position, shell, COURT);
     const fov = (tall ? 78 : 66) + this.air * 6 + (opt.calm ? 0 : max(0, min(1, (abs(me.speed) - CAR.maxSpeed) / 12)) * 11); C.fov += (fov - C.fov) * min(1, dt * 5); C.updateProjectionMatrix();
   }
 }

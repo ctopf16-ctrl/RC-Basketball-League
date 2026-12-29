@@ -1,5 +1,5 @@
 // A match as plain data, and back. Works for every game here: cars are found by number, everything else is copied as it is.
-const SKIP = new Set(['prev', 'events', 'path', 'rand', 'size', 'skill', 'practice', 'allBots', 'rules', 'team', 'slot', 'human', 'id', 'out', 'pathT']); // worked out again, or never changes
+const SKIP = new Set(['prev', 'events', 'path', 'rand', 'size', 'skill', 'practice', 'allBots', 'rules', 'team', 'slot', 'human', 'id', 'out', 'pathT', 'court']); // worked out again, or never changes
 const num = (v) => { const k = v > -10 && v < 10 ? 1e4 : 1e3; return Math.round(v * k) / k; };
 
 export function pack(m) {

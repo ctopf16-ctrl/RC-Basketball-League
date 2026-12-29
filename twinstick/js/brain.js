@@ -3,9 +3,10 @@
 //
 // Everything a driver remembers is in c.bot, as plain values: online, other people's browsers carry on from a copy of it. Chance comes from m.rand().
 // All three levels make the same kind of decisions. A better driver sees things sooner, looks further ahead, uses more of the car and is more exact.
-import { COURT, CAR, FLIP, TWIN } from './config.js';
-import { HOOPS, flat, clamp, steerToward } from './sim.js';
-export { HOOPS, flat, clamp, steerToward };
+import { COURT, HOOP, CAR, FLIP, TWIN } from './config.js';
+import { HOOPS, flat, clamp, steerToward, high } from './sim.js';
+import { within, outside } from '../../courts/roof.js';
+export { HOOPS, flat, clamp, steerToward, high };
 
 //                         rookie pro  all-star
 export const PUSH  = [0.83, 0.93, 1];       // how much of the throttle they use
@@ -28,16 +29,29 @@ export function due(k, name, dt, every) { k[name] = (k[name] || 0) - dt; if (k[n
 export function job(k, name) { if (k.mode === name) return false; Object.assign(k, { mode: name, gx: undefined, lk: 0, rank: undefined, near: name === 'def' ? min(k.near || 0, 0) : 0, wt: 0, wa: 0, tight: 0 }); return true; }
 export const foes = (m, c) => m.cars.filter((o) => o.team !== c.team), mates = (m, c) => m.cars.filter((o) => o !== c && o.team === c.team);
 export const nearest = (list, p) => { let best = null, d = 999; for (const o of list) { const q = flat(o.p, p); if (q < d) { d = q; best = o; } } return [best, d]; };
-export const inside = (x, z, gap = 5) => ({ x: clamp(x, gap - COURT.halfL, COURT.halfL - gap), z: clamp(z, gap - COURT.halfW, COURT.halfW - gap) });
+export const inside = (x, z, gap = 5) => within(COURT, x, z, gap);
+
+// ── the court ──
+// The hoops hang somewhere else on every court, so spots are counted from a hoop: `out` from the wall it hangs on, and `side` ways. `front` and `wing` are the same the other way round
+export const from = (h, out, side = 0) => { const s = h.nx < 0 ? -1 : 1; return { x: h.x + h.nx * out - h.nz * s * side, z: h.z + h.nz * out + h.nx * s * side }; };
+export const front = (h, p) => (p.x - h.wx) * h.nx + (p.z - h.wz) * h.nz, wing = (h, p) => ((p.z - h.z) * h.nx - (p.x - h.x) * h.nz) * (h.nx < 0 ? -1 : 1);
+// Something round in the way, a pillar or a bulge in the wall: aim for the side of it that is less of a detour
+function past(p, x, z) {
+  const dx = x - p.x, dz = z - p.z, l = hypot(dx, dz) || 1; let first = l, to = null;
+  for (const q of COURT.round) { const a = q.x - p.x, b = q.z - p.z, u = (a * dx + b * dz) / l, w = (b * dx - a * dz) / l, R = q.r + 4.5; if (u < 0 || u > first || abs(w) >= R || hypot(q.x - x, q.z - z) < R) continue; first = u; const s = w > 0 ? -1 : 1; to = { x: q.x - dz / l * s * R, z: q.z + dx / l * s * R }; }
+  return to || { x, z };
+}
+export const blocked = (p, h, gap = 2.2) => COURT.round.some((q) => { const dx = h.x - p.x, dz = h.z - p.z, l = hypot(dx, dz) || 1, a = q.x - p.x, b = q.z - p.z, u = (a * dx + b * dz) / l; return u > 0 && u < l && abs(b * dx - a * dz) / l < q.r + gap; }); // a pillar between here and the hoop stops the ball
+const solid = (x, z, gap) => outside(COURT, x, z, gap) || COURT.round.some((q) => hypot(x - q.x, z - q.z) < q.r + gap - 2);
 
 // ── driving ──
 export const canFlip = (c) => !c.was && c.stun <= 0 && c.flip.t > FLIP.time + FLIP.rest;
 export function flip(m, c) { if (!canFlip(c)) return false; out.action = true; c.bot.cool = COOL[m.skill] * (0.8 + m.rand() * 0.4); return true; }
 // Go to a spot. stop: ease off this close to it. dash: flips for speed are fine (never with the ball). late: seconds until it matters, so there is no need to rush
 export function drive(m, c, x, z, { stop = 0, dash = false, late = 0 } = {}) {
-  const k = c.bot, S = m.skill, to = inside(x, z, 3), dx = to.x - c.p.x, dz = to.z - c.p.z, D = hypot(dx, dz), a = steerToward(c, dx, dz), A = abs(a);
+  const k = c.bot, S = m.skill, at = inside(x, z, 3), to = COURT.round.length ? past(c.p, at.x, at.z) : at, dx = to.x - c.p.x, dz = to.z - c.p.z, D = hypot(dx, dz), a = steerToward(c, dx, dz), A = abs(a);
   out.steer = clamp(a * 2.4, -1, 1); let t = PUSH[S];
-  if (dash && c.grounded && c.p.y < 3 && canFlip(c) && !(late > 0.6)) {
+  if (dash && c.grounded && high(c.p) < 3 && canFlip(c) && !(late > 0.6)) {
     // it is behind us: flip while pulling back, and the car lands facing the other way at full speed
     if (A > 2.25 && D > 9 && !(k.no > m.time)) { if (m.rand() < TURN[S]) { flip(m, c); out.throttle = -1; out.steer = 0; return D; } k.no = m.time + 1.504; }
     if (A < 0.3 && !(k.cool > 0) && D > (stop ? 32 : 19) && !(late > 0.25)) flip(m, c); // a clear run, and room to slow down again
@@ -97,12 +111,12 @@ function miss(c, o, kind) {
 }
 // Somebody is about to take the ball: roll away, if one of these moves gets clear of them. gx, gz: where we would like to end up
 export function dodge(m, c, gx, gz, dt, kinds) {
-  const k = c.bot, S = m.skill; if (k.calm > 0 || c.safe > 0.25 || !canFlip(c) || !c.grounded || c.p.y > 2.5 || c.speed < 12) { k.sh = 0; return false; }
+  const k = c.bot, S = m.skill; if (k.calm > 0 || c.safe > 0.25 || !canFlip(c) || !c.grounded || high(c.p) > 2.5 || c.speed < 12) { k.sh = 0; return false; }
   let by = null, soon = 9; for (const o of foes(m, c)) if (o.stun <= 0.1 && flat(o.p, c.p) < 24) { const t = strike(o, c, FLIP.steal); if (t >= 0 && t < soon) { soon = t; by = o; } }
   if (!by) { k.sh = 0; return false; }
   const hot = by.flip.t < FLIP.time && !by.flip.hit; k.sh = hot ? (k.sh || 0) + dt : 0; const look = due(k, 'dl', dt, 0.1); if (!(hot ? k.sh > REACT[S] * 0.7 : look && soon < 0.36 && m.rand() < EVADE[S])) return false;
   const now = miss(c, by, 0), D = hypot(gx - c.p.x, gz - c.p.z); let best = 0, top = min(now.near, 9) + 1.2;
-  for (const i of kinds) { const q = miss(c, by, i), score = min(q.near, 9) + clamp((D - hypot(gx - q.x, gz - q.z)) / 18, -1, 1) * 1.5 - (abs(q.x) > COURT.halfL - 5 || abs(q.z) > COURT.halfW - 5 ? 6 : 0) + (m.rand() - 0.5) * [3, 1.2, 0.4][S]; if (q.near > FLIP.steal - 0.6 && score > top) { top = score; best = i; } }
+  for (const i of kinds) { const q = miss(c, by, i), score = min(q.near, 9) + clamp((D - hypot(gx - q.x, gz - q.z)) / 18, -1, 1) * 1.5 - (solid(q.x, q.z, 5) ? 6 : 0) + (m.rand() - 0.5) * [3, 1.2, 0.4][S]; if (q.near > FLIP.steal - 0.6 && score > top) { top = score; best = i; } }
   k.sh = 0; if (!best) { k.calm = 0.2; return false; } k.calm = CALM[S] * (0.8 + m.rand() * 0.5); return move(c, best);
 }
 
@@ -115,7 +129,7 @@ export function weave(m, c, x, z, dt) {
     for (let i = 0; i < 11; i++) {
       const b = (i % 2 ? 1 : -1) * ((i + 1) >> 1) * 0.3; let cost = b * b * min(1.4, D / 22) + abs(wrap(base + b - a0)) * 0.12, tight = 0, a = a0, X = c.p.x, Z = c.p.z;
       for (let t = 0.12; t < 0.9; t += 0.12) {
-        a += clamp(wrap(base + b - a), -0.33, 0.33); X += cos(a) * sp * 0.12; Z += sin(a) * sp * 0.12; if (abs(X) > COURT.halfL - 6 || abs(Z) > COURT.halfW - 6) cost += 0.25;
+        a += clamp(wrap(base + b - a), -0.33, 0.33); X += cos(a) * sp * 0.12; Z += sin(a) * sp * 0.12; if (solid(X, Z, 6)) cost += 0.25;
         for (const o of m.cars) if (o.team !== c.team && o.stun < t) { const lead = min(t, 0.5) * AHEAD[S], ox = X - o.p.x - o.v.x * lead, oz = Z - o.p.z - o.v.z * lead, gap = hypot(ox, oz) - 6 - max(0, t - 0.25) * 9; if (gap < 5) tight = max(tight, (5 - gap) * (1.15 - t * 0.5)); }
       }
       cost += tight * tight * 0.035 * CARE[S]; if (cost < best) { best = cost; k.wa = b; k.tight = tight; }
@@ -127,9 +141,9 @@ export function weave(m, c, x, z, dt) {
 // ── the slam ──
 // Up the end wall beside the hoop, off the gas at the height of the net, and the car falls through the ring with the ball. k.sl: which side of the hoop, or 0
 export function slam(m, c) {
-  const k = c.bot, h = HOOPS[c.team], s = sign(h.x), z = k.sl * (9 + (k.miss || 0) * [1.3, 0.8, 0.4][m.skill]); 
-  if (c.p.y > 5.8) { drive(m, c, h.x + s * 9, c.p.z); out.throttle = 0; out.steer = 0; return; }
-  const far = (h.x - c.p.x) * s; drive(m, c, far > 14 ? h.x - s * 10 : c.p.x + s * 20, z); if (c.p.y > 1.6) out.steer = 0; else if (far <= 14) out.steer = clamp(steerToward(c, 20 * s, (z - c.p.z) * 1.5) * 2.4, -1, 1);
+  const k = c.bot, h = HOOPS[c.team], side = k.sl * (9 + (k.miss || 0) * [1.3, 0.8, 0.4][m.skill]), far = front(h, c.p), to = far > 18 ? from(h, 8, side) : from(h, -30, side);
+  if (c.p.y > HOOP.y - 4.7) { out.throttle = out.steer = 0; return; }
+  if (far > 18) drive(m, c, to.x, to.z); else { out.throttle = 1; if (c.p.y < 1.6) { const w = side - wing(h, c.p), q = from(h, far - HOOP.aim - 20, wing(h, c.p) + w * 1.5); out.steer = clamp(steerToward(c, q.x - c.p.x, q.z - c.p.z) * 2.4, -1, 1); } }
 }
 
 // ── passing ──
@@ -151,7 +165,7 @@ export function give(m, c, o, D0, worth, soon) {
 // ── without the ball ──
 // Where and when could this car meet a loose ball? { x, z, t: when the ball is there, e: when the car is }
 export function meet(m, o) {
-  let last = m.path[m.path.length - 1]; for (const q of m.path) if (q.y < 4.4) { const e = eta(o, q.x, q.z, 4); if (e < q.t) return { x: q.x, z: q.z, t: q.t, e: q.t + e * 0.15 }; } // two of them in time: the closer one is a little sooner
+  let last = m.path[m.path.length - 1]; for (const q of m.path) if (high(q) < 4.4) { const e = eta(o, q.x, q.z, 4); if (e < q.t) return { x: q.x, z: q.z, t: q.t, e: q.t + e * 0.15 }; } // two of them in time: the closer one is a little sooner
   last ??= { x: m.ball.p.x, z: m.ball.p.z, t: 0 }; return { x: last.x, z: last.z, t: last.t, e: last.t * 0.5 + max(last.t, eta(o, last.x, last.z, 4)) };
 }
 // Loose ball: whoever gets there first goes. The others cover, and somebody always stays between the ball and our hoop
@@ -162,13 +176,13 @@ export function loose(m, c, dt) {
     const rival = min(9, ...foes(m, c).map((o) => meet(m, o).e)); Object.assign(k, { gx: q.x, gz: q.z, gt: q.t, ge: q.e, rank, beat: rival < q.e - 0.45 });
   }
   if (k.rank === 0) {
-    const see = (1 - AHEAD[S]) * 0.6, x = k.gx + (b.p.x - k.gx) * see, z = k.gz + (b.p.z - k.gz) * see, D = flat(c.p, { x, z }), high = b.p.y > 4 && flat(c.p, b.p) < 16; // flipping under a high ball knocks it away
-    if (k.beat && S && m.size === 1) { drive(m, c, k.gx * 0.75 + own.x * 0.25, k.gz * 0.75, { dash: !high }); return; } // they get it first: be in the way instead of behind
-    drive(m, c, x, z, { dash: !high, late: k.gt - eta(c, k.gx, k.gz, 3) });
+    const see = (1 - AHEAD[S]) * 0.6, x = k.gx + (b.p.x - k.gx) * see, z = k.gz + (b.p.z - k.gz) * see, D = flat(c.p, { x, z }), lob = high(b.p) > 4 && flat(c.p, b.p) < 16; // flipping under a high ball knocks it away
+    if (k.beat && S && m.size === 1) { drive(m, c, k.gx * 0.75 + own.x * 0.25, k.gz * 0.75 + own.z * 0.25, { dash: !lob }); return; } // they get it first: be in the way instead of behind
+    drive(m, c, x, z, { dash: !lob, late: k.gt - eta(c, k.gx, k.gz, 3) });
     if (c.speed > D / max(0.12, k.gt) + 6) out.throttle = c.speed > 8 ? -0.8 : 0; return; // too early is as bad as too late: be there when it comes down
   }
   const deep = k.rank === m.size - 1 || k.beat; // the last one stays home, one in between waits for the ball to come out
-  if (deep) drive(m, c, own.x * 0.5 + k.gx * 0.4, k.gz * 0.5, { stop: 3, dash: true }); else drive(m, c, k.gx * 0.55 + goal.x * 0.25, k.gz > 0 ? -14 : 14, { stop: 3, dash: true });
+  if (deep) drive(m, c, own.x * 0.5 + k.gx * 0.4, own.z * 0.5 + k.gz * 0.5, { stop: 3, dash: true }); else drive(m, c, k.gx * 0.55 + goal.x * 0.25, goal.z * 0.25 + (k.gz > 0 ? -14 : 14), { stop: 3, dash: true });
 }
 // They have it. One presses, the others pick up whoever is free and stay on the hoop side.
 // want: how close to the hoop the other side likes to get. nerve: more than 1 and they wait longer before they go for the ball, in games where losing it hurts more
@@ -207,13 +221,13 @@ export function steal(m, c, h, dt, nerve = 1) {
 }
 // Our ball, and somebody else has it: find room where a pass or a rebound can reach us, out of the way of whoever has it
 export function support(m, c, h, dt, { near = 17, far = 32 } = {}) {
-  const k = c.bot, S = m.skill, goal = HOOPS[c.team], s = -sign(goal.x), side = c.slot % 2 ? 1 : -1;
+  const k = c.bot, S = m.skill, goal = HOOPS[c.team], side = c.slot % 2 ? 1 : -1;
   if (due(k, 'lk', dt, 0.45) || k.gx === undefined) {
     let best = -1e9; const last = { x: k.gx ?? c.p.x, z: k.gz ?? c.p.z };
     for (let i = 0; i < 12; i++) { // a fan of spots in front of the hoop, and four up the floor from whoever has the ball, where a pass can reach
-      const a = (i % 4 - 1.5) * 0.62, r = i < 4 ? near : far, up = i > 7, p = up ? inside(h.p.x - s * (i % 2 ? 27 : 17), h.p.z + (i > 9 ? 21 : -21), 6) : inside(goal.x + s * cos(a) * r, sin(a) * r, 6), L = flat(h.p, goal) || 1, u = clamp(((p.x - h.p.x) * (goal.x - h.p.x) + (p.z - h.p.z) * (goal.z - h.p.z)) / (L * L), 0, 1); if (up && (goal.x - p.x) * -s < near) continue;
+      const a = (i % 4 - 1.5) * 0.62, r = i < 4 ? near : far, up = i > 7, L = flat(h.p, goal) || 1, dx = (goal.x - h.p.x) / L, dz = (goal.z - h.p.z) / L, on = i % 2 ? 27 : 17, w = i > 9 ? 21 : -21, q = up ? { x: h.p.x + dx * on - dz * w, z: h.p.z + dz * on + dx * w } : from(goal, cos(a) * r, sin(a) * r), p = inside(q.x, q.z, 6), u = clamp(((p.x - h.p.x) * (goal.x - h.p.x) + (p.z - h.p.z) * (goal.z - h.p.z)) / (L * L), 0, 1); if (up && flat(p, goal) < near) continue;
       const lane = hypot(p.x - h.p.x - (goal.x - h.p.x) * u, p.z - h.p.z - (goal.z - h.p.z) * u), crowd = min(20, ...mates(m, c).map((o) => o === h ? 20 : flat(o.p, p) + (o.id < c.id ? 0 : 6))), free = min(18, ...foes(m, c).map((o) => flat(o.p, p)));
-      const score = free * AHEAD[S] - max(0, flat(h.p, p) - 34) * 0.45 + min(12, lane) * (h.bot ? 0.8 : 1.6) + min(14, crowd) - flat(p, last) * 0.2 + (sign(p.z) === side ? 2 : 0); if (score > best) { best = score; k.gx = p.x; k.gz = p.z; }
+      const score = free * AHEAD[S] - max(0, flat(h.p, p) - 34) * 0.45 + min(12, lane) * (h.bot ? 0.8 : 1.6) + min(14, crowd) - flat(p, last) * 0.2 + (sign(wing(goal, p)) === side ? 2 : 0); if (score > best) { best = score; k.gx = p.x; k.gz = p.z; }
     }
   }
   drive(m, c, k.gx, k.gz, { stop: 2.5, dash: flat(c.p, goal) > 34 && flat(c.p, { x: k.gx, z: k.gz }) > 45 }); // somebody flipping is hard to pass to
@@ -224,5 +238,5 @@ export function team(m, c, dt, o = {}) {
 }
 // A basket or a restart: everybody gets home, whoever scored gets set between the ball and their hoop
 export function settle(m, c) {
-  const own = HOOPS[1 - c.team], up = c.team === m.conceded ? 0.75 : 0.25 + c.slot * 0.22; drive(m, c, own.x * up, c.slot ? (c.slot % 2 ? 12 : -12) : 0, { stop: 4, dash: true });
+  const own = HOOPS[1 - c.team], up = c.team === m.conceded ? 0.75 : 0.25 + c.slot * 0.22; drive(m, c, own.x * up, own.z * up + (c.slot ? (c.slot % 2 ? 12 : -12) : 0), { stop: 4, dash: true });
 }

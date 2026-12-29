@@ -1,8 +1,8 @@
-// What Night Court, Block Party and Junkyard share: the camera, the shot cue, the ball, the scraps that fly about, and drawing a match.
+// What Night Court, Block Party and High Rise share: the camera, the shot cue, the ball, the scraps that fly about, and drawing a match.
 // A game extends Stage with its own lights(), desk() (everything outside the court), floor(), box(up) (the walls and crowd), kickers(), hoops(), car() and pose().
 import * as T from '../../vendor/three.min.js';
 import { BOX, BALL, SHOT, GRAVITY } from './config.js';
-import { HOOPS, RAMPS, clamp } from './sim.js';
+import { HOOPS, RAMPS, HILLS, WALLS, clamp, ground, laid } from './sim.js';
 const { sin, cos, PI, max, min, abs, hypot, exp, random } = Math;
 export const mix = (a, b, t) => a + (b - a) * t;
 // Colours of the cues. A game changes the ones it wants with get look().
@@ -10,7 +10,7 @@ export const LOOK = { dots: 0xfff6de, dotGlow: 0x554d3c, crossBack: 0x33241a, of
   zone: 0xfff6de, tired: 0x9a9184, now: 0x6fe04a, under: 0x1c130c, rim: 0xf07a26, rimGlow: 0x5a2000, rimOn: 0x9bf070, rimOnGlow: 0x2fae12, chev: 0xe0451a, chevGlow: 0xff8a1c, chevUp: 0x2f9a1c, chevUpGlow: 0x2fae12, fire: [0xf0521e, 0xffc53a], fireGlow: [0x7a1c00, 0x7a4a00], bits: [0xe9b530, 0xfbf3df, 0xc79a63], tag: 0.3 };
 export const cv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
 export const tex = (c, rep) => { const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; if (rep) { t.wrapS = t.wrapT = T.RepeatWrapping; } return t; };
-let seed = 2085321921; export const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const SEED = 2085321921; let seed = SEED; export const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 export const jit = (n) => (rnd() - 0.5) * n;
 export const mat = (color, map, o = {}) => new T.MeshStandardMaterial({ color, map: map || null, roughness: 0.95, metalness: 0, envMapIntensity: 0, ...o });
 function grain(g, w, h, n, dark = 0.1, light = 0.12) { for (let i = 0; i < n; i++) { g.strokeStyle = rnd() < 0.5 ? `rgba(60,35,10,${rnd() * dark})` : `rgba(255,245,220,${rnd() * light})`; g.lineWidth = 0.6 + rnd(); const x = rnd() * w, y = rnd() * h, a = rnd() * 7, l = 3 + rnd() * 9; g.beginPath(); g.moveTo(x, y); g.lineTo(x + cos(a) * l, y + sin(a) * l); g.stroke(); } }
@@ -18,19 +18,30 @@ export const flatShape = (pts) => { const s = new T.Shape(); pts.forEach((p, i) 
 class Bits { // torn paper scraps
   constructor(scene, n = 260) { this.m = new T.InstancedMesh(new T.PlaneGeometry(0.6, 0.42), new T.MeshLambertMaterial({ side: T.DoubleSide }), n); this.m.frustumCulled = false; this.d = Array.from({ length: n }, () => ({ life: 0 })); this.i = 0; this.o = new T.Object3D(); this.c = new T.Color(); this.o.scale.setScalar(0); this.o.updateMatrix(); for (let i = 0; i < n; i++) { this.m.setMatrixAt(i, this.o.matrix); this.m.setColorAt(i, this.c.set(0xffffff)); } scene.add(this.m); this.acc = 0; }
   burst(p, n, cols, sp, up = 10, size = 1) { for (let i = 0; i < n; i++) { const k = this.i = (this.i + 1) % this.d.length, a = random() * 7, s = sp * random(); this.d[k] = { x: p.x, y: p.y, z: p.z, vx: cos(a) * s, vy: up * (0.4 + random()), vz: sin(a) * s, r: random() * 7, w: random() * 9 - 4, life: 1.2 + random() * 1.4, size: size * (0.6 + random() * 0.8) }; this.m.setColorAt(k, this.c.set(cols[i % cols.length])); } this.m.instanceColor.needsUpdate = true; }
-  step(dt) { this.acc += dt; if (this.acc < (this.rate ?? 0.1)) return; dt = this.acc; this.acc = 0; this.d.forEach((d, i) => { if (d.life <= 0) { if (d.life > -9) { this.o.scale.setScalar(0); this.o.updateMatrix(); this.m.setMatrixAt(i, this.o.matrix); d.life = -9; } return; } d.life -= dt; const f = exp(-1.6 * dt); d.vx *= f; d.vz *= f; d.vy = max(-7, d.vy - 26 * dt); d.x += d.vx * dt; d.y = max(0.12, d.y + d.vy * dt); d.z += d.vz * dt; d.r += d.y > 0.2 ? d.w * dt : 0; this.o.position.set(d.x, d.y, d.z); this.o.rotation.set(d.y > 0.2 ? d.r : -PI / 2, d.r * 0.7, d.y > 0.2 ? 0 : d.r); this.o.scale.setScalar(d.size * min(1, d.life * 3)); this.o.updateMatrix(); this.m.setMatrixAt(i, this.o.matrix); }); this.m.instanceMatrix.needsUpdate = true; }
+  step(dt) { this.acc += dt; if (this.acc < (this.rate ?? 0.1)) return; dt = this.acc; this.acc = 0; this.d.forEach((d, i) => { if (d.life <= 0) { if (d.life > -9) { this.o.scale.setScalar(0); this.o.updateMatrix(); this.m.setMatrixAt(i, this.o.matrix); d.life = -9; } return; } d.life -= dt; const f = exp(-1.6 * dt); d.vx *= f; d.vz *= f; d.vy = max(-7, d.vy - 26 * dt); d.x += d.vx * dt; d.z += d.vz * dt; const low = HILLS.length ? ground(d.x, d.z) : 0; d.y = max(low + 0.12, d.y + d.vy * dt); const up = d.y > low + 0.2; d.r += up ? d.w * dt : 0; this.o.position.set(d.x, d.y, d.z); this.o.rotation.set(up ? d.r : -PI / 2, d.r * 0.7, up ? 0 : d.r); this.o.scale.setScalar(d.size * min(1, d.life * 3)); this.o.updateMatrix(); this.m.setMatrixAt(i, this.o.matrix); }); this.m.instanceMatrix.needsUpdate = true; }
 }
 
+const FLAT = { x: 0, z: 0 }, UP = new T.Vector3(0, 1, 0), LEAN = new T.Vector3();
 export class Stage {
   get look() { return LOOK; }
   get steps() { return 10; } // how many times a second cars, crowd and cues change pose. Positions are always smooth
   get tilt() { return { flat: 0.86, up: 1, crowd: 11.5, short: 9.8 }; } // how steeply it looks down, wide and upright, and how much height to leave for the crowd
   get tags() { return [0x86cf6a, 0xf0664c]; } // the pointer over a carrier
   constructor(el, mobile, gl = {}) {
-    const K = this.look; this.mobile = mobile; this.t = 0; this.cheer = 0; this.shake = 0; this.kick = [0, 0]; this.tint = new T.Color(); this.cars = []; this.focus = new T.Vector3(); this.zoom = 1;
+    this.mobile = mobile; this.t = 0; this.cheer = 0; this.shake = 0; this.kick = [0, 0]; this.tint = new T.Color(); this.cars = []; this.focus = new T.Vector3(); this.zoom = 1;
     const r = this.r = new T.WebGLRenderer({ canvas: el, antialias: true, powerPreference: 'high-performance', ...gl }); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.toneMapping = T.NoToneMapping;
-    this.scale = min(devicePixelRatio || 1, mobile ? 1.75 : 2); const s = this.scene = new T.Scene();  this.camera = new T.PerspectiveCamera(30, 1, 5, 700);
-    const lamp = this.lights(); lamp.castShadow = true; lamp.shadow.mapSize.set(2048, 2048); Object.assign(lamp.shadow.camera, { left: -62, right: 62, top: 52, bottom: -52, near: 10, far: 200 }); lamp.shadow.bias = -0.0008; lamp.shadow.normalBias = 0.06; lamp.shadow.radius = 5; s.add(lamp);
+    this.scale = min(devicePixelRatio || 1, mobile ? 1.75 : 2); this.camera = new T.PerspectiveCamera(30, 1, 5, 700); this.build(); this.resize();
+  }
+  // Another court has been laid (sim.js): draw everything again to fit it. The old one is thrown away after the first picture of the new one, so the two can share what the graphics card has already worked out.
+  lay() { if (this.court === laid()) return; const old = this.scene; this.lit = null; this.kick = [0, 0]; this.build(); this.resize(); this.old?.forEach((s) => this.scrap(s)); this.old = [old]; }
+  scrap(s) { // give back all the memory a scene holds on the graphics card. A material can keep a texture that three.js doesn't know about in userData.mask
+    const gone = new Set(), drop = (o) => { if (o && !gone.has(o)) { gone.add(o); o.dispose(); } };
+    s.traverse((o) => { drop(o.geometry); if (o.isInstancedMesh || o.isLight) o.dispose(); for (const m of [o.material].flat()) if (m && !this.shared.includes(m)) { for (const v of [...Object.values(m), m.userData.mask]) if (v?.isTexture) drop(v); drop(m); } }); drop(s.background?.isTexture ? s.background : null);
+  }
+  get shared() { return []; } // materials that outlive a court
+  build() {
+    const K = this.look, s = this.scene = new T.Scene(), [X, Z] = [max(62, BOX.halfL + 21), max(52, BOX.halfW + 27)]; this.court = laid(); this.room = { x: BOX.halfL - 41, z: BOX.halfW - 25, sign: BOX.halfL - 41 - (WALLS.length && HOOPS[0].z < -15 ? 19 : 0) }; seed = SEED; // room: how much further out things have to stand than round the home court. sign: the same for the neon sign, which makes way for a hoop in that corner
+    const lamp = this.lights(); lamp.castShadow = true; lamp.shadow.mapSize.set(2048, 2048); Object.assign(lamp.shadow.camera, { left: -X, right: X, top: Z, bottom: -Z, near: 10, far: 200 }); lamp.shadow.bias = -0.0008; lamp.shadow.normalBias = 0.06; lamp.shadow.radius = 5; s.add(lamp);
     this.desk(); this.floor(); this.boxes = [this.box(false), this.box(true)]; this.kickers(); this.hoops(); this.makeBall(); this.bits = new Bits(s);
     this.dots = new T.InstancedMesh(new T.CylinderGeometry(0.42, 0.42, 0.1, 10), new T.MeshLambertMaterial({ color: K.dots, emissive: K.dotGlow }), 18); this.dots.frustumCulled = false; this.dots.visible = false; s.add(this.dots);
     // the shot cue hangs level with the rim, where the ball will come down: let go while the cross is in the hoop, dead centre for a clean drop
@@ -46,8 +57,10 @@ export class Stage {
     const flatRing = (r0, r1, n, c, o) => new T.Mesh(new T.RingGeometry(r0, r1, n).rotateX(-PI / 2), new T.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false })); this.zone = flatRing(0.93, 1, 48, K.zone, 0.9); this.fill = flatRing(0, 0.93, 48, K.zone, 0.16); this.zone.add(this.fill); this.under = flatRing(0, 1.3, 24, K.under, 0.6);
     this.halo = new T.Mesh(new T.RingGeometry(2.1, 2.75, 28), new T.MeshBasicMaterial({ color: K.now, transparent: true, depthTest: false })); this.halo.renderOrder = 9; for (const o of [this.zone, this.under, this.halo]) { o.visible = false; s.add(o); }
     this.ballFire = this.flames(5, 1.5, 0.85); this.ballFire.visible = false; s.add(this.ballFire);
-    const tag = this.tag = new T.Mesh(new T.ConeGeometry(0.9, 1.5, 3).rotateX(PI), new T.MeshLambertMaterial({ color: 0xffd23d, emissive: 0x6b4a00 })); s.add(tag); this.resize();
+    const tag = this.tag = new T.Mesh(new T.ConeGeometry(0.9, 1.5, 3).rotateX(PI), new T.MeshLambertMaterial({ color: 0xffd23d, emissive: 0x6b4a00 })); s.add(tag);
   }
+  // something flat that lies on the floor, tilted where the floor is
+  lie(o, x, z, up) { const h = ground(x, z, FLAT); o.position.set(x, h + up + (h > 0 ? 0.3 : 0), z); if (HILLS.length) o.quaternion.setFromUnitVectors(UP, LEAN.set(-FLAT.x, 1, -FLAT.z).normalize()); }
   add(geo, m, x = 0, y = 0, z = 0, p = this.scene, shadow = true) { const o = new T.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = shadow; o.receiveShadow = true; p.add(o); return o; }
   // cut-paper flames: flat orange and yellow tongues that swap size ten times a second
   flames(n, R, size) {
@@ -56,7 +69,7 @@ export class Stage {
   }
   lick(g, t) { g.userData.f.forEach((f, i) => { const k = f.userData.s * (0.75 + 0.45 * abs(sin(t * 17 + i * 2.3))); f.scale.set(f.userData.s, k, f.userData.s); f.rotation.z = sin(t * 13 + i * 1.7) * 0.22; }); }
   makeBall() { const b = this.ball = new T.Group(), g = new T.IcosahedronGeometry(BALL.radius, 5), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 + 0.022 * sin(x * 5 + y * 3) * cos(z * 6 - y * 2); p.setXYZ(i, x * k, y * k, z * k); } g.computeVertexNormals(); const [c, x] = cv(256, 256); x.fillStyle = '#fff'; x.fillRect(0, 0, 256, 256); grain(x, 256, 256, 1800, 0.35, 0.3); this.add(g, mat(0xf08a2c, tex(c, true)), 0, 0, 0, b); const yarn = mat(0x3a2418), R = BALL.radius * 1.005; for (const [a, d] of [[[0, 0, 0], 0], [[PI / 2, 0, 0], 0], [[0, PI / 2, 0], 0.62], [[0, PI / 2, 0], -0.62]]) { const o = this.add(new T.TorusGeometry(Math.sqrt(R * R - (d * R) ** 2), 0.1, 6, 40), yarn, d * R, 0, 0, b, false); o.rotation.set(...a); } this.scene.add(b); }
-  setCars(m, me = 0) { for (const c of this.cars) this.scene.remove(c.root); this.cars = m.cars.map(c => this.car(c.team, c.slot, c.human && c.id === me)); }
+  setCars(m, me = 0) { for (const c of this.cars) { c.root.removeFromParent(); c.root.traverse((o) => { if (o.isInstancedMesh) o.dispose(); }); } this.cars = m.cars.map(c => this.car(c.team, c.slot, c.human && c.id === me)); }
   side(far) { this.far = !!far; this.resize(); } // the second team looks from the other end when the court runs up the screen, so everyone attacks upwards
   resize() { // back the camera off until the whole box fits
     const w = innerWidth, h = innerHeight, C = this.camera, up = this.up = h > w * 1.05; this.r.setPixelRatio(this.scale); this.r.setSize(w, h, false); C.aspect = w / h; C.fov = 30; C.updateProjectionMatrix(); this.boxes[0].visible = !up; this.boxes[1].visible = up; this.sink = !up && h < 480 ? 1.9 : 0; // on a short screen the crowd ducks so its faces still show
@@ -86,17 +99,17 @@ export class Stage {
       this.target.position.set(h.x, h.y, h.z); this.disc.scale.setScalar(l.good); this.bull.scale.setScalar(l.good * SHOT.perfect);
       const rim = this.lit = this.rims[me.team]; rim.emissive.set(l.grade ? K.rimOnGlow : K.rimGlow); rim.color.set(l.grade ? K.rimOn : K.rim);
     } else if (this.lit) { this.lit.emissive.set(K.rimGlow); this.lit.color.set(K.rim); this.lit = null; }
-    const mine = play && b.holder === me && !me.slam && m.phase !== 'over', home = HOOPS[me.team]; this.arrow.visible = mine && !aim; if (mine) { this.arrow.position.set(home.x, 12 + abs(sin(T10 * 4)) * 1.6, home.z); this.arrow.lookAt(this.camera.position.x, this.arrow.position.y, this.camera.position.z); }
+    const mine = play && b.holder === me && !me.slam && m.phase !== 'over', home = HOOPS[me.team]; this.arrow.visible = mine && !aim; if (mine) { this.arrow.position.set(home.x, home.y + 2.8 + abs(sin(T10 * 4)) * 1.6, home.z); this.arrow.lookAt(this.camera.position.x, this.arrow.position.y, this.camera.position.z); }
     const rival = b.holder && b.holder.team !== me.team ? b.holder : null, foe = play && (m.threat(me) || (rival && rival.loading)); // someone is trying for your hoop
     if (fresh) this.chev.forEach((q, i) => { const up = foe && m.rules.vault && !me.vault && RAMPS[i].s !== Math.sign(home.x), on = up || (mine && RAMPS[i].s === Math.sign(home.x)); const k = on ? 0.5 + 0.5 * sin(T10 * (up ? 14 : 9)) : 0; q.userData.base ??= q.color.getHex(); q.color.set(q.userData.base).lerp(this.tint.set(up ? K.chevUp : K.chev), k); q.emissive.set(up ? K.chevUpGlow : K.chevGlow).multiplyScalar(k * 0.3); });
-    const over = play && m.rules.hook && b.holder !== me && foe, now = play && m.inReach(me); this.zone.visible = !!over; this.under.visible = play && !!m.rules.hook && !b.holder && b.p.y > 4; this.halo.visible = now;
-    if (over) { const p = this.cars[me.id].root.position, w = 1 - me.reel / m.rules.hook.rest; this.zone.position.set(p.x, 0.12, p.z); this.zone.scale.setScalar(m.rules.hook.over); this.fill.scale.setScalar(max(0.02, w)); for (const k of [this.zone, this.fill]) k.material.color.set(now ? K.now : w < 1 ? K.tired : K.zone); }
-    if (this.under.visible) this.under.position.set(B.position.x, 0.14, B.position.z); if (now) { this.halo.position.copy(B.position); this.halo.quaternion.copy(this.camera.quaternion); this.halo.scale.setScalar(1 + 0.12 * sin(T10 * 20)); }
-    const drop = play && !b.holder && b.p.y > 5 && !(b.shot && b.shot.grade) && m.phase !== 'over' && m.path.find(q => q.y < BALL.radius + 1.6); this.mark.visible = !!drop; if (drop) { this.mark.position.set(drop.x, 0.1, drop.z); this.mark.scale.setScalar(2.2 + min(4, (b.p.y - 5) * 0.3)); }
+    const over = play && m.rules.hook && b.holder !== me && foe, now = play && m.inReach(me); this.zone.visible = !!over; this.under.visible = play && !!m.rules.hook && !b.holder && b.p.y > 4 + (HILLS.length ? ground(b.p.x, b.p.z) : 0); this.halo.visible = now;
+    if (over) { const p = this.cars[me.id].root.position, w = 1 - me.reel / m.rules.hook.rest; this.lie(this.zone, p.x, p.z, 0.12); this.zone.scale.setScalar(m.rules.hook.over); this.fill.scale.setScalar(max(0.02, w)); for (const k of [this.zone, this.fill]) k.material.color.set(now ? K.now : w < 1 ? K.tired : K.zone); }
+    if (this.under.visible) this.lie(this.under, B.position.x, B.position.z, 0.14); if (now) { this.halo.position.copy(B.position); this.halo.quaternion.copy(this.camera.quaternion); this.halo.scale.setScalar(1 + 0.12 * sin(T10 * 20)); }
+    const drop = play && !b.holder && b.p.y > 5 && !(b.shot && b.shot.grade) && m.phase !== 'over' && m.path.find(q => q.y - ground(q.x, q.z) < BALL.radius + 1.6); this.mark.visible = !!drop; if (drop) { this.lie(this.mark, drop.x, drop.z, 0.1); this.mark.scale.setScalar(2.2 + min(4, (b.p.y - 5) * 0.3)); }
     const H = b.holder; this.guard.visible = !!H && H.safe > 0.05; if (H) { this.guard.position.set(this.cars[H.id].root.position.x, H.p.y, this.cars[H.id].root.position.z); this.guard.rotation.y = T10 * 1.6; }
     const lit = m.hot >= 0 && (H ? H.team === m.hot : !!b.shot && b.shot.by.team === m.hot); this.ballFire.visible = lit; if (lit) { this.ballFire.position.copy(B.position); this.ballFire.position.y += 0.1; if (fresh) this.lick(this.ballFire, T10); }
     this.tag.visible = !!b.holder; if (b.holder) { this.tag.position.set(b.holder.p.x, b.holder.p.y + (m.hot === b.holder.team ? 8.4 : 7) + sin(T10 * 7) * 0.3, b.holder.p.z); this.tag.rotation.y = T10 * 2; this.tag.material.color.set(this.tags[b.holder.team]); this.tag.material.emissive.copy(this.tag.material.color).multiplyScalar(K.tag); }
-    this.view(m, dt, opt); this.paint();
+    this.view(m, dt, opt); this.paint(); if (this.old) { this.old.forEach((s) => this.scrap(s)); this.old = null; }
   }
   paint() { this.r.render(this.scene, this.camera); }
   view(m, dt, opt) { // a slow lean toward the action, never enough to lose the far hoop

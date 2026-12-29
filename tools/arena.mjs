@@ -2,13 +2,13 @@
 //   node tools/arena.mjs aim                          today's drivers against the ones from before (OLD, below), Pro, 1v1
 //   node tools/arena.mjs flip new:2 new:1 size=2 n=60 All-star against Pro, 2v2, sixty matches. Levels: 0 Rookie, 1 Pro, 2 All-star
 //   node tools/arena.mjs aim new:1 none               against parked cars
-// Games: aim flip pop jump ramp oop quick sling night blocks yard air. Also: minutes=3 seed=1 jobs=2 old=<commit> json=1
+// Games: aim flip pop jump ramp oop quick sling night blocks yard air. Also: minutes=3 seed=1 jobs=2 court=home old=<commit> json=1
 // Sides swap every other match. "wins" counts from the first one's side, and ± is the usual margin of error on it.
 import { registerHooks } from 'node:module';
 import { execFileSync, spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-export const OLD = '8ac19f5'; // the drivers before they were redesigned
+export const OLD = '6dfa7ce'; // the drivers before they were redesigned
 const ROOT = new URL('../', import.meta.url), root = fileURLToPath(ROOT);
 export const GAMES = {
   aim: ['js/', { shot: 'aim' }], flip: ['js/', { shot: 'flip' }], pop: ['js/', { shot: 'pop' }], jump: ['js/', { shot: 'jump' }], ramp: ['js/', { shot: 'ramp' }], oop: ['js/', { shot: 'oop' }],
@@ -37,8 +37,8 @@ export async function load(game, old = OLD) {
   rev = old; const [dir] = GAMES[game], at = (f) => new URL(dir + f, ROOT).href, { Match, STEP } = await import(at('sim.js'));
   const brains = { new: (await import(at('bots.js'))).think, old: null, none: () => idle }; return { Match, STEP, brains, async need(k) { if (k === 'old' && !brains.old) brains.old = (await import(at('bots.js') + '?old')).think; } };
 }
-export function play(kit, game, a, b, { side = 0, size = 1, minutes = 3, seed = 1, each = null } = {}) {
-  const { Match, STEP, brains } = kit, who = side ? [b, a] : [a, b], m = new Match({ ...GAMES[game][1], size, minutes, seed, allBots: true, skill: Math.max(a[1], b[1]) });
+export function play(kit, game, a, b, { side = 0, size = 1, minutes = 3, seed = 1, court = 'home', each = null } = {}) {
+  const { Match, STEP, brains } = kit, who = side ? [b, a] : [a, b], m = new Match({ ...GAMES[game][1], size, minutes, seed, court, allBots: true, skill: Math.max(a[1], b[1]) });
   globalThis.arena = (m, c, dt) => { const [k, level] = who[c.team], was = m.skill; m.skill = level; const o = brains[k](m, c, dt); m.skill = was; return o; };
   const n = [0, 1].map(() => ({ pts: 0, shot: 0, made: 0, dunk: 0, three: 0, steal: 0, block: 0, flip: 0, pass: 0, throw: 0, held: 0, still: 0 })), log = { quiet: 0, wall: 0, t: 0 }; let since = 0; const spot = m.cars.map((c) => ({ x: c.p.x, z: c.p.z ?? c.p.y, t: 0 }));
   while (m.phase !== 'over' && log.t < minutes * 60 + 400) {
@@ -58,7 +58,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2), o = Object.fromEntries(args.filter((a) => a.includes('=')).map((a) => a.split('='))), [game, A = 'new:1', B = 'old:' + driver(A, 1)[1]] = args.filter((a) => !a.includes('='));
   if (!GAMES[game]) { console.log('which game? ' + Object.keys(GAMES).join(' ')); process.exit(1); }
   const a = driver(A, 1), b = driver(B, a[1]), size = +(o.size || (game === 'oop' ? 2 : 1)), n = +(o.n || 40), minutes = +(o.minutes || 3), seed = +(o.seed || 1), jobs = Math.min(+(o.jobs || 2), n), old = o.old || OLD;
-  if (o.part) { const [i, k] = o.part.split('/').map(Number), kit = await load(game, old), rows = []; await kit.need(a[0]); await kit.need(b[0]); for (let j = i; j < n; j += k) rows.push(play(kit, game, a, b, { side: j % 2, size, minutes, seed: seed * 1000 + (j >> 1) })); console.log(JSON.stringify(rows)); }
+  if (o.part) { const [i, k] = o.part.split('/').map(Number), kit = await load(game, old), rows = []; await kit.need(a[0]); await kit.need(b[0]); for (let j = i; j < n; j += k) rows.push(play(kit, game, a, b, { side: j % 2, size, minutes, court: o.court || 'home', seed: seed * 1000 + (j >> 1) })); console.log(JSON.stringify(rows)); }
   else {
     const t0 = Date.now(), rows = (await Promise.all(Array.from({ length: jobs }, (_, i) => new Promise((done, fail) => { let s = ''; const p = spawn(process.execPath, [fileURLToPath(import.meta.url), ...args.filter((q) => !q.startsWith('part=')), `part=${i}/${jobs}`], { stdio: ['ignore', 'pipe', 'inherit'] }); p.stdout.on('data', (d) => { s += d; }); p.on('close', (c) => c ? fail(new Error('a match broke')) : done(JSON.parse(s))); })))).flat();
     const avg = (f) => rows.reduce((q, r) => q + f(r), 0) / rows.length, w = avg((r) => r.win), out = { wins: +(w * 100).toFixed(0), err: +(196 * Math.sqrt(w * (1 - w) / rows.length)).toFixed(0), margin: +avg((r) => r.mine.pts - r.theirs.pts).toFixed(1), n: rows.length, ot: +avg((r) => r.ot).toFixed(2), quiet: +Math.max(...rows.map((r) => r.quiet)).toFixed(1), stuck: rows.filter((r) => !r.done).length };

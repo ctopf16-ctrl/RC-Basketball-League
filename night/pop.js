@@ -68,10 +68,12 @@ export const pop = {
   skin: { ambient: 0x3a4266, ground: 0x20243c, moon: 0x4a5070, moonAt: [0.8, 0.5, -0.3] },
   build(night, w) {
     const { halfL: L, halfW: W } = night.COURT, rnd = dice(17), t0 = shore(night), sky = clouds(night), wheel = pier(night, w), top = night.COURT.fillet;
-    for (const x of [-36, -12, 12, 36]) for (const s of [-1, 1]) lantern(w, x, top, s * (W + 1.1)); for (const s of [-1, 1]) for (const z of [-17, 17]) lantern(w, s * (L + 1.1), top, z);
+    w.still(() => { if (night.COURT.id !== 'home') { night.perimeter(1).slice(0, -1).forEach(([x, z, nx, nz]) => lantern(w, x + nx * 1.1, top, z + nz * 1.1)); return; } for (const x of [-36, -12, 12, 36]) for (const s of [-1, 1]) lantern(w, x, top, s * (W + 1.1)); for (const s of [-1, 1]) for (const z of [-17, 17]) lantern(w, s * (L + 1.1), top, z); });
     for (const [x, z, h, a, b] of [[34, -60, 21, 3, 4], [47, -66, 16, -2, -3], [76, -58, 24, -3, 3], [-30, -62, 19, 3, 2], [-52, -60, 23, -3, 4], [78, 60, 20, -3, -4], [24, 62, 18, 3, -3], [-60, 60, 22, 4, -3], [-86, 14, 19, 3, 3]]) palm(w, x, z, h, [a, b], rnd);
     // a few people who wandered over to watch
-    const shirts = [0x5f6f96, 0x8a6a78, 0x4f7f84, 0x8f8478, 0x3f6fae, 0xa8525e]; const who = (x, z, ry) => w.person(place(x, 5.4, z, ry), { shirt: shirts[rnd() * 6 | 0], legs: 0x2a2e46, pose: rnd() * 3 | 0 }); for (const s of [-1, 1]) for (const c of [-26, 0, 25]) for (let i = 0; i < 4; i++) who(c + s * 3 + i * 1.9 + rnd() * 0.7, s * (W + 2.4 + rnd()), s > 0 ? PI : 0); for (const s of [-1, 1]) for (const c of [-26, 21]) for (let i = 0; i < 3; i++) who(s * (L + 2.4 + rnd()), c + i * 2 + rnd() * 0.6, s > 0 ? -PI / 2 : PI / 2);
+    const shirts = [0x5f6f96, 0x8a6a78, 0x4f7f84, 0x8f8478, 0x3f6fae, 0xa8525e]; const who = (x, z, ry) => w.person(place(x, 5.4, z, ry), { shirt: shirts[rnd() * 6 | 0], legs: 0x2a2e46, pose: rnd() * 3 | 0 });
+    w.still(() => { if (night.COURT.id !== 'home') { const P = night.perimeter(4); P.forEach(([x, z, nx, nz], i) => { const q = P[i - 1]; if (!q || Math.hypot(x - q[0], z - q[1]) < 12) return; const dx = x - q[0], dz = z - q[1], l = Math.hypot(dx, dz), a = nx + q[2], b = nz + q[3], n = Math.hypot(a, b), r = Math.atan2(-a, -b); for (let far = 7; far < l - 6; far += 24) for (let k = 0; k < 4; k++) { const t = (far + k * 2 + rnd() * 0.7) / l, d = 2.4 + rnd(); who(q[0] + dx * t + a / n * d, q[1] + dz * t + b / n * d, r); } }); return; }
+      for (const s of [-1, 1]) for (const c of [-26, 0, 25]) for (let i = 0; i < 4; i++) who(c + s * 3 + i * 1.9 + rnd() * 0.7, s * (W + 2.4 + rnd()), s > 0 ? PI : 0); for (const s of [-1, 1]) for (const c of [-26, 21]) for (let i = 0; i < 3; i++) who(s * (L + 2.4 + rnd()), c + i * 2 + rnd() * 0.6, s > 0 ? -PI / 2 : PI / 2); });
     return (t, dt, cheer, calm) => { if (calm) return; t0.value = t; wheel.rotation.x = t * 0.07; sky.rotation.y = t * 0.0012; };
   },
 };

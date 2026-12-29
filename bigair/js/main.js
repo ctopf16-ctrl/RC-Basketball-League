@@ -67,5 +67,5 @@ function frame(t) {
   art.draw(m, frozen ? 1 : acc / STEP, dt, { calm: save.calm, hold: frozen, next });
 }
 addEventListener('resize', () => { art.resize(); if (view === 'pause') art.draw(m, 1, 0, { calm: true }); });
-show('menu'); document.fonts.load('italic 800 80px Barlow', '0123456789').finally(() => requestAnimationFrame(frame));
+show('menu'); document.fonts.load('italic 800 80px Barlow', '0123456789').finally(() => { requestAnimationFrame(frame); loader.done(); });
 window.game = { get match() { return m; }, art, save, play };

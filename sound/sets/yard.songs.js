@@ -1,11 +1,11 @@
-// Junkyard's band: whoever works there, playing whatever was lying about. A guitar through a dying amp, a banjo, a mouth organ, a wheezing pump organ,
+// High Rise’s band: whoever works there, playing whatever was lying about. A guitar through a dying amp, a banjo, a mouth organ, a wheezing pump organ,
 // and for drums a boot, an oil drum, a washboard, pipes and chain. The first song is a swamp stomp, the second a slow work song with a limp.
 import { song } from '../band.js';
 import * as F from '../family.js';
 import { TAU, LO, sin, exp, tanh, min, max, abs, round, rnd, hiss, wave, many, Filt, ring, burst, drop, voices, string, brass, swell, drive, low, high, peak, sqrt } from '../draw.js';
 
 export const loud = 0.34;
-const off = (x, by) => x * (1 + hiss() * by); // nothing in a junkyard is quite the same twice
+const off = (x, by) => x * (1 + hiss() * by); // nothing in here is quite the same twice
 const thud = (d, f, sr) => { for (let i = 0; i < d.length; i++) d[i] *= min(1, i / sr / f); }; // takes the edge off a start
 
 // ── instruments ──

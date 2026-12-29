@@ -10,15 +10,16 @@ import { GAMES, Roof, Box, STEP, gap, pair, roofGo, boxGo, goFor } from './onlin
 const wire = (o) => JSON.parse(JSON.stringify(o));
 
 for (const [name, Match, o] of GAMES) test(`${name}: a match copied mid-play carries on the same way`, () => {
-  let worst = 0, size = 0;
-  for (let seed = 1; seed < 7; seed++) {
+  const drift = []; let size = 0;
+  for (let seed = 1; seed <= 18; seed++) {
     const a = new Match({ size: 2, seed, allBots: true, ...o }), b = new Match({ size: 2, seed: 99, allBots: true, ...o });
-    for (let i = 0; i < 120 * (5 + seed * 3); i++) a.step(); a.events = [];
-    const text = JSON.stringify(pack(a)); size = Math.max(size, text.length); unpack(b, JSON.parse(text)); a.pathT = 0;
+    for (let i = 0; i < 120 * (5 + (seed % 6 + 1) * 3); i++) a.step(); a.events = [];
+    const text = JSON.stringify(pack(a)); size = Math.max(size, text.length); unpack(b, JSON.parse(text));
+    unpack(a, JSON.parse(text)); // numbers travel rounded: round the first match too, so any difference from here on is something that wasn't copied
     assert.deepEqual(wire(pack(b)), wire(pack(a))); assert.ok(b.cars.every((c) => c !== a.cars[c.id])); assert.ok(!b.ball.holder || b.cars.includes(b.ball.holder));
-    for (let i = 0; i < 36; i++) { a.step(); b.step(); } a.cars.forEach((c, i) => { worst = Math.max(worst, gap(c.p, b.cars[i].p)); });
+    for (let i = 0; i < 36; i++) { a.step(); b.step(); } drift.push(Math.max(...a.cars.map((c, i) => gap(c.p, b.cars[i].p))));
   }
-  console.log(`${name}: ${size} bytes for four cars, worst drift ${worst.toFixed(3)} after 0.3 s`); assert.ok(worst < 0.5, String(worst)); assert.ok(size < 12000);
+  const worst = Math.max(...drift); console.log(`${name}: ${size} bytes for four cars, worst drift ${worst} after 0.3 s`); assert.ok(worst < 1e-6, String(drift)); assert.ok(size < 12000);
 });
 
 for (const [name, Match, o, game] of GAMES) {

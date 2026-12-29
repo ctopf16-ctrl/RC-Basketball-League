@@ -12,7 +12,7 @@ const target = (o = {}) => new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType
 
 export class Glow {
   constructor(r, mobile) {
-    this.r = r; this.on = true; this.levels = mobile ? 4 : 5; this.scene = target({ depthBuffer: true, samples: mobile ? 2 : 4 }); this.mips = Array.from({ length: this.levels }, () => target());
+    this.r = r; this.on = true; this.gain = 0.55; this.levels = mobile ? 4 : 5; this.scene = target({ depthBuffer: true, samples: mobile ? 2 : 4 }); this.mips = Array.from({ length: this.levels }, () => target());
     // only what is brighter than white, and never one stray pixel (a weighted average keeps fireflies down)
     this.pick = pass('vec3 f(vec2 o) { vec3 c = min(texture2D(src, v + o * px).rgb, vec3(24.)); float m = max(c.r, max(c.g, c.b)); return c * max(0., m - .95) / max(m, 1e-4); } void main() { vec3 c = f(vec2(-1.)) + f(vec2(1.)) + f(vec2(-1., 1.)) + f(vec2(1., -1.)); gl_FragColor = vec4(c * .25, 1.); }');
     this.down = pass('void main() { vec3 c = texture2D(src, v).rgb * 4.; for (int i = 0; i < 4; i++) { vec2 o = vec2(i < 2 ? -1. : 1., i == 0 || i == 2 ? -1. : 1.); c += texture2D(src, v + o * px).rgb; } gl_FragColor = vec4(c / 8., 1.); }');
@@ -27,7 +27,7 @@ export class Glow {
   render(scene, camera) {
     const r = this.r, M = this.mips, auto = r.autoClear; r.setRenderTarget(this.scene); r.render(scene, camera); const info = { calls: r.info.render.calls, triangles: r.info.render.triangles };
     if (this.on) { this.blit(this.pick, this.scene, M[0]); for (let i = 1; i < M.length; i++) this.blit(this.down, M[i - 1], M[i]); r.autoClear = false; for (let i = M.length - 1; i > 0; i--) this.blit(this.up, M[i], M[i - 1]); r.autoClear = auto; }
-    this.out.uniforms.glow.value = M[0].texture; this.out.uniforms.gain.value = this.on ? 0.55 : 0; this.blit(this.out, this.scene, null); this.last = info;
+    this.out.uniforms.glow.value = M[0].texture; this.out.uniforms.gain.value = this.on ? this.gain : 0; this.blit(this.out, this.scene, null); this.last = info;
   }
 }
 
@@ -35,11 +35,12 @@ export class Glow {
 export class Mirror {
   constructor(r) { this.r = r; this.on = true; this.scene = new T.Scene(); this.scene.background = new T.Color(0); this.rt = target({ depthBuffer: true, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter }); this.uniforms = { mirror: { value: this.rt.texture }, mirrorSize: { value: new T.Vector2(1, 1) }, mirrorOn: { value: 1 } }; }
   size(w, h) { this.rt.setSize(Math.max(64, w >> 2), Math.max(64, h >> 2)); this.uniforms.mirrorSize.value.set(w, h); }
+  clear() { this.scene = new T.Scene(); this.scene.background = new T.Color(0); } // another court: start with an empty mirror
   add(mesh) { const o = new T.Mesh(mesh.geometry, mesh.material); mesh.updateWorldMatrix(true, false); o.matrixAutoUpdate = false; o.matrix.makeScale(1, -1, 1).multiply(mesh.matrixWorld); o.frustumCulled = false; this.scene.add(o); return o; }
   render(camera) { this.uniforms.mirrorOn.value = this.on ? 1 : 0; if (!this.on) return; this.r.setRenderTarget(this.rt); this.r.render(this.scene, camera); this.r.setRenderTarget(null); }
   // Makes a floor material wet. mask: a texture over the same uv, white = puddle, black = dry
   wet(material, mask, { dry = 0.1, wet = 0.75, ripple = 1 } = {}) {
-    const U = { ...this.uniforms, wetMask: { value: mask } };
+    const U = { ...this.uniforms, wetMask: { value: mask } }; material.userData.mask = mask; // so it can be thrown away with the material
     material.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vWet; varying vec3 vWetAt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWet = uv; vWetAt = (modelMatrix * vec4(position, 1.)).xyz;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vWet; varying vec3 vWetAt; uniform sampler2D mirror, wetMask; uniform vec2 mirrorSize; uniform float mirrorOn;').replace('#include <opaque_fragment>', `

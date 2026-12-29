@@ -110,7 +110,7 @@ function announce(e) {
     case 'wreck': if (e.by === me) toast('Rolled them', '', `t${me.team} small`, 1); break;
     case 'count': $('count').textContent = e.n; $('count').className = ''; void $('count').offsetWidth; $('count').className = 'on'; break;
     case 'go': $('count').textContent = 'Go'; $('count').className = ''; void $('count').offsetWidth; $('count').className = 'on'; setTimeout(() => { $('count').className = ''; $('count').textContent = ''; }, 700); break;
-    case 'inbound': if (e.car === me) toast('Your ball', 'Get ready', 't' + me.team + ' small', 1.3); else if (e.car.team === me.team) toast('Your side\'s ball', '', 't' + me.team + ' small', 1.3); else toast('Their ball', 'Get back', 't' + e.car.team + ' small', 1.3); break;
+    case 'inbound': stage.fresh = true; if (e.car === me) toast('Your ball', 'Get ready', 't' + me.team + ' small', 1.3); else if (e.car.team === me.team) toast('Your side\'s ball', '', 't' + me.team + ' small', 1.3); else toast('Their ball', 'Get ready', 't' + e.car.team + ' small', 1.3); break;
     case 'overtime': toast('Overtime', 'Next basket wins', '', 2.2); break;
     case 'over': setTimeout(results, 1300, m); break;
   }

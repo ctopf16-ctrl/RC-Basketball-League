@@ -1,7 +1,7 @@
 // Alley-Oop: Jump Slam with a team-mate, so a two-man game. The one without the ball runs at the hoop, the one with it draws the rivals and lobs it up,
 // passes, or goes and slams it alone, whichever is worth most right now. Everything here is worked out from what a player sees too.
 import { CAR, DUNK, FLIP, JUMP, OOP, THROW, WORLD } from './config.js';
-import { HOOPS, REACT, AHEAD, flat, clamp, out, due, job, drive, weave, danger, open as room, foes, mates, eta, lands, cutoff, steal, loose, from, wing, inside, high } from './brain.js';
+import { HOOPS, REACT, AHEAD, flat, clamp, out, due, job, drive, weave, danger, open as room, foes, mates, eta, lands, cutoff, steal, loose, person, from, wing, inside, high } from './brain.js';
 import { inReach, canBlock, meets, toward, cutter } from './dunk.js';
 const { abs, hypot, max, min, sin, cos } = Math, G = WORLD.gravity, lerp = (a, b, t) => a + (b - a) * t;
 
@@ -145,7 +145,7 @@ function block(m, c, dt) { // one of them in the air with it, or their lob: go u
 function guard(m, c, h, dt) {
   const k = c.bot, S = m.skill, own = HOOPS[1 - c.team], D = flat(h.p, own); job(k, 'def');
   if (due(k, 'lk', dt, 0.1) || k.gx === undefined) {
-    const at = (o) => cutoff(m, o, h, 22), q = at(c); let rank = 0; for (const o of mates(m, c)) { const e = at(o).t - (o.bot ? 0 : 0.2); if (e < q.t - 0.02 || (abs(e - q.t) <= 0.02 && o.id < c.id)) rank++; }
+    const at = (o) => cutoff(m, o, h, 22), q = at(c); let rank = 0; for (const o of mates(m, c)) { const e = at(o).t + person(o, h.p, 0.2); if (e < q.t - 0.02 || (abs(e - q.t) <= 0.02 && o.id < c.id)) rank++; }
     if (rank !== k.rank && k.rank !== undefined && m.time - (k.rt || 0) < 0.6) rank = k.rank; else if (rank !== k.rank) k.rt = m.time; Object.assign(k, { gx: q.x, gz: q.z, rank });
   }
   if (!k.rank) { // the press: goal side of the ball

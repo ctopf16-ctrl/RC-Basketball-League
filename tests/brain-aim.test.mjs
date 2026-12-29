@@ -43,3 +43,8 @@ test('a driver who takes over in mid-play, knowing nothing, just plays on', () =
 test('a whole shot never hangs: full matches keep seeing tries', () => {
   for (const size of [1, 3]) { const m = new Match({ size, skill: 2, minutes: 2, allBots: true, seed: 3003 }); let last = 0, long = 0; while (m.phase !== 'over' && m.time < 400) { m.step(idle); for (const e of m.events.splice(0)) if (e.type === 'shoot' || e.type === 'basket' || e.type === 'overtime') { long = Math.max(long, m.time - last); last = m.time; } } console.log(`${size}v${size}: ${m.score.join('-')}, longest wait for a try ${long.toFixed(0)} s`); assert.equal(m.phase, 'over'); assert.ok(long < 70); }
 });
+test('...but goes for it if you sit still, in Long Shot and in Night Court', async () => {
+  { const m = setup({ size: 2, cars: [[2, 0, 1], [-14, 10, 1], [-60, 30, -1], [-60, -30, -1]], people: [0, 2, 3], ball: { x: 22, y: 1.6, z: 0 } }); m.ball.v = { x: 0, y: 0, z: 0 }; run(m, 4, (m) => m.cars.map(() => idle), (m) => m.owner); assert.equal(m.owner, m.cars[1]); }
+  const box = await import('../shoebox/js/sim.js'), m = new box.Match({ size: 2, skill: 0, seed: 3, humans: [0, 2, 3] }); m.phase = 'play'; [[0, 0], [-16, 8], [-36, 20], [-36, -20]].forEach(([x, z], i) => { Object.assign(m.cars[i].p, { x, y: 0, z }); m.cars[i].v = { x: 0, y: 0, z: 0 }; }); Object.assign(m.ball.p, { x: 14, y: 1.65, z: 0 }); Object.assign(m.ball.v, { x: 0, y: 0, z: 0 });
+  const still = m.cars.map(() => ({ aim: null, btn: false })); for (let i = 0; i < 4 / box.STEP && !m.ball.holder; i++) m.step(still); assert.equal(m.ball.holder, m.cars[1]);
+});

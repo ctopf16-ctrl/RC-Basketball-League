@@ -119,12 +119,14 @@ export function meet(m, o) {
   let last = m.path[m.path.length - 1]; for (const q of m.path) if (high(q) < 4.4) { const e = eta(o, q.x, q.z, 4); if (e < q.t) return { x: q.x, z: q.z, t: q.t, e: q.t + e * 0.15 }; } // two of them in time: the closer one is a little sooner
   last ??= { x: m.ball.p.x, z: m.ball.p.z, t: 0 }; return { x: last.x, z: last.z, t: last.t, e: last.t * 0.5 + max(last.t, eta(o, last.x, last.z, 4)) };
 }
+// A person on our side goes first, but only if they are really going: sitting still or driving off, they don't get a ball kept free for them. Seconds to add to their time
+export function person(o, p, good = 0.25) { if (o.bot) return 0; const x = p.x - o.p.x, z = p.z - o.p.z, D = hypot(x, z) || 1; return D < 7 || (o.v.x * x + o.v.z * z) / D > 6 ? -good : 1.5; }
 // Loose ball: whoever gets there first goes. The others cover, and somebody always stays between the ball and our hoop
 export function loose(m, c, dt) {
   const k = c.bot, S = m.skill, own = HOOPS[1 - c.team], b = m.ball;
   if (!m.path.length) { k.lk = 0; out.throttle = PUSH[S]; return; } // it has only just left somebody: nobody can tell yet where it is going
   if (due(k, 'lk', dt, 0.1) || k.gx === undefined) {
-    const q = meet(m, c); let rank = 0; for (const o of mates(m, c)) { const e = meet(m, o).e - (o.bot ? 0 : 0.25); if (e < q.e - 0.02 || (abs(e - q.e) <= 0.02 && o.id < c.id)) rank++; } // a person gets the benefit of the doubt
+    const q = meet(m, c); let rank = 0; for (const o of mates(m, c)) { const w = meet(m, o), e = w.e + person(o, w); if (e < q.e - 0.02 || (abs(e - q.e) <= 0.02 && o.id < c.id)) rank++; }
     const rival = min(9, ...foes(m, c).map((o) => meet(m, o).e)); Object.assign(k, { gx: q.x, gz: q.z, gt: q.t, ge: q.e, rank, beat: rival < q.e - 0.45 });
   }
   if (k.rank === 0) {
@@ -142,7 +144,7 @@ export function loose(m, c, dt) {
 export function defend(m, c, h, dt, { want = 20, nerve = 1 } = {}) {
   const k = c.bot, S = m.skill, own = HOOPS[1 - c.team];
   if (due(k, 'lk', dt, 0.1) || k.gx === undefined) {
-    const meets = (o) => cutoff(m, o, h, want), q = meets(c); let rank = 0; for (const o of mates(m, c)) { const e = meets(o).t - (o.bot ? 0 : 0.2); if (e < q.t - 0.02 || (abs(e - q.t) <= 0.02 && o.id < c.id)) rank++; }
+    const meets = (o) => cutoff(m, o, h, want), q = meets(c); let rank = 0; for (const o of mates(m, c)) { const e = meets(o).t + person(o, h.p, 0.2); if (e < q.t - 0.02 || (abs(e - q.t) <= 0.02 && o.id < c.id)) rank++; }
     if (rank !== k.rank && m.time - (k.rt || 0) < 0.6) rank = k.rank; else if (rank !== k.rank) k.rt = m.time; // no swapping back and forth
     Object.assign(k, { gx: q.x, gz: q.z, gt: q.t, rank });
   }

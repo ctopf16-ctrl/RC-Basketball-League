@@ -73,6 +73,8 @@ function blocked(m, c, eta, slam) {
   return 1 - ok;
 }
 
+// A person who sits still or drives off doesn't get a ball kept free for them. Seconds to add to their time
+const idle = (e, p) => { if (e.bot) return 0; const x = p.x - e.p.x, z = p.z - e.p.z, D = hypot(x, z) || 1; return D < 7 || (e.v.x * x + e.v.z * z) / D > 6 ? 0 : 1.5; };
 const guarded = (c) => c.free && c.p.x * HOOPS[c.team].ux + c.p.z * HOOPS[c.team].uz > CAR.freeLine - 3 ? min(c.safe, 0.25) : c.safe; // seconds nobody can rob them
 
 // ── driving ──
@@ -232,7 +234,7 @@ function loose(m, c, k, look) {
   }
   if (look || k.x === undefined) {
     let mine = 9, at = m.path[m.path.length - 1] || b.p; const when = (e) => { for (const q of m.path) if (q.y - ground(q.x, q.z) < 5.5 && reach(e, q.x, q.z, 3.5) <= q.t) return q; return null; }, p = when(c); if (p) { at = p; mine = p.t; }
-    k.first = 1; let foe = 9; for (const q of m.cars) if (q !== c && q.noCatch < 0.3) { const e = when(q); if (!e) continue; if (q.team === c.team) { if (e.t < mine - 0.01 || (e.t <= mine + 0.01 && (q.human || q.id < c.id))) k.first = 0; } else foe = min(foe, e.t); }
+    k.first = 1; let foe = 9; for (const q of m.cars) if (q !== c && q.noCatch < 0.3) { const e = when(q); if (!e) continue; if (q.team === c.team) { const t = e.t + idle(q, e); if (t < mine - 0.01 || (t <= mine + 0.01 && (q.human || q.id < c.id))) k.first = 0; } else foe = min(foe, e.t); }
     if (k.first && !(foe < mine - 0.3 && b.give !== c.team)) { k.x = at.x; k.z = at.z; } else if (k.first) { k.x = at.x + (own.x - at.x) * 0.3; k.z = at.z + (own.z - at.z) * 0.3; k.first = 0; } // they get there first: be in the way instead
     else { const q = mid(own, 0, across(own, at) > 0 ? -9 : 9); k.x = own.x * 0.3 + at.x * 0.4 + q.x; k.z = own.z * 0.3 + (own.z ? at.z * 0.4 : 0) + q.z; }
   }

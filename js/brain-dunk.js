@@ -1,7 +1,7 @@
 // Jump Slam and Ramp Slam: nobody shoots, you take the ball up to the rim yourself.
 // A good driver knows before leaving the ground whether it will get there, and whether there is time for a flip. slot() below is that sum, the same one the dots on the screen show a player.
 import { COURT, CAR, FLIP, DUNK, JUMP, THROW, WORLD, HOOP } from './config.js';
-import { PUSH, REACT, AHEAD, CARE, HOOPS, flat, clamp, out, due, job, drive, weave, danger, steal, team, foes, mates, lands, nearest, eta, from, wing, inside, high } from './brain.js';
+import { PUSH, REACT, AHEAD, CARE, HOOPS, flat, clamp, out, due, job, drive, weave, danger, steal, team, person, foes, mates, lands, nearest, eta, from, wing, inside, high } from './brain.js';
 import { ramps, inReach, canBlock, toward } from './dunk.js';
 import { rise, along, wallAt } from '../courts/roof.js';
 const { abs, hypot, max, min, sin, cos, atan2, sqrt } = Math, G = WORLD.gravity, REST = FLIP.time + FLIP.rest + 0.02, wall = {};
@@ -172,7 +172,7 @@ function guard(m, c, h, dt) {
   if (due(k, 'lk', dt, 0.1) || k.gx === undefined) {
     let gx = own.x, gz = own.z, off = m.ramps ? 6 : 24; if (m.ramps) { const r = theirs(h), b = r.long + 5; gx = r.x - r.dx * b; gz = r.z - r.dz * b; } // where they want to get to: a ramp, or close enough to jump
     const D = hypot(gx - h.p.x, gz - h.p.z) || 1, sp = max(22, h.speed), spot = (o) => { let u = 0; for (; u < 1; u += 0.1) if (eta(o, h.p.x + (gx - h.p.x) * u, h.p.z + (gz - h.p.z) * u, 4) < u * D / sp) break; return u; }; // the first place on their way that we get to before them
-    const mine = spot(c), cost = (o, u) => u * D / sp + flat(o.p, h.p) * 0.012 - (o.bot ? 0 : 0.25); let rank = 0; const me = cost(c, mine); for (const o of mates(m, c)) { const e = cost(o, spot(o)); if (e < me - 0.01 || (abs(e - me) <= 0.01 && o.id < c.id)) rank++; }
+    const mine = spot(c), cost = (o, u) => u * D / sp + flat(o.p, h.p) * 0.012 + person(o, h.p); let rank = 0; const me = cost(c, mine); for (const o of mates(m, c)) { const e = cost(o, spot(o)); if (e < me - 0.01 || (abs(e - me) <= 0.01 && o.id < c.id)) rank++; }
     if (rank !== k.rank && m.time - (k.rt || 0) < 0.6) rank = k.rank ?? rank; else if (rank !== k.rank) k.rt = m.time;
     const late = mine > 0.95 || D < off, u = min(1, mine + 0.05); Object.assign(k, { rank, late, deep: m.ramps ? max(5, theirs(h).from - 15) : clamp(gap * 0.4, 6, 13), gx: h.p.x + (gx - h.p.x) * u, gz: h.p.z + (gz - h.p.z) * u });
   }

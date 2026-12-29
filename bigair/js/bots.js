@@ -115,8 +115,8 @@ function look(m, c, k, S) {
   if (best && !k.plan) k.err = (m.rand() + m.rand() + m.rand() - 1.5) * 1.6 * WIT.miss[S];
   k.plan = best;
 }
-// Who goes for the ball? Whoever can get behind it first, and after a hit it is the other one's turn. A person who is on it goes before a computer driver.
-const reach = (m, o) => { const dir = o.team ? -1 : 1, b = m.ball, g = (b.p.x + b.v.x * 0.35 - o.p.x) * dir; return abs(g - 4) / 30 + (g < 1 ? 0.5 : 0) + o.stun + o.slot * 0.03 + ((o.bot?.free || 0) > m.time ? 0.5 : 0) - (o.human ? 0.25 : o.bot?.first ? 0.2 : 0); };
+// Who goes for the ball? Whoever can get behind it first, and after a hit it is the other one's turn. A person who is on it goes before a computer driver, one who sits still or drives off doesn't.
+const reach = (m, o) => { const dir = o.team ? -1 : 1, b = m.ball, g = (b.p.x + b.v.x * 0.35 - o.p.x) * dir; return abs(g - 4) / 30 + (g < 1 ? 0.5 : 0) + o.stun + o.slot * 0.03 + ((o.bot?.free || 0) > m.time ? 0.5 : 0) - (o.human ? (abs(g) < 12 || o.v.x * dir * g > 40 ? 0.25 : -1) : o.bot?.first ? 0.2 : 0); };
 const lead = (m, c) => { const e = reach(m, c); for (const o of m.cars) if (o !== c && o.team === c.team && reach(m, o) < e) return false; return true; };
 const busy = (m, c, t) => m.cars.some((o) => o !== c && o.team === c.team && (o.bot?.plan ? o.bot.plan.t < t + 0.25 : hypot(o.p.x - m.ball.p.x, o.p.y - m.ball.p.y) < 11));
 

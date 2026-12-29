@@ -74,6 +74,24 @@ The Classic and Dunk games share a court, cars and driving, with a different way
 | **Quick Flick** | Blackout: dark turf, painted ends, headlights, almost nothing behind |
 | **Slingshot** | Desert neon, the closest to Night Court, with ember tyres |
 
+**Courts.** Every game can be played on several courts: step through them with the arrows on the game's page, or in the online lobby, where anybody in the room can pick. The game remembers your choice, one for the rooftop games and one for the shoebox games. `?court=bowl` on the address opens a rooftop one directly. The rules, the looks and day or night stay the same everywhere.
+
+| Rooftop games (Rooftop, Flip Shot, Pop Shot, Jump Slam, Ramp Slam, Alley-Oop, Quick Flick, Slingshot) | |
+|---|---|
+| **Home court** | The first one |
+| **The big one** | Nearly twice the floor, with two ramps |
+| **Pocket court** | Small and quick, with low hoops and a closer three-point line |
+| **Sidewinder** | One hoop is left of the middle, the other right |
+| **Corner to corner** | The hoops hang across two cut-off corners |
+| **Launch pad** | Four ramps for everyone, and higher hoops |
+| **The hump** | A hill from wall to wall across the middle |
+| **The bowl** | Big round ends and huge curved walls |
+| **Tower block** | Four pillars in the way. They bounce the ball, and turn to glass when they hide your car |
+| **Hourglass** | Wide at the ends, tight in the middle |
+| **The slant** | Crooked ends, so the hoops look off to the side |
+
+@@BOX@@
+
 In Pop Shot the wall above the ramp is glass you can see, day and night, up to a rail along its top.
 
 In Flip Shot and Pop Shot a ring on the floor and a see-through ball show where the shot comes down. They turn gold on the hoop, and so does the button on a phone. A flip toward a team-mate is a pass. In Flip Shot the ball always flies straight along the one line, whichever tyres you flip with. Back up and flip to throw it over your shoulder. In Pop Shot, a roll (one tyre) sends the ball round that side and back to the same spot. Leave the ball alone and it drops back onto the car. The flip that hits it is the shot and nothing else: it gives you no speed.
@@ -176,8 +194,9 @@ Every game has its own `js/config.js` tuning sheet (Junkyard shares Night Court'
 
 ## Make it yours
 
-- `js/config.js`: every tuning number (speed, turning, flips, ball pick-up, aiming, Flip Shot, Pop Shot, the dunks under `DUNK`, `JUMP`, `RAMPS` and `OOP`, hoop size, court size), with comments
+- `js/config.js`: every tuning number (speed, turning, flips, ball pick-up, aiming, Flip Shot, Pop Shot, the dunks under `DUNK`, `JUMP`, `RAMPS` and `OOP`, hoop size, size of the home court), with comments
 - `js/versions.js`: the three rooftop versions and the three dunk games: words, team names, colours, sky, floor and lights
+- `courts/`: the courts. `roof.js` is the sheet for the rooftop games (one line each: size, outline, hoops, hills, ramps, pillars) and `box.js` the one for the shoebox games. `draw.js` draws what differs from court to court, `pick.js` and `pick.css` are the picker. To add a court, add a line
 - `night/`: the night versions. `stage.js` is what they share, with every option listed at the top, and `roof.js`, `flip.js`, `pop.js`, `jump.js`, `ramp.js`, `oop.js`, `quick.js` and `sling.js` are one game each
 - `js/carmodel.js`: the car's shape, built from code
 - `js/sim.js`: physics and rules

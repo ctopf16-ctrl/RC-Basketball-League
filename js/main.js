@@ -1,4 +1,6 @@
-import { Match, STEP } from './sim.js';
+import { Match, STEP, court } from './sim.js';
+import * as COURTS from '../courts/roof.js';
+import { picker } from '../courts/pick.js';
 import { Stage } from './render.js';
 import { PAINTS, TEAMS, CAR, FLIP } from './config.js';
 import { listen, read, pad } from './input.js';
@@ -12,7 +14,7 @@ import * as audio from '../sound/index.js';
 import { buzz, game } from '../pad/pad.js';
 import { button, sides } from './dunk.js';
 
-const $ = (id) => document.getElementById(id), body = document.body;
+const $ = (id) => document.getElementById(id), body = document.body, TOUR = 5; // seconds
 const coarse = matchMedia('(pointer: coarse)').matches, calmOS = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const save = { version: 'aim', mode: '1', skill: '0', minutes: '3', paint: 0, wheels: 0, sound: true, music: stored('shoebox').music !== false, followBall: false, line: false, calm: calmOS };
 Object.assign(save, stored('rcbl'));
@@ -24,24 +26,26 @@ const keep = () => { try { localStorage.setItem('rcbl', JSON.stringify(save)); }
 
 // day or night: one choice for all five games, kept on its own
 const dark = { look: 'day' }; try { dark.look = localStorage.getItem('rcbl-look') || 'day'; } catch {} if (query.has('look')) dark.look = query.get('look'); if (dark.look !== 'night') dark.look = 'day';
+// which court: also one choice for all the rooftop games. Online the lobby says which
+let where = 'home'; try { if (!net) where = COURTS.known(query.get('court') || localStorage.getItem('rcbl-court')); } catch {} court(where);
 const look = () => dark.look === 'night' ? ver.night : ver.look;
-let ver = dress(save.version, dark.look === 'night'), built = save.version + dark.look;
+let ver = dress(save.version, dark.look === 'night'), built = save.version + dark.look + where;
 let stage, m, crew = null, sync = null, mine = 0, looks = null, acc = 0, last = 0, paused = false, view = 'menu', toastT = 0, slowly = 0; // slowly: seconds of slow motion left, after a slam of yours
 try { stage = new Stage($('view'), coarse, look()); } catch (e) { console.error(e); $('nogl').hidden = false; throw e; }
 
 // ── screens ──
 const show = (v) => { view = v; body.dataset.view = v; document.querySelectorAll('[data-screen]').forEach(s => { s.hidden = s.dataset.screen !== v; }); };
-const newMatch = (o) => { m = new Match(o); stage.setCars(m, save, mine, looks); stage.fresh = true; acc = slowly = 0; };
+const newMatch = (o) => { m = new Match(o); stage.setCars(m, save, mine, looks); stage.fresh = true; stage.tour = acc = slowly = 0; };
 const FLAT = ['menu', 'settings', 'howto', 'other']; // plain pages with no court behind them
 function menu(v = 'setup', id = save.version) {
-  if (!m || !m.showroom) { newMatch({ practice: true }); m.showroom = true; const c = m.cars[0]; Object.assign(c.p, { x: 14, z: 0 }); Object.assign(c.prev.p, c.p); m.phase = 'play'; m.grab(c); for (let i = 0; i < 40; i++) m.step({ steer: 0, throttle: 0 }); }
+  if (!m || !m.showroom || m.court !== where) { newMatch({ practice: true, court: where }); m.showroom = true; const c = m.cars[0]; Object.assign(c.p, { x: 14, z: 0 }); Object.assign(c.prev.p, c.p); m.phase = 'play'; m.grab(c); for (let i = 0; i < 40; i++) m.step({ steer: 0, throttle: 0 }); m.events.length = 0; }
   if (FLAT.includes(v)) { delete body.dataset.night; document.title = 'RC Basketball League'; } else version(id); audio.scene({ rest: FLAT.includes(v) });
   paused = false; show(v);
 }
 // swap to another way of shooting: new rules, new time of day
 function version(id) {
-  save.version = id; if (!net) keep(); ver = dress(id, dark.look === 'night'); words(); audio.station(id); audio.scene({ look: dark.look }); if (built === id + dark.look) return;
-  built = id + dark.look; stage.build(look()); stage.resize(); stage.setCars(m, save, mine, looks); stage.fresh = true;
+  save.version = id; if (!net) keep(); ver = dress(id, dark.look === 'night'); words(); audio.station(id); audio.scene({ look: dark.look }); if (built === id + dark.look + where) return;
+  built = id + dark.look + where; court(where); stage.build(look()); stage.resize(); stage.setCars(m, save, mine, looks); stage.fresh = true;
 }
 function words() { // everything on screen that depends on the version
   document.title = ver.name + ' · RC Basketball League';
@@ -58,7 +62,7 @@ const mode = () => save.mode !== '0' && +save.mode < (ver.least || 1) ? String(v
 function drawModes() { for (const b of document.querySelectorAll('[data-pick=mode] button')) { b.hidden = b.value !== '0' && +b.value < (ver.least || 1); b.setAttribute('aria-pressed', b.value === mode()); } }
 function play() {
   audio.wake(); keep(); const practice = save.mode === '0';
-  newMatch({ shot: save.version, size: +mode() || 1, skill: +save.skill, minutes: +save.minutes, practice }); enter(practice); nav.play();
+  newMatch({ shot: save.version, court: where, size: +mode() || 1, skill: +save.skill, minutes: +save.minutes, practice }); enter(practice); nav.play();
   if (coarse && body.requestFullscreen) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {});
 }
 function enter(practice) {
@@ -71,7 +75,9 @@ const pause = (v) => { if (view !== 'play' && view !== 'pause') return; paused =
 const drawLook = () => document.querySelectorAll('[data-look] button').forEach((b) => b.setAttribute('aria-pressed', b.value === dark.look));
 document.querySelectorAll('[data-look]').forEach((box) => box.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || b.value === dark.look) return; dark.look = b.value; try { localStorage.setItem('rcbl-look', b.value); } catch {} drawLook(); if (view === 'setup') version(save.version); })); drawLook();
 const picks = (box) => { const k = box.dataset.pick; const draw = () => box.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(save[k]) === b.value)); box.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; save[k] = b.value; keep(); draw(); $('rules').dataset.free = save.mode === '0'; }); draw(); if (k === 'mode') drawModes(); };
-document.querySelectorAll('[data-pick]').forEach(picks); $('rules').dataset.free = save.mode === '0';
+document.querySelectorAll('[data-pick]').forEach(picks);
+picker($('court'), COURTS, () => where, (id) => { where = id; try { localStorage.setItem('rcbl-court', id); } catch {} menu('setup'); stage.tour = TOUR; }); // you see the whole court for a moment
+$('rules').dataset.free = save.mode === '0';
 for (const k of ['paint', 'wheels']) {
   $(k).innerHTML = PAINTS.map(([n, c], i) => `<button value="${i}" style="--c:#${c.toString(16).padStart(6, '0')}" aria-label="${n}" title="${n}"></button>`).join('');
   const draw = () => { $(k).querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', i === save[k])); $(k + 'Name').textContent = PAINTS[save[k]][0]; };
@@ -166,7 +172,7 @@ if (net) {
   net.attach({ // last, as the match may start right here when the others are ready first
     look: () => ({ paint: save.paint, wheels: save.wheels }),
     start(o) {
-      audio.wake(); mine = o.me ?? -1; looks = o.looks; version(o.options.shot); newMatch(o.options); sync = new Sync(m, { ...o.sync, game: ROOFTOP, send: net.send }); mine = crew.start(m, o, TEAMS.map((t) => t.css));
+      audio.wake(); mine = o.me ?? -1; looks = o.looks; where = COURTS.known(o.options.court); version(o.options.shot); newMatch(o.options); sync = new Sync(m, { ...o.sync, game: ROOFTOP, send: net.send }); mine = crew.start(m, o, TEAMS.map((t) => t.css));
       const t = m.cars[mine].team; if (crew.watch) delete body.dataset.team; else body.dataset.team = t; enter(false); if (!crew.watch) toast('You are ' + TEAMS[t].name, crew.mates(), `t${t} small`, 2.2);
     },
     receive: (d, car) => sync?.receive(d, car), leave: (car) => sync?.leave(car), join: (car) => sync?.join(car), fresh: () => sync?.fresh(),

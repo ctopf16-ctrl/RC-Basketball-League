@@ -17,6 +17,7 @@ export const DODGE = [0.12, 0.4, 0.7];          // how often they roll or flip a
 export const BOOST = [0.45, 0.8, 1];            // Ramp Slam: how often they flip for speed on a straight bit
 export const HURRY = [0.22, 0.27, 0.3];         // points they think a second costs them, with nobody near...
 export const CALM = [1.2, 1.8, 1], CALMER = [1, 0.8, 0.9];    // Jump Slam, Ramp Slam: how long they wait before going for the ball, on top of what brain.js says
+export const HOME = [0.5, 0.5, 0.6], STAY = [0, 0, 0]; // Ramp Slam: how often they stay home and wait behind the ramp, to go up with them, instead of coming out to meet them
 const PRESS = 0.35;                      // ...this much more with a rival on them...
 const CROWD = 0.35;                      // ...and this much for each extra rival there is: with six cars about, nothing gets better by waiting
 
@@ -178,12 +179,12 @@ function guard(m, c, h, dt) {
   const D = flat(c.p, h.p), keep = () => { const g = min(k.deep, gap * 0.6); drive(m, c, own.x + (h.p.x - own.x) / (gap || 1) * g, own.z + (h.p.z - own.z) / (gap || 1) * g, { stop: 3, dash: D > 24 }); };
   if (!k.rank) {
     const lead = clamp(D / 45, 0, 0.45) * AHEAD[S]; if (D < 9 || (D < 20 && flat(c.p, own) < gap + 2)) drive(m, c, h.p.x + h.v.x * lead + (own.x - h.p.x) * 0.06, h.p.z + h.v.z * lead + (own.z - h.p.z) * 0.06);
-    else if (k.late) keep(); else { const f = 0.4 + 0.6 * AHEAD[S]; drive(m, c, h.p.x + (k.gx - h.p.x) * f, h.p.z + (k.gz - h.p.z) * f, { dash: D > 30 }); }
+    else if (k.late || k.home) keep(); else { const f = 0.4 + 0.6 * AHEAD[S]; drive(m, c, h.p.x + (k.gx - h.p.x) * f, h.p.z + (k.gz - h.p.z) * f, { dash: D > 30 }); }
     steal(m, c, h, dt, (m.ramps ? CALMER : CALM)[S] * (k.mood ?? 1) * (0.7 + m.size * 0.3)); return;
   }
   const [man] = k.rank > 1 ? nearest(foes(m, c).filter((o) => o !== h), c.p) : [null]; if (man) drive(m, c, man.p.x + (own.x - man.p.x) * 0.3, man.p.z + (own.z - man.p.z) * 0.3, { stop: 3, dash: true }); else keep();
   if (D < 14) steal(m, c, h, dt, (m.ramps ? CALMER : CALM)[S] * (k.mood ?? 1) * 2.5);
 }
 export function dunk(m, c, dt) {
-  if (block(m, c, dt)) return; const h = m.owner; if (h === c) { if (!(m.size > 1 && c.grounded && passes(m, c, dt))) carry(m, c, dt); } else if (h && h.team !== c.team) { if (job(c.bot, 'def')) c.bot.mood = 0.6 + m.rand() * 0.8; guard(m, c, h, dt); } else team(m, c, dt, { near: 22, far: 38 });
+  if (block(m, c, dt)) return; const h = m.owner; if (h === c) { if (!(m.size > 1 && c.grounded && passes(m, c, dt))) carry(m, c, dt); } else if (h && h.team !== c.team) { if (job(c.bot, 'def')) { c.bot.mood = 0.6 + m.rand() * 0.8; c.bot.home = m.size < 3 && m.rand() < (m.ramps ? HOME : STAY)[m.skill]; } guard(m, c, h, dt); } else team(m, c, dt, { near: 22, far: 38 });
 }

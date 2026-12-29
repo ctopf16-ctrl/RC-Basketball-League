@@ -1,4 +1,4 @@
-// Rooftop: a wooden floor laid on a city roof, an hour before dark or well after it. Everything here is soft and dry: leather, varnished boards,
+// Long Shot: a wooden floor laid on a city roof, an hour before dark or well after it. Everything here is soft and dry: leather, varnished boards,
 // cloth, a mesh fence, a dozen friends on folding chairs, and the street a long way down. The record player gets to join in: now and then a hand scratches the record.
 import * as F from '../family.js';
 import { PI, TAU, LO, sin, exp, min, max, floor, round, rnd, hiss, clamp, wave, many, Filt, ring, burst, drop, low, high, peak, breath, squeal, voices, clapping, whirr, engine, saw, tri, osc, swell } from '../draw.js';

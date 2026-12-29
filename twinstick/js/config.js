@@ -39,7 +39,7 @@ export const SCOOP = {
   high: 3.9,           // how far above the car it still drops into the cradle
   pull: 64, pullFrom: 12, // a loose ball this close is drawn toward you, harder the nearer it is
   catchSpeed: 62,      // faster than this and it bounces off
-  protect: 0.55,       // seconds the ball can't be taken after you get it...
+  protect: 0.8,        // seconds the ball can't be taken after you get it...
   human: [1.5, 1.2, 1], // ...times this for you, against rookie, pro, all-star
 };
 
@@ -137,13 +137,13 @@ export const BALL = {
 
 export const WORLD = { gravity: 30 };
 
-// After a basket the side that was scored on starts from its own end with the ball. The other side is
-// never moved: it can drive the whole time, so it can get back.
+// After a basket the side that was scored on starts from its own end with the ball. The other side
+// lines up in front of its own hoop. Nobody moves until the wait is over.
 export const RESTART = {
   cheer: 1.3,            // seconds after the basket before they line up
-  wait: 0.8,             // seconds they stand still with the ball, so the scorer can get set. SCOOP.protect starts when this ends
+  wait: 1,               // seconds everybody stands still before play goes on. SCOOP.protect starts when this ends
   back: 30,              // how far from the end wall the ball starts: far enough out that the camera isn't behind the net
-  clear: 9,              // start at another spot if a rival is this close to it
+  guard: 22,             // how far from the middle, on its own side, the defence starts: the same as at the start of the game
 };
 
 export const COURT = {

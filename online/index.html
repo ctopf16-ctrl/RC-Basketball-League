@@ -2,17 +2,17 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Play a friend · RC Basketball League</title>
+<title>Play with friends · RC Basketball League</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="description" content="Play RC Basketball League online with up to five friends. Share a three-letter code to join.">
 <meta name="theme-color" content="#1d1b4b">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <link rel="icon" href="../icon.svg"><link rel="apple-touch-icon" href="../icon-180.png">
-<link rel="stylesheet" href="../css/style.css"><link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="../css/style.css"><link rel="stylesheet" href="../courts/pick.css"><link rel="stylesheet" href="css/style.css">
 </head>
 <body data-view="start">
 <main data-screen="start">
-  <h1>Play a friend</h1>
+  <h1>Play with friends</h1>
   <p class="note" id="notice" role="status" hidden></p>
   <label class="called">Your name <input id="name" maxlength="10" autocomplete="nickname" spellcheck="false" placeholder="Player"></label>
   <div class="doors">
@@ -34,6 +34,7 @@
   <div class="picks">
     <div class="pick" id="size" role="group" aria-label="Cars on each side"><button value="1">1v1</button><button value="2">2v2</button><button value="3">3v3</button></div>
     <div class="pick" id="minutes" role="group" aria-label="Match length"><button value="2">2 min</button><button value="3">3 min</button><button value="5">5 min</button></div>
+    <div id="court"></div>
   </div>
   <div class="who">
     <p id="lobbyText" role="status"></p>
@@ -46,6 +47,6 @@
 
 <section data-screen="game" id="stage" hidden></section>
 <p id="banner" role="status" hidden></p>
-<script src="../fresh.js" data-files="main ../../net/link ../../net/mqtt ../../net/people ../../pad/pad ../../pad/controls"></script>
+<script src="../fresh.js?2" data-files="main ../../courts/roof ../../courts/box ../../courts/pick ../../net/link ../../net/mqtt ../../net/people ../../pad/pad ../../pad/controls"></script>
 </body>
 </html>

@@ -51,7 +51,7 @@ function soloWorth(m, c, go) {
 // ── with the ball ──
 function plan(m, c) { // a new way to the hoop: how far out to take off
   const k = c.bot, S = m.skill, near = 15 + 7 * m.rand(), far = THROW.threeLine + 0.8 + 2 * m.rand(), more = late(m) < 12 && m.score[1 - c.team] - m.score[c.team] > 2 ? 1 : 0;
-  Object.assign(k, { seen: 0, sure: m.rand() < SURE[S] ? 1 : 0, eye: m.rand() < DISH[S] ? 1 : 0, show: m.rand() < SHOW[S] ? 1 + (m.rand() < 0.3 ? 1 : 0) : 0, out: false, go: soloWorth(m, c, far) + more > soloWorth(m, c, near) + 0.25 ? far : near, slip: LATE[S] * (0.6 + m.rand() * 0.7) });
+  Object.assign(k, { seen: 0, sure: m.rand() < SURE[S] ? 1 : 0, eye: m.rand() < DISH[S] ? 1 : 0, show: m.rand() < SHOW[S] ? 1 + (m.rand() < 0.3 ? 1 : 0) : 0, leave: false, go: soloWorth(m, c, far) + more > soloWorth(m, c, near) + 0.25 ? far : near, slip: LATE[S] * (0.6 + m.rand() * 0.7) });
 }
 function give(m, c, side) { const h = HOOPS[c.team]; drive(m, c, h.x, h.z); out.action = false; out.side = side; c.bot.wait = 0.3; }
 // Lob it, pass it or keep it? True when it is gone. need: points it has to be worth
@@ -73,11 +73,11 @@ function carry(m, c, dt) {
     drive(m, c, h.x, h.z); const at = flight(c, c.dunk.squat, 0, S ? max(0.15, k.slip - 0.1) : k.slip); out.throttle = 1; k.sq = (k.sq || 0) + dt; out.action = !((c.dunk.squat > 0.97 && (at >= 0 ? D < k.go + 0.5 : !k.sure && D < k.go + 6)) || D < 12.5 || D > 62 || k.sq > 1.7 || (k.hot && at >= 0 && D < THROW.threeLine) || (left < 0.35 && c.dunk.squat > 0.4)); return;
   }
   if (m.ball.holdT > 0.27 && due(k, 'look', dt, mates(m, c).some((o) => !o.bot) ? min(LOOK[S], 0.2) : LOOK[S])) { // a press sooner than that does nothing. With a person along they look up more often
-    if (!k.out && D > 40) plan(m, c); const mine = soloWorth(m, c, k.go), need = left < 3 ? 0.4 : max(0.7, FUSSY[S] - max(0, held - 1) * 0.25 - (k.hot ? 0.5 : 0)); k.mine = mine;
+    if (!k.leave && D > 40) plan(m, c); const mine = soloWorth(m, c, k.go), need = left < 3 ? 0.4 : max(0.7, FUSSY[S] - max(0, held - 1) * 0.25 - (k.hot ? 0.5 : 0)); k.mine = mine;
     if ((!keep || k.hot) && share(m, c, need, mine * (D < 45 ? 1 : 0.8))) return;
   }
   if (keep) { const q = from(h, D + 8, wing(h, c.p) > 0 ? 30 : -30); weave(m, c, q.x, q.z, dt); if (soon > 0.6) out.throttle *= 0.5; return; }
-  if (D < 13 && !k.out) k.out = true; if (k.out) { if (D > THROW.threeLine) k.out = false; const q = from(h, THROW.threeLine + 11, wing(h, c.p) > 0 ? 17 : -17); weave(m, c, q.x, q.z, dt); return; } // under the rim: swing out and come again
+  if (D < 13 && !k.leave) k.leave = true; if (k.leave) { if (D > THROW.threeLine) k.leave = false; const q = from(h, THROW.threeLine + 11, wing(h, c.p) > 0 ? 17 : -17); weave(m, c, q.x, q.z, dt); return; } // under the rim: swing out and come again
   const ang = abs(toward(c, h)), run = c.speed * 0.5 + 2, rim = from(h, 3); weave(m, c, rim.x, rim.z, dt);
   if (!c.was && m.ball.holdT > 0.15 && D > 14 && high(c.p) < 2 && ((ang < 0.7 && D < k.go + run && c.speed > 15) || (left < 1.1 && D < 50))) { out.action = true; k.sq = 0; } // at the buzzer: just get up there
 }

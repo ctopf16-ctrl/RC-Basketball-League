@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { Match, STEP, HOOPS, flat } from '../js/sim.js';
 import { think } from '../js/bots.js';
 import { lobWorth } from '../js/brain-oop.js';
+import { pack } from '../net/state.js';
 
 const H = HOOPS[0], idle = { steer: 0, throttle: 0, drift: false, left: false, right: false };
 // Cars 0 and 1 play at the hoop on the right. at: [distance from that hoop, z, speed toward it] for each car. people: these ones are not computer drivers
@@ -47,7 +48,7 @@ test('ahead with seconds to go it keeps the ball, behind it goes', () => {
   const go = (score) => many(6, (seed) => { const m = set([[60, 0, 20], [100, 20]], { skill: 2, seed, people: [1, 2, 3] }); m.clock = 4; m.score = [...score]; return run(m, 3.9).some((e) => ['jump', 'lob'].includes(e.type)); }); assert.equal(go([9, 5]), 0); assert.ok(go([5, 7]) >= 5);
 });
 test('taking over in the middle of anything works, with an empty memory', () => {
-  const m = new Match({ shot: 'oop', size: 3, skill: 1, seed: 5, allBots: true }), seen = new Set(); for (let i = 0; i < 120 * 60; i++) { m.step(idle); for (const e of m.events.splice(0)) seen.add(e.type); if (i % 45 === 0) for (const c of m.cars) { c.bot = i % 90 ? {} : { mode: '', t: 0, seed: 0.3 }; const o = think(m, c, STEP); assert.ok(Number.isFinite(o.steer + o.throttle + o.side)); } }
+  const m = new Match({ shot: 'oop', size: 3, skill: 1, seed: 5, allBots: true }), seen = new Set(); for (let i = 0; i < 120 * 60; i++) { m.step(idle); for (const e of m.events.splice(0)) seen.add(e.type); if (i % 45 === 44) pack(m).cars.forEach((q, j) => { for (const k in m.cars[j].bot) if (m.cars[j].bot[k] !== undefined) assert.ok(k in q.bot, `${k} is not sent to the others online`); }); if (i % 45 === 0) for (const c of m.cars) { c.bot = i % 90 ? {} : { mode: '', t: 0, seed: 0.3 }; const o = think(m, c, STEP); assert.ok(Number.isFinite(o.steer + o.throttle + o.side)); } }
   for (const c of m.cars) for (const [k, v] of Object.entries(c.bot)) { assert.match(k, /^[a-zA-Z]\w{0,15}$/); assert.ok(['number', 'string', 'boolean', 'undefined'].includes(typeof v) && (typeof v !== 'number' || Number.isFinite(v)), `${k}: ${v}`); } assert.ok(seen.has('jump'));
 });
 test('Free play: it stands ready, slams what you lob it, and gives the ball back at once', () => {

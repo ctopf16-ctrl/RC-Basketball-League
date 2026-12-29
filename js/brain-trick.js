@@ -1,51 +1,154 @@
-// Flip Shot: the flip throws the ball, your speed sets the distance. Pop Shot: tap to pop it up, tap again to flip up and hit it, its height sets the distance.
-import { COURT, THROW } from './config.js';
-import { HOOPS, flat, clamp, out, job, drive, team } from './brain.js';
-const { abs, hypot, min, max, cos, sin, sign } = Math;
+// Flip Shot: the flip throws the ball dead straight, and your speed sets how far. So the art is to be at the right place at the right speed.
+// Pop Shot: tap to pop the ball up, tap again to flip up and hit it. Its height sets how far, so the art is when to pop and when to hit.
+import { COURT, THROW, FLIPSHOT, POPSHOT, FLIP, CAR, BALL, HOOP } from './config.js';
+import { PUSH, REACT, HOOPS, flat, clamp, out, due, job, canFlip, drive, weave, danger, strike, team, foes, mates, eta, lands, nearest, flip } from './brain.js';
+const { abs, hypot, min, max, sign, sqrt, exp, PI } = Math, G = BALL.gravity, REST = 0.6 + BALL.radius; // REST: how high the ball sits on a car
 
-const MISS  = [10, 5.8, 3.4], EASY = [1.1, 1.1, 1]; // how far long or short their shots drift
-const plan = (m, c) => { // pick a place to shoot from for this possession
-  const three = m.rand() < 0.3, d = three ? THROW.threeLine + 1 + m.rand() * 3 : 16 + m.rand() * 11, a = (m.rand() - 0.5) * (three ? 1.7 : 2.0);
-  const h = HOOPS[c.team], s = -sign(h.x);
-  c.bot.spot = { x: h.x + s * cos(a) * d, z: sin(a) * d, d };
-  c.bot.miss = (m.rand() + m.rand() + m.rand() - 1.5) / 0.75 * 2 * MISS[m.skill];
-  c.bot.fire = c.bot.away = false; c.bot.past = -99; c.bot.since = m.time;
-};
+//                   rookie pro  all-star
+export const MISS  = [9.5, 7.5, 6];        // how far long or short their shots drift. Close in it is less, from far out more
+export const THUMB = [0.06, 0.04, 0.025]; // Pop Shot: how many seconds off they hit the ball. It matters most while it is still shooting up
+export const WIDE  = [4.2, 3.2, 2.4];     // how far to the side of the middle they still think is lined up
+const BACK  = [0.3, 0.7, 0.95];    // how often they think of throwing it over their shoulder
+const SPOT  = [0.4, 0.7, 0.9];     // how often they see a pass that is on
+const HURRY = [0.3, 0.5, 0.6];     // with a rival close, points they think another second with the ball costs them
+const KEEP  = [0, 5, 8];           // ahead with this many seconds left, they keep the ball instead of shooting
 
-// Flip Shot and Pop Shot: line up, watch where the ball would land, and go when that reaches the hoop.
-function line(m, c, hoop, a, front, foe, fd) {
-  const k = c.bot, b = m.ball, S = m.skill, fly = m.preview(c), l = fly && m.landing(b.p, fly);
-  const past = l ? ((l.x - hoop.x) * (hoop.x - b.p.x) + (l.z - hoop.z) * (hoop.z - b.p.z)) / (hypot(hoop.x - b.p.x, hoop.z - b.p.z) || 1) : -99;
-  const miss = clamp(k.miss * EASY[S], -9, 12); // within what this way of shooting can reach
-  const was = k.past; k.past = past; const on = front && abs(a.ang) * a.D < (S ? 4.5 : 6), pressed = m.time - k.since > 9;
-  if (b.pop === c) {
-    drive(m, c, hoop.x, hoop.z); out.throttle = c.speed > 22 ? 0 : 0.6; const wide = abs(a.ang) * a.D;
-    out.action = wide < 3 && !c.was && (was - miss) * (past - miss) <= 0; return true;
+// ── how good is a shot ──
+const drift = (S, D) => MISS[S] * (0.15 + (D / 36) ** 1.6);
+const drops = (sd) => 1 - exp(-1.15 * (5.4 / sd) ** 1.35); // how often one goes in if it strays by about this much. The hoop is wide, and the wall behind it helps
+const points = (D) => D > THROW.threeLine + 0.6 ? 3 : 2;
+const worth = (S, D) => drops(drift(S, D)) * points(D);
+const roll = (m, k) => { k.miss = (m.rand() + m.rand() + m.rand() - 1.5) * 2; }; // -3 to 3, mostly near 0
+// A little long is best: the wall behind the hoop is kind, the front of the rim is not
+const target = (k, sd) => 2.2 + clamp(k.miss * sd, -13, 13);
+const last = (m) => m.clock < 2.6 && !m.overtime && !m.practice;
+
+// The ball in a rival's reach, and a team-mate who gets to a pass first. me: what keeping it is worth. True if it is on its way
+function share(m, c, dt, me) {
+  const k = c.bot, S = m.skill; if (m.size < 2 || m.practice || !canFlip(c) || m.ball.holdT < 0.3 && m.ball.holder || !due(k, 'pt', dt, [0.5, 0.35, 0.25][S])) return false;
+  const o = m.openMate(c), q = o && lands(m, c, o); if (!q?.ok) return false; const D = flat(q, HOOPS[c.team]);
+  if (D > 58 || (D < 11 ? 0.6 : max(worth(S, D), 1.2 - max(0, D - 30) * 0.03)) + min(q.room, 1) * 0.25 - q.t * 0.25 + (o.bot ? 0 : 0.15) <= me || m.rand() > SPOT[S]) return false;
+  drive(m, c, c.p.x + c.f.x * 20, c.p.z + c.f.z * 20); out.action = out.pass = true; return true;
+}
+// Ahead with a few seconds left: run away with it
+function milk(m, c, dt) {
+  const s = m.score, S = m.skill; if (m.practice || m.overtime || m.clock > KEEP[S] || s[c.team] <= s[1 - c.team]) return false;
+  const k = c.bot; if (due(k, 'kt', dt, 0.4) || k.kx === undefined) { let best = -1; for (const x of [-46, 0, 46]) for (const z of [-26, 26]) { const r = min(...foes(m, c).map((o) => flat(o.p, { x, z }))) - flat(c.p, { x, z }) * 0.4; if (r > best) { best = r; k.kx = x; k.kz = z; } } k.kx ??= 0; k.kz ??= 0; }
+  weave(m, c, k.kx, k.kz, dt); return true;
+}
+// Where the hoop is, for somebody who has the ball
+function look(m, c) { const hoop = HOOPS[c.team], a = m.aim(c); return { hoop, D: a.D, ang: a.ang, front: c.p.x * sign(hoop.x) < COURT.halfL - 10, side: abs(a.ang) * a.D }; }
+
+// ── Flip Shot ──
+// How far a flip throws the ball at this speed, and the speed for a distance
+const lift = (up, y) => (up + sqrt(max(0, up * up - 2 * G * (HOOP.y - y)))) / G;
+export const reach = (v) => (FLIPSHOT.out + FLIPSHOT.outSpeed * v) * lift(FLIPSHOT.up + FLIPSHOT.upSpeed * v, CAR.rideHeight + REST);
+export function speedFor(D) { let a = 0, b = 40; for (let i = 0; i < 9; i++) { const v = (a + b) / 2; if (reach(v) < D) a = v; else b = v; } return a; }
+
+// From how far out? What it is worth against how long it takes to get there
+function pick(m, c, D) {
+  const k = c.bot, S = m.skill, left = m.practice || m.overtime ? 99 : m.clock, down = m.score[1 - c.team] - m.score[c.team], on = nearest(foes(m, c), c.p)[1] < 24 ? HURRY[S] : 0.22; let best = -9;
+  for (const d of [17, 22, 27, 34.5, 38, 43]) {
+    const t = max(0, D - d) / 28, v = worth(S, d) - t * on - (d > D + 1 ? 0.6 + (d - D) * 0.05 : 0) + (left < 15 && down === 3 && d > 34 ? 1.2 : 0) - (t > left - 0.8 ? 2 : 0) + (m.rand() - 0.5) * [0.8, 0.6, 0.45][S];
+    if (v > best) { best = v; k.sd = d; }
   }
-  if (!on || a.D > 54 || c.p.y > 3) return false;
-  drive(m, c, hoop.x, hoop.z);
-  if (m.shot === 'flip') {
-    if (past > miss + 2.5) out.throttle = c.speed > 4 ? -0.8 : 0; // too much on it: slow down until it lands short enough
-    // nearly stopped and still too long: throw it anyway, never sit there waiting
-    out.action = !c.was && (abs(past - miss) < 1.5 || (past > miss && c.speed < 8)) && (a.D < k.spot.d + 16 || pressed || (S && fd < 16) || c.speed < 8);
-  } else out.action = !c.was && a.D < k.spot.d + (S ? 16 : 20) && a.D > 18;
-  return true;
+  k.sv = speedFor(k.sd);
+}
+function carryFlip(m, c, dt) {
+  const k = c.bot, S = m.skill, b = m.ball, { hoop, D, ang, front, side } = look(m, c), v = c.speed;
+  if (job(k, 'ball') || k.miss === undefined) { roll(m, k); Object.assign(k, { since: m.time, sd: 0, sv: 0, pl: 0, off: -99, trick: m.rand() < BACK[S] }); }
+  const soon = danger(m, c), hurry = soon < REACT[S] + 0.15, late = m.time - k.since > 7 || last(m), ready = canFlip(c) && b.holdT > FLIPSHOT.wait + 0.01 && c.p.y < 3, aim = target(k, drift(S, D)), was = k.off;
+  if (milk(m, c, dt)) return;
+  if (share(m, c, dt, max(0.25, worth(S, max(17, D)) - (hurry ? 0.7 : k.tight > 1.5 ? 0.35 : 0)))) return;
+  // the hoop is behind us, and close: pull back and throw it over the shoulder. Quicker than turning round
+  if (k.trick && abs(ang) > PI - 0.75 && D > 12 && D < 31 && front) {
+    drive(m, c, 2 * c.p.x - hoop.x, 2 * c.p.z - hoop.z); out.throttle = -1; out.drift = false; k.off = -99;
+    out.action = ready && v < 1.5 && (PI - abs(ang)) * D < WIDE[S] + 1 && reach(max(0, -v)) - D > min(aim, 4); return;
+  }
+  // under the hoop: get out from under it, whichever way round we already are. Facing it that is backwards, and a flip from standing still is just far enough
+  if (D < 15 && v < 12 && abs(ang) < 1.2) {
+    drive(m, c, hoop.x, hoop.z); const go = 13.4 - D < clamp(aim, 0.5, 5); out.throttle = go ? 0 : -1; k.off = -99; out.action = go && ready && side < WIDE[S] + 1; if (go && !out.action && D > 14) out.throttle = 0.15; if (front || go) return;
+  }
+  if (D < 14.5 || k.away) { k.away = D < (k.trick && abs(ang) > 2 ? 15 : 27); k.off = -99; weave(m, c, hoop.x - sign(hoop.x) * 46, abs(c.p.z) > 8 ? c.p.z * 0.8 : (c.p.z > 0 ? 9 : -9), dt); return; }
+
+  if (due(k, 'pl', dt, [1, 0.6, 0.35][S]) || !k.sd) pick(m, c, D);
+  const past = reach(max(0, v)) - D - aim; k.off = past; // how much too far it would go right now
+  // in no trouble, they slow down early enough to be at the right speed when they get there. From too close it is the speed for right here
+  const near = front && D < k.sd + 9; weave(m, c, near || D > 52 ? hoop.x : hoop.x - sign(hoop.x) * 8, near ? hoop.z : 0, dt);
+  if (near && abs(k.wa || 0) < 0.5 && (soon > 0.3 || side < 9)) { drive(m, c, hoop.x, hoop.z); }
+  const want = D > k.sd ? sqrt(k.sv * k.sv + 24 * (D - k.sd)) : speedFor(max(13.5, D + aim)); // the speed to be at now
+  if (front && D < 54 && !(k.tight > 2)) { if (v > want + 6 && D < k.sd + 2) out.throttle = -0.6; else out.throttle = min(out.throttle, max(0.12, want / (CAR.maxSpeed * CAR.carrySpeed))); }
+  if (!ready || !front || D > 55) return;
+  const lined = side < WIDE[S], cross = abs(past) < 0.7 || (was > -50 && was * past < 0) || (past > 0 && past < 3 && v < want + 2);
+  if (lined && cross && (D < k.sd + 3 || (hurry && worth(S, D) > 0.8) || late || worth(S, D) > worth(S, k.sd) - 0.05)) out.action = true;
+  // somebody is about to take it: a hurried shot is better than none
+  else if (hurry && side < 6 && past > -5 && past < 6 && m.rand() < dt * [2, 6, 11][S]) out.action = true;
+  else if (last(m) && m.clock < 0.9 && side < 14 && past > -14) out.action = true;
 }
 
-function carry(m, c, dt) {
-  const k = c.bot, b = m.ball; if (job(k, 'ball')) plan(m, c);
-    const hoop = HOOPS[c.team], a = m.aim(c), front = (COURT.halfL - 11 - abs(c.p.x) * sign(c.p.x * hoop.x)) > 0;
-    let foe = null, fd = 99;
-    for (const o of m.cars) if (o.team !== c.team) { const d = flat(o.p, c.p); if (d < fd) { fd = d; foe = o; } }
-    // too close to shoot: go back out and come round again
-    if (b.holder === c && (k.away || a.D < 13)) { k.away = a.D < 34; drive(m, c, hoop.x - sign(hoop.x) * 46, c.p.z > 0 ? 14 : -14); return; }
-    if (line(m, c, hoop, a, front, foe, fd)) return;
-    let tx = k.spot.x, tz = k.spot.z;
-    if (flat(c.p, k.spot) < 4 || (a.D < k.spot.d + 3 && front)) { tx = hoop.x; tz = hoop.z; }
-    if (foe && fd < 11) { // swerve round whoever is in the way
-      const dx = tx - c.p.x, dz = tz - c.p.z, l = hypot(dx, dz) || 1, ox = foe.p.x - c.p.x, oz = foe.p.z - c.p.z;
-      if ((ox * dx + oz * dz) / l > 0) { const side = sign(ox * -dz + oz * dx) || 1; tx = c.p.x + dx + dz / l * side * 9; tz = c.p.z + dz - dx / l * side * 9; }
+// ── Pop Shot ──
+// How far the ball goes if it is hit this high above the car, at this speed
+export const reachPop = (h, v, y = CAR.rideHeight) => (POPSHOT.out + POPSHOT.carry * v) * lift(POPSHOT.low + (POPSHOT.high - POPSHOT.low) * clamp((h - REST) / (POPSHOT.top - REST), 0, 1), y + h);
+// The ball is up (or would be, if we popped it now). When does the distance fit? The best moment to hit it, with this much throttle: { v: what it is worth, t, sd }
+export function moment(m, c, D, thr, soon, best) {
+  const S = m.skill, up = m.ball.pop === c, y = c.p.y, top = CAR.maxSpeed * CAR.carrySpeed * CAR.aimSpeed * thr; let h = up ? m.ball.p.y - y : REST, vy = up ? m.ball.v.y : POPSHOT.up, v = c.speed, was = reachPop(h, v) - D - 2.2;
+  for (let t = 0.05; t < 1.9; t += 0.05) {
+    vy -= POPSHOT.gravity * 0.05; h += vy * 0.05; if (h < REST) break;
+    if (thr < 0) v = max(-CAR.reverseSpeed, v - (v > 0 ? CAR.brake : CAR.accel * 0.8) * 0.05); else if (v > top) v = max(top, v - (thr ? FLIP.fade : CAR.coast) * 0.05); else v = min(top, v + CAR.accel * 0.6 * 0.05);
+    D -= v * 0.05; const gap = reachPop(h, v) - D - 2.2;
+    if (was * gap <= 0 && t > 0.06 && D > 5) {
+      const sd = hypot(drift(S, D), (gap - was) * 20 * THUMB[S]), w = drops(sd) * points(D) * (1 - 0.75 * clamp((t + 0.12 - soon) * 2.2, 0, 1)) - t * 0.12;
+      if (w > best.v) Object.assign(best, { v: w, t, sd, thr });
     }
-    drive(m, c, tx, tz);
+    was = gap;
+  }
+  return best;
 }
-export function trick(m, c, dt) { if (m.owner === c) carry(m, c, dt); else team(m, c, dt); }
+const look2 = (m, c, D, soon) => { const best = { v: -1, t: 0, sd: 5, thr: 0.9 }; for (const thr of D < 20 ? [1, 0.3, -1] : [1, 0.55, 0.1]) moment(m, c, D, thr, soon, best); return best; };
+
+function carryPop(m, c, dt) {
+  const k = c.bot, S = m.skill, b = m.ball, { hoop, D, ang, front, side } = look(m, c), up = b.pop === c;
+  if (job(k, 'ball') || k.miss === undefined) { roll(m, k); Object.assign(k, { since: m.time, pl: 0, want: [0.95, 1.25, 1.45][S] + m.rand() * 0.35, thr: 0.9, sd: 5, off: -99 }); }
+  const soon = danger(m, c), hurry = soon < REACT[S] + 0.1, held = m.time - k.since, ready = canFlip(c);
+  if (up) {
+    // it is up: point at the hoop, and hit it when the distance is right. If it isn't, it drops back onto the car
+    drive(m, c, hoop.x, hoop.z); out.drift = false;
+    if (due(k, 'pl', dt, [0.2, 0.12, 0.07][S])) { const q = look2(m, c, D, soon); if (q.v > 0) k.thr = q.thr; }
+    out.throttle = k.thr; const h = b.p.y - c.p.y, gap = reachPop(h, c.speed, c.p.y) - D, past = gap - target(k, k.sd), was = k.off; k.off = past;
+    if (share(m, c, dt, hurry ? 0.5 : side > 12 ? 0.9 : 1.6)) return;
+    if (!ready || !front) return;
+    const fits = abs(past) < 0.7 || (was > -50 && was * past < 0) || (b.v.y < 0 && h < 4 && past > 0 && gap < 7);
+    out.action = (side < WIDE[S] && fits) || (hurry && side < 6 && past > -5 && past < 6 && m.rand() < dt * [2, 6, 11][S]) || (last(m) && m.clock < 0.25 && side < 14);
+    if (out.action && !out.pass) { // somebody in the way: bend it round them
+      const [o, d] = nearest(foes(m, c), c.p); if (o && d < 15 && h < 8 && side < WIDE[S]) { const dx = o.p.x - c.p.x, dz = o.p.z - c.p.z, l = (dz * (hoop.x - c.p.x) - dx * (hoop.z - c.p.z)) / D, f = (dx * (hoop.x - c.p.x) + dz * (hoop.z - c.p.z)) / D; if (f > 1 && abs(l) < 6 && m.rand() < BACK[S]) { out.side = l > 0 ? -1 : 1; out.action = false; } }
+    }
+    return;
+  }
+  k.off = -99; if (milk(m, c, dt)) return;
+  if (share(m, c, dt, max(0.25, worth(S, max(18, D)) - (hurry ? 0.7 : k.tight > 1.5 ? 0.35 : 0)))) return;
+  if (abs(ang) > 1.3 && (D < 15 || k.away)) { k.away = D < 23; weave(m, c, hoop.x - sign(hoop.x) * 46, abs(c.p.z) > 8 ? c.p.z * 0.8 : (c.p.z > 0 ? 9 : -9), dt); return; } // under the hoop facing out: get some room first
+  k.away = false;
+  if (D < 14 && c.speed < 14) { drive(m, c, hoop.x, hoop.z); out.throttle = -1; } else weave(m, c, front ? hoop.x : hoop.x - sign(hoop.x) * 14, 0, dt);
+  // pop it early, while driving, if it can come down where it should before anybody is here
+  if (front && c.p.y < 2.5 && D < 62 && ready && b.holdT > POPSHOT.wait + 0.01 && due(k, 'pl', dt, [0.24, 0.14, 0.08][S])) {
+    const q = look2(m, c, D, soon), three = m.score[1 - c.team] - m.score[c.team] === 3 && m.clock < 15 && !m.overtime && D < 36 ? 9 : 0, need = last(m) ? -1 : k.want + three - held * (nearest(foes(m, c), c.p)[1] < 22 ? 0.16 : 0.05);
+    if (q.v > need && abs(ang) < q.t * 1.1 + WIDE[S] / D) { out.action = true; out.throttle = k.thr = q.thr; k.sd = q.sd; }
+  }
+}
+
+// ── without the ball ──
+// They are about to shoot: with the hoop lined up and the distance nearly right, waiting any longer is too late
+const loading = (m, h) => { const a = m.aim(h); return abs(a.ang) * a.D < 7 && a.D < 52 && abs(reach(max(0, h.speed)) - a.D) < max(3, h.speed * 0.25); };
+function guard(m, c, dt) {
+  const k = c.bot, S = m.skill, h = m.owner;
+  if (h && h.team !== c.team) {
+    if (m.shot === 'flip' && k.mode === 'def' && flat(c.p, h.p) < 18 && loading(m, h)) k.near = (k.near || 0) + dt * [0.3, 1, 1.6][S];
+    // popped up: high in the air nobody reaches the ball, but the car under it can be knocked over, and a low ball can be swatted
+    if (m.ball.pop === h) {
+      if (!k.up) { k.up = m.time + REACT[S] * (0.8 + m.rand() * 0.6); k.go = m.rand() < [0.25, 0.45, 0.65][S]; }
+      if (k.mode === 'def' && m.time > k.up && k.go && canFlip(c) && c.grounded && strike(c, h, 3.4) >= 0) { team(m, c, dt, { want: 26 }); flip(m, c); k.go = false; return; }
+    } else k.up = 0;
+  } else k.up = 0;
+  team(m, c, dt, { want: 26, nerve: 1.1 });
+}
+export function trick(m, c, dt) { if (m.owner !== c) guard(m, c, dt); else if (m.shot === 'flip') carryFlip(m, c, dt); else carryPop(m, c, dt); }

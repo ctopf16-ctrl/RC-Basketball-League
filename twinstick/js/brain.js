@@ -12,6 +12,7 @@ export { HOOPS, flat, clamp, steerToward, high };
 export const PUSH  = [0.83, 0.93, 1];       // how much of the throttle they use
 export const REACT = [0.5, 0.3, 0.16];      // seconds from seeing a chance (or trouble) to doing something about it
 export const NERVE = [2.7, 2, 1.5];         // seconds within reach of the ball before they flip for it. Less, and the game is nothing but steals
+const BLOCK = [1, 3.5, 8];                  // how quickly they go up for a shot right in front of them (tries a second)
 const COOL  = [3, 1.5, 0.75];               // seconds between two flips for speed
 const TURN  = [0.15, 0.6, 1];               // how often they think of the half flip that turns the car round at once
 export const AHEAD = [0.55, 0.8, 1];               // how much of the play they see coming: 0 goes to where things are, 1 to where they will be
@@ -171,6 +172,7 @@ export function meet(m, o) {
 // Loose ball: whoever gets there first goes. The others cover, and somebody always stays between the ball and our hoop
 export function loose(m, c, dt) {
   const k = c.bot, S = m.skill, own = HOOPS[1 - c.team], goal = HOOPS[c.team], b = m.ball; if (!m.path.length) { k.lk = 0; out.throttle = PUSH[S]; return; } // it left somebody's hands this very moment: nobody knows yet where it goes
+  if (b.shot && b.shot.by.team !== c.team && canFlip(c) && b.p.y - c.p.y < 6 && flat(b.p, c.p) < 5 && m.rand() < BLOCK[S] * dt) { flip(m, c); k.lk = 0; } // right next to a shot that is still low: up for the block
   if (due(k, 'lk', dt, 0.1) || k.gx === undefined) {
     const q = meet(m, c); let rank = 0; for (const o of mates(m, c)) { const e = meet(m, o).e - (o.bot ? 0 : 0.25); if (e < q.e - 0.02 || (abs(e - q.e) <= 0.02 && o.id < c.id)) rank++; } // a person gets the benefit of the doubt
     const rival = min(9, ...foes(m, c).map((o) => meet(m, o).e)); Object.assign(k, { gx: q.x, gz: q.z, gt: q.t, ge: q.e, rank, beat: rival < q.e - 0.45 });
@@ -194,10 +196,11 @@ export function defend(m, c, h, dt, { want = 20, nerve = 1 } = {}) {
     Object.assign(k, { gx: q.x, gz: q.z, gt: q.t, rank });
   }
   if (!k.rank) {
-    const D = flat(c.p, h.p), home = flat(c.p, own) < flat(h.p, own) + 2, near = D < 20 && home, lead = clamp(D / 45, 0, 0.45) * AHEAD[S];
+    const D = flat(c.p, h.p), home = flat(c.p, own) < flat(h.p, own) + 2, near = D < 20 && home, lead = near ? D / (hypot(h.v.x, h.v.z) + 34) * AHEAD[S] : clamp(D / 45, 0, 0.45) * AHEAD[S], pull = near ? 0 : 0.06; // in front of them already: face them and meet them half-way, or we would only run along ahead of them
     // goal side and close: right at them. Otherwise to the spot where our ways cross
-    if (near || D < 9) drive(m, c, h.p.x + h.v.x * lead + (own.x - h.p.x) * 0.06, h.p.z + h.v.z * lead + (own.z - h.p.z) * 0.06, { dash: false }); else drive(m, c, h.p.x + (k.gx - h.p.x) * (0.4 + 0.6 * AHEAD[S]), h.p.z + (k.gz - h.p.z) * (0.4 + 0.6 * AHEAD[S]), { dash: D > 30 }); // a flip for speed from closer than that would be a steal without waiting for the moment
-    steal(m, c, h, dt, nerve * (0.85 + m.size * 0.15)); return;
+    if (near || D < 9) drive(m, c, h.p.x + h.v.x * lead + (own.x - h.p.x) * pull, h.p.z + h.v.z * lead + (own.z - h.p.z) * pull, { dash: false }); else drive(m, c, h.p.x + (k.gx - h.p.x) * (0.4 + 0.6 * AHEAD[S]), h.p.z + (k.gz - h.p.z) * (0.4 + 0.6 * AHEAD[S]), { dash: D > 30 }); // a flip for speed from closer than that would be a steal without waiting for the moment
+    if (near && D < 9 && abs(steerToward(c, h.p.x - c.p.x, h.p.z - c.p.z)) < 0.7) out.throttle = -PUSH[S]; // nose to nose: give way a little, instead of leaning on them, and wait for the moment
+    steal(m, c, h, dt, nerve * (0.85 + m.size * 0.15) * (hypot(h.v.x, h.v.z) < 7 ? 0.5 : 1)); return; // somebody standing still is asking for it
   }
   const [man] = nearest(foes(m, c).filter((o) => o !== h), { x: own.x + (c.p.x - own.x) * 0.5, z: c.p.z }), f = 0.26 + k.rank * 0.08;
   if (man && k.rank === 1 && m.size > 2 && flat(man.p, own) < 60) drive(m, c, man.p.x + (own.x - man.p.x) * 0.3 + (h.p.x - man.p.x) * 0.12, man.p.z + (own.z - man.p.z) * 0.3 + (h.p.z - man.p.z) * 0.12, { stop: 3, dash: true });

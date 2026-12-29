@@ -4,6 +4,7 @@ import { TEAMS, CAR } from './config.js';
 import * as audio from '../../sound/index.js';
 import { everywhere } from '../../js/pages.js';
 import { controller, game, buzz } from '../../pad/pad.js';
+import { thumb, watch } from '../../pad/touch.js';
 const $ = (id) => document.getElementById(id), body = document.body, coarse = matchMedia('(pointer: coarse)').matches;
 body.dataset.input = coarse ? 'touch' : 'keys';
 const save = { mode: '1', skill: '0', minutes: '2', sound: true, music: true, calm: matchMedia('(prefers-reduced-motion: reduce)').matches };
@@ -18,16 +19,13 @@ const keys = new Set(), stick = { x: 0, y: 0 }, touch = {};
 const MAP = { KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r', KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', Space: 'jump', ShiftLeft: 'jets', ShiftRight: 'jets', KeyJ: 'jets' };
 const kind = (k) => { if (body.dataset.input !== k) { body.dataset.input = k; } };
 addEventListener('keydown', (e) => { if (e.metaKey || e.ctrlKey || e.altKey) return; if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) return pause(view === 'play'); const k = MAP[e.code]; if (!k || view !== 'play') return; e.preventDefault(); kind('keys'); if (!keys.has(k)) lift(k); keys.add(k); });
-addEventListener('keyup', (e) => { const k = MAP[e.code]; if (k) keys.delete(k); });
+addEventListener('keyup', (e) => { const k = MAP[e.code]; if (/^Meta/.test(e.code)) keys.clear(); else if (k) keys.delete(k); }); // a Mac never says which keys came up while Cmd was down
 // W jumps, and W again flips. After a Space jump, or with the jets on, W only points the nose up, so it cannot waste your flip.
 let byW = false, upJump = false;
 function lift(k) { const land = !!m?.cars[0].grounded; if (k === 'jump' && land) byW = false; if (k !== 'u') return; upJump = land || byW && !keys.has('jets'); if (land) byW = true; }
-const clear = () => { keys.clear(); for (const k in touch) touch[k] = false; stick.x = stick.y = 0; }; addEventListener('blur', () => { clear(); pause(true); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { clear(); pause(true); } });
-{ const z = $('zone'), s = $('stick'), nub = $('nub'); let id = null, ox = 0, oy = 0; const R = 54;
-  const move = (e) => { if (e.pointerId !== id) return; let x = e.clientX - ox, y = e.clientY - oy; const l = Math.hypot(x, y); if (l > R) { x *= R / l; y *= R / l; } nub.style.transform = `translate(${x}px,${y}px)`; const dead = l < 9; stick.x = dead ? 0 : x / R; stick.y = dead ? 0 : -y / R; };
-  z.addEventListener('pointerdown', (e) => { if (id !== null || e.pointerType === 'mouse') return; kind('touch'); id = e.pointerId; z.setPointerCapture(id); ox = Math.max(74, Math.min(e.clientX, $('jets').offsetLeft - 72)); oy = Math.min(innerHeight - 74, e.clientY); s.style.left = ox + 'px'; s.style.top = oy + 'px'; move(e); });
-  const end = (e) => { if (e.pointerId !== id) return; id = null; stick.x = stick.y = 0; nub.style.transform = s.style.left = s.style.top = ''; }; z.addEventListener('pointermove', move); for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) z.addEventListener(k, end);
-  document.querySelectorAll('[data-hold]').forEach((b) => { const k = b.dataset.hold, off = () => { touch[k] = false; b.classList.remove('on'); }; b.addEventListener('pointerdown', (e) => { e.preventDefault(); if (e.pointerType !== 'mouse') kind('touch'); try { b.setPointerCapture(e.pointerId); } catch {} touch[k] = true; b.classList.add('on'); }); for (const q of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(q, off); });
+const rest = thumb($('zone'), $('stick'), $('nub'), { R: 54, start: () => kind('touch'), set: (x, y, l) => { stick.x = l < 9 ? 0 : x; stick.y = l < 9 ? 0 : y; } });
+const clear = () => { keys.clear(); for (const k in touch) touch[k] = false; rest(); }; addEventListener('blur', () => { clear(); pause(true); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { clear(); pause(true); } });
+{ document.querySelectorAll('[data-hold]').forEach((b) => { const k = b.dataset.hold; let by = null; const off = () => { by = null; touch[k] = false; b.classList.remove('on'); }; watch(b, (id) => { if (id === by) off(); }); b.addEventListener('pointerdown', (e) => { e.preventDefault(); if (e.pointerType !== 'mouse') kind('touch'); try { b.setPointerCapture(e.pointerId); } catch {} by = e.pointerId; touch[k] = true; b.classList.add('on'); }); for (const q of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(q, off); });
   for (const t of ['gesturestart', 'dblclick', 'contextmenu', 'selectstart']) document.addEventListener(t, (e) => { if (view === 'play') e.preventDefault(); }); document.addEventListener('touchmove', (e) => { if (view === 'play' && e.cancelable) e.preventDefault(); }, { passive: false }); }
 function read() {
   const h = (k) => keys.has(k), gp = controller(), b = (k) => !!gp && gp.do[k] > 0.4, mv = gp ? gp.move : { x: 0, y: 0 }; if (gp?.active) kind('pad'); // Start is handled with the menus, in pad.js

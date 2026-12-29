@@ -6,6 +6,7 @@ import { Sync } from '../../net/sync.js';
 import { People } from '../../net/people.js';
 import { SHOEBOX } from '../../net/state.js';
 import { controller, game, buzz as knock } from '../../pad/pad.js';
+import { watch } from '../../pad/touch.js';
 import { pages, everywhere } from '../../js/pages.js';
 import * as audio from '../../sound/index.js';
 
@@ -39,20 +40,23 @@ export function run({ rules, store, Stage, sounds, teams: TEAMS, words }) {
   const setKind = (k) => { if (k !== kind) { kind = k; body.dataset.input = k; spot = null; } }; body.dataset.input = kind; addEventListener('padused', () => setKind('pad'));
   function clear() { keys.clear(); stick.id = press = null; stick.dx = stick.dy = 0; mouseDown = edge = false; if (m && !net) m.cars[0].loading = false; base.classList.remove('on'); base.style.cssText = ''; $('nub').style.transform = ''; B.classList.remove('on'); }
   addEventListener('keydown', (e) => { if (view === 'play' && (e.code === 'KeyP' || e.code === 'Escape')) return pause(); if (view === 'pause' && (e.code === 'KeyP' || e.code === 'Escape') && !e.repeat) return acts.resume(); const k = KEYS[e.code]; if (!k || view !== 'play' || e.metaKey || e.ctrlKey || e.altKey) return; e.preventDefault(); if (e.repeat) return; setKind('keys'); keys.add(e.code); if (k === 'btn') edge = true; });
-  addEventListener('keyup', (e) => keys.delete(e.code));
+  addEventListener('keyup', (e) => { if (/^Meta/.test(e.code)) keys.clear(); else keys.delete(e.code); }); // a Mac never says which keys came up while Cmd was down
   addEventListener('blur', clear); document.addEventListener('visibilitychange', () => { if (document.hidden) { clear(); if (!net) pause(); } });
   // touch: left half is a stick that appears under the thumb, right half is all one big button
   const zone = $('zone');
+  const grip = (e) => { Object.assign(stick, { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }); base.classList.add('on'); base.style.left = e.clientX + 'px'; base.style.top = e.clientY + 'px'; };
+  const lose = (id) => { if (id === stick.id) { stick.id = null; stick.dx = stick.dy = 0; base.classList.remove('on'); base.style.cssText = ''; $('nub').style.transform = ''; } if (id === press) { press = null; B.classList.remove('on'); } };
+  watch(zone, lose);
   zone.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse') { setKind('mouse'); mouse.x = e.clientX; mouse.y = e.clientY; mouseDown = edge = true; try { zone.setPointerCapture(e.pointerId); } catch {} return; }
-    setKind('touch'); if (e.clientX < innerWidth / 2) { if (stick.id !== null) return; Object.assign(stick, { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }); base.classList.add('on'); base.style.left = e.clientX + 'px'; base.style.top = e.clientY + 'px'; } else if (press === null) { press = e.pointerId; edge = true; B.classList.add('on'); }
+    setKind('touch'); if (e.clientX < innerWidth / 2) { if (stick.id === null) grip(e); } else if (press === null) { press = e.pointerId; edge = true; B.classList.add('on'); }
   });
   zone.addEventListener('pointermove', (e) => {
-    if (e.pointerType === 'mouse') { mouse.x = e.clientX; mouse.y = e.clientY; return; } if (e.pointerId !== stick.id) return;
+    if (e.pointerType === 'mouse') { mouse.x = e.clientX; mouse.y = e.clientY; return; } if (stick.id === null && e.pointerId !== press && e.pointerType === 'touch' && e.clientX < innerWidth / 2) grip(e); if (e.pointerId !== stick.id) return; // here all along, but let go of by a pause
     stick.dx = e.clientX - stick.x; stick.dy = e.clientY - stick.y; const l = Math.hypot(stick.dx, stick.dy); if (l > RAD) { const k = RAD / l; stick.x = e.clientX - stick.dx * k; stick.y = e.clientY - stick.dy * k; stick.dx *= k; stick.dy *= k; base.style.left = stick.x + 'px'; base.style.top = stick.y + 'px'; } // the base trails a wandering thumb, so turning back is instant
     $('nub').style.transform = `translate(${stick.dx}px,${stick.dy}px)`;
   });
-  const up = (e) => { if (e.pointerType === 'mouse') { if (!e.buttons) mouseDown = false; return; } if (e.pointerId === stick.id) { stick.id = null; stick.dx = stick.dy = 0; base.classList.remove('on'); base.style.cssText = ''; $('nub').style.transform = ''; } if (e.pointerId === press) { press = null; B.classList.remove('on'); } }; for (const t of ['pointerup', 'pointercancel']) addEventListener(t, up);
+  const up = (e) => { if (e.pointerType === 'mouse') { if (!e.buttons) mouseDown = false; return; } lose(e.pointerId); }; for (const t of ['pointerup', 'pointercancel']) addEventListener(t, up);
   for (const t of ['contextmenu', 'gesturestart', 'dblclick', 'selectstart']) document.addEventListener(t, (e) => { if (view === 'play') e.preventDefault(); }); document.addEventListener('touchmove', (e) => { if (view === 'play' && e.cancelable) e.preventDefault(); }, { passive: false });
   const inp = { aim: null, btn: false }, IDLE = { aim: null, btn: false };
   function read() {

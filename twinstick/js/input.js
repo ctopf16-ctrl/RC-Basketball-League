@@ -12,7 +12,7 @@ export function listen({ onKind, onTap }) {
     if (playing()) { e.preventDefault(); kind('keys'); }
     if (e.repeat) return; if (tap) onTap(tap); else pad.keys.add(e.code);
   });
-  addEventListener('keyup', (e) => { pad.keys.delete(e.code); });
+  addEventListener('keyup', (e) => { if (/^Meta/.test(e.code)) clearTwin(), pad.keys.clear(); else pad.keys.delete(e.code); }); // a Mac never says which keys came up while Cmd was down
   listenTwin($('twin'), () => kind('touch'));
   const clear = pad.clear = () => { clearTwin(); pad.keys.clear(); };
   addEventListener('blur', clear); document.addEventListener('visibilitychange', () => { if (document.hidden) { clear(); onTap('hide'); } });

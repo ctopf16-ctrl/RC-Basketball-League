@@ -55,6 +55,7 @@ function play() {
   if (coarse && body.requestFullscreen) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {});
 }
 function enter(practice) {
+  pad.clear(); // nothing held over from the match before
   body.dataset.practice = practice; paused = false; $('toast').className = ''; $('count').textContent = ''; show('play'); hud(true);
 }
 const pause = (v) => { if (view !== 'play' && view !== 'pause') return; paused = v && !net; pad.clear(); show(v ? 'pause' : 'play'); };
@@ -118,7 +119,7 @@ function results(done) {
   if (done !== m || (view !== 'play' && !(net && view === 'pause'))) return; const won = m.winner === m.cars[mine].team; net?.over(m.winner); $('verdict').textContent = crew?.watch ? TEAMS[m.winner].name + ' win' : won ? 'You win' : 'You lose'; $('final').textContent = `${m.score[0]} – ${m.score[1]}`;
   $('verdict').style.color = TEAMS[m.winner].css;
   $('box').innerHTML = m.cars.map(c => `<tr class="t${c.team}${c === m.cars[mine] && !crew?.watch ? ' me' : ''}"><th>${who(c)}</th><td>${+c.stats.pts}</td><td>${+c.stats.makes}/${+c.stats.shots}</td><td>${+c.stats.steals}</td><td>${+c.stats.blocks}</td></tr>`).join('');
-  show('over');
+  pad.clear(); show('over');
 }
 
 // ── main loop ──

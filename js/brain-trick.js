@@ -5,7 +5,8 @@ import { PUSH, REACT, HOOPS, flat, clamp, out, due, job, canFlip, drive, weave, 
 const { abs, hypot, min, max, sign, sqrt, exp, PI } = Math, G = BALL.gravity, REST = 0.6 + BALL.radius; // REST: how high the ball sits on a car
 
 //                   rookie pro  all-star
-export const MISS  = [15, 10, 7.3];       // how far long or short their shots drift. Close in it is less, from far out more
+export const MISS  = [13, 10, 7.3];       // how far long or short their shots drift from out by the three-point line...
+const NEAR  = [3.6, 1.6, 1.1];   // ...on top of this much from anywhere
 export const THUMB = [0.11, 0.06, 0.03]; // Pop Shot: how many seconds off they hit the ball. It matters most while it is still shooting up
 export const WIDE  = [4.2, 3.2, 2.4];     // how far to the side of the middle they still think is lined up
 const BACK  = [0.3, 0.7, 0.95];    // how often they think of throwing it over their shoulder
@@ -14,7 +15,7 @@ const HURRY = [0.3, 0.5, 0.6];     // with a rival close, points they think anot
 const KEEP  = [0, 5.004, 8.004];          // ahead with this many seconds left, they keep the ball instead of shooting
 
 // ── how good is a shot ──
-const drift = (S, D) => MISS[S] * (0.15 + (D / 36) ** 1.6);
+const drift = (S, D) => NEAR[S] + MISS[S] * (D / 36) ** 1.6;
 const drops = (sd) => 1 - exp(-1.15 * (5.4 / sd) ** 1.35); // how often one goes in if it strays by about this much. The hoop is wide, and the wall behind it helps
 const points = (D) => D > THROW.threeLine + 0.6 ? 3 : 2;
 const worth = (S, D) => drops(drift(S, D)) * points(D);

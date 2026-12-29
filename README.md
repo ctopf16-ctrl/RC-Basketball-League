@@ -106,7 +106,7 @@ In Rooftop:
 - **Only a flip takes the ball.** Bumps just shove. The arrow over the carrier turns gold when you are close enough.
 - **Steering is from the car's point of view**, with the camera behind it, so holding a direction always keeps turning. `C` locks the camera onto the ball instead: it looks straight through the wall when you are up one, and the arrow at the car's nose shows which way is forward.
 - **The car goes where it points.** It only slides while you hold Drift.
-- **After a basket the other side starts with the ball,** from its own end. The scorers are never moved and get a moment to drive back. Only the start of the game and overtime are a race for the middle.
+- **After a basket the other side starts with the ball,** from its own end. The scorers line up in front of their own hoop, and nobody moves for a second. Only the start of the game and overtime are a race for the middle.
 - **Drive near a loose ball** and it hops on.
 - **The shot always goes up in the same high arc.** Aim up to send it further, down to keep it short. That is the only thing you set: driving faster doesn't change it, and holding longer doesn't either, so take your time. The longest shot reaches the hoop from just inside the halfway line. On a phone the height of your thumb on Shoot is the distance; slide off the bottom and the tyres drop with the ball still on board. On Rookie and in Free shoot a ring shows where the shot will land.
 
@@ -124,7 +124,7 @@ In Night Court (it used to be called Shoebox, and the address still is):
 
 - **One button.** Without the ball it zips you forward, and a zip into a rival takes the ball. With the ball, hold it and let go when the cross is in the hoop: everything turns green. The shot finds the hoop for you while you keep driving, the timing is yours.
 - **No sliding.** The car goes where its nose points, and holding one way builds up extra speed.
-- **No stoppages.** After a basket the net tosses the ball to the side that was scored on, who can't be robbed for about a second.
+- **No stoppages.** After a basket the net tosses the ball to the side that was scored on, who can't be robbed for about a second and a half.
 - **Three in a row sets you on fire:** faster, with a wider shot window, until the other side scores. The last 20 seconds count double.
 
 | | Keyboard | Phone | Mouse | Gamepad |
@@ -153,7 +153,7 @@ In Twin Stick (Quick Flick and Slingshot), which has its own page, numbers and s
 
 In Block Party:
 
-- **Steal from further off.** A zip reaches further, bends harder toward the carrier, and a fresh carrier is only safe for a third of a second.
+- **Steal from further off.** A zip reaches further, bends harder toward the carrier, and a fresh carrier is only safe for half a second.
 - **Block off a ramp.** When a rival goes for your hoop, the ramps beside it flash green. Drive up one and you fly to the rim. Touching the ball blocks it; the button is one longer swat each jump. Slams can be blocked the same way.
 
 In Junkyard:

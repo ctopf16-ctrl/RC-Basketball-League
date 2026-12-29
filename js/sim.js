@@ -142,17 +142,17 @@ export class Match {
     this.phase = 'ready'; this.phaseT = this.practice ? 0.4 : 2.4; this.beep = 9;
   }
 
-  // After a basket: the side that was scored on lines up at its own end with the ball. The scorers stay where they are.
+  // After a basket everybody lines up again: the side that was scored on at its own end with the ball, the scorers between them and the other hoop.
   inbound() {
     const t = this.conceded, own = this.cars.filter(c => c.team === t), people = own.filter(c => !c.bot), pick = people.length ? people : own, who = pick[this.turn[t]++ % pick.length];
-    const ramp = this.shot === 'ramp', s = t === 0 ? -1 : 1, x = COURT.halfL - RESTART.back - (ramp ? 4 : 0), room = (z) => min(RESTART.clear, ...this.cars.map(c => c.team === t ? 99 : hypot(c.p.x - s * x, c.p.z - z)));
-    const z0 = (ramp ? [16, -16, 27] : [0, 13, -13]).reduce((a, b) => room(b) > room(a) + 0.01 ? b : a); // never on top of a rival
-    this.park(who, x, z0); let n = 0;
+    const ramp = this.shot === 'ramp', x = COURT.halfL - RESTART.back - (ramp ? 4 : 0), z = ramp ? 16 : 0; let n = 0; // clear of the ramps
+    this.park(who, x, z);
     for (const c of own) if (c !== who) { n++; this.park(c, x - 14 - 4 * n, n % 2 ? 17 : -17); }
+    for (const c of this.cars) if (c.team !== t) this.park(c, RESTART.guard - (c.slot ? 4 : 0), c.slot ? (c.slot % 2 ? -17 : ramp ? 0 : 17) : z); // one in front of the ball, the others wide
     const b = this.ball; Object.assign(b, { last: null, lastPass: null, shot: null, pop: null, stuck: 0 }); if (this.dunks) b.oop = null; this.grab(who);
     this.phase = 'inbound'; this.phaseT = RESTART.wait; this.emit('inbound', { car: who });
   }
-  waits(c) { return this.phase === 'inbound' && c.team === this.conceded; }
+  get waits() { return this.phase === 'inbound'; }
   // online: a computer driver takes over a car whose person dropped out, and hands it back when they return
   hand(c, toBot) {
     c.bot = toBot ? { mode: '', t: 0, seed: this.rand() } : null; c.fire = -1; c.bend = null; c.flip.buf = 0; c.was = !toBot; if (c.dunk) c.dunk.squat = 0;
@@ -432,8 +432,8 @@ export class Match {
   }
 
   stepCar(c, inp, dt) {
-    if (this.waits(c)) { // standing still with the ball. A button held through this can raise the ball in Rooftop, but never throws it away
-      c.arms.forEach((a, i) => { a.was = this.shot !== 'aim' && !!(i ? inp.right : inp.left); }); return;
+    if (this.waits) { // standing still. A button held through this can raise the ball in Rooftop, but never throws it away
+      c.arms.forEach((a, i) => { a.was = (this.shot !== 'aim' || this.ball.holder !== c) && !!(i ? inp.right : inp.left); }); return;
     }
     const held = this.owner === c;
     for (const k of ['noCatch', 'safe', 'stun']) c[k] = max(0, c[k] - dt);
@@ -507,9 +507,9 @@ export class Match {
   }
 
   bumpCars() {
-    const cs = this.cars, R = 1.5;
+    if (this.waits) return; const cs = this.cars, R = 1.5;
     for (let i = 0; i < cs.length; i++) for (let j = i + 1; j < cs.length; j++) {
-      const a = cs[i], b = cs[j], wa = this.waits(a), wb = this.waits(b); if (wa && wb) continue; // a waiting car can't be shoved
+      const a = cs[i], b = cs[j];
       if (flat(a.p, b.p) > 6) continue;
       let deep = 0, n = null;
       for (const s of [-0.95, 0.95]) for (const q of [-0.95, 0.95]) {
@@ -517,16 +517,16 @@ export class Match {
         const l = hypot(d.x, d.y, d.z); if (2 * R - l > deep) { deep = 2 * R - l; n = d; }
       }
       if (!n) continue;
-      n.y *= 0.2; norm(n); add(a.p, n, wa ? 0 : wb ? -deep : -deep / 2); add(b.p, n, wb ? 0 : wa ? deep : deep / 2);
+      n.y *= 0.2; norm(n); add(a.p, n, -deep / 2); add(b.p, n, deep / 2);
       const rel = dot(b.v, n) - dot(a.v, n);
       if (rel >= 0) continue;
-      const J = -rel * 0.75; if (!wa) add(a.v, n, -J); if (!wb) add(b.v, n, J);
+      const J = -rel * 0.75; add(a.v, n, -J); add(b.v, n, J);
       const hard = -rel; if (hard > 4) a.bumpT = b.bumpT = 0;
       if (hard > 4) this.emit('bump', { a, b, power: hard, p: V((a.p.x + b.p.x) / 2, 1, (a.p.z + b.p.z) / 2) });
       // a plain bump only shoves. Flip into a rival and they go rolling.
       if (a.team !== b.team && hard > FLIP.knock && this.flipping(a) !== this.flipping(b)) {
         const by = this.flipping(a) ? a : b, c = by === a ? b : a;
-        if (this.ball.holder !== c && c.stun <= 0 && !wa && !wb) { this.roll(c, by); this.emit('wreck', { car: c, by }); }
+        if (this.ball.holder !== c && c.stun <= 0) { this.roll(c, by); this.emit('wreck', { car: c, by }); }
       }
     }
   }

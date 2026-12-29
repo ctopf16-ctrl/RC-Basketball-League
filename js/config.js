@@ -181,7 +181,8 @@ export const RESTART = {
 };
 
 export const COURT = {
-  halfL: 66, halfW: 42, corner: 19, fillet: 7.5, ceiling: 60, wall: 23,
+  halfL: 66, halfW: 42, corner: 19, fillet: 7.5, ceiling: 60, wall: 23, // the home court. The others, and what they change here and in HOOP, are in courts/roof.js
+  slams: [], // the ramps of Ramp Slam, once a court is down
 };
 
 // D-shaped hoop: the flat side is bolted to the end wall. Big enough to drop a car through.

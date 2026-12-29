@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="../css/setup.css">
 <link rel="stylesheet" href="../css/load.css">
+<link rel="stylesheet" href="../courts/pick.css">
 <link rel="stylesheet" href="../night/night.css">
 </head>
 <body data-view="menu">
@@ -28,6 +29,7 @@
     <div class="opt vs"><span>Rivals</span><div class="pick" data-pick="skill" role="group" aria-label="Rivals"><button value="0">Easy</button><button value="1">Medium</button><button value="2">Hard</button></div></div>
     <div class="opt vs"><span>Length</span><div class="pick" data-pick="minutes" role="group" aria-label="Match length"><button value="2">2 min</button><button value="3">3 min</button><button value="5">5 min</button></div></div>
     <div class="opt"><span>Time</span><div class="pick" data-look role="group" aria-label="Day or night"><button value="day">Day</button><button value="night">Night</button></div></div>
+    <div class="opt"><span>Court</span><div id="court"></div></div>
   </div>
   <div class="start"><button class="go" data-do="play">Play</button><a class="with" id="friends" href="../online/index.html">Play with friends</a></div>
 </main>
@@ -75,6 +77,6 @@
   <table><thead><tr><th></th><th>Points</th><th>Shots</th><th>Steals</th><th>Blocks</th></tr></thead><tbody id="box"></tbody></table>
   <button class="go" data-do="again">Play again</button><nav><button data-do="menu">Change options</button><a class="alone" href="../index.html">All games</a></nav>
 </main>
-<script src="../fresh.js?2" data-files="main bots carmodel config input render sim twin versions ../../js/pages ../../net/state ../../net/sync ../../net/people ../../pad/pad ../../pad/touch ../../pad/controls ../../night/stage ../../night/quick ../../night/sling ../../shoebox/js/glow ../../shoebox/js/kit ../../shoebox/js/stage ../../shoebox/js/config ../../shoebox/js/sim ../../shoebox/js/bots ../../sound/index ../../sound/desk ../../sound/band ../../sound/draw ../../sound/family ../../sound/inst ../../sound/worker ../../sound/sets/quick ../../sound/sets/quick.songs ../../sound/sets/sling ../../sound/sets/sling.songs"></script>
+<script src="../fresh.js?2" data-files="main bots carmodel config input render sim twin versions ../../js/pages ../../net/state ../../net/sync ../../net/people ../../pad/pad ../../pad/touch ../../pad/controls ../../courts/roof ../../courts/draw ../../courts/pick ../../courts/box ../../night/stage ../../night/quick ../../night/sling ../../shoebox/js/glow ../../shoebox/js/kit ../../shoebox/js/stage ../../shoebox/js/config ../../shoebox/js/sim ../../shoebox/js/bots ../../sound/index ../../sound/desk ../../sound/band ../../sound/draw ../../sound/family ../../sound/inst ../../sound/worker ../../sound/sets/quick ../../sound/sets/quick.songs ../../sound/sets/sling ../../sound/sets/sling.songs"></script>
 </body>
 </html>

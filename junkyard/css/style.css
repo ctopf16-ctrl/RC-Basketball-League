@@ -11,6 +11,7 @@ html,body{background:var(--navy)}
 h1{font-size:clamp(34px,5.4vw,60px);line-height:1;text-shadow:4px 4px 0 #2a3fb8;padding-bottom:12px;border-bottom:7px solid var(--type-street)}
 .slip{background:none;padding:0;color:var(--ink);max-width:24em}.tray{background:none;border:0;padding:0}.opt{color:var(--ink)}
 [data-screen=menu]{background:linear-gradient(90deg,#10143af0,#10143ac8 34%,#10143a00 62%)}
+#court{--slot:#141a48e0;color:var(--ink)}#court button:hover{background:#232c70}#court button{font-size:22px}
 li b{color:var(--accent)}
 /* sheets: how to play, paused, the result */
 .sheet{background:#10143ab8}.sheet>div{background:var(--paper);box-shadow:var(--bevel);clip-path:none}.foot{background:var(--paper)}h2{font-size:clamp(26px,4vw,38px);text-shadow:3px 3px 0 #2a3fb8}h2.t0,h2.t1{color:#fff;text-shadow:3px 3px 0 #0008}#final{font-size:34px}

@@ -47,6 +47,6 @@ export const roof = {
     for (const [x, z, W, H, c, o] of [[-62, -104, 30, 27, 2, {}], [-14, -112, 34, 34, 3, { tower: -8 }], [44, -104, 28, 24, 0, {}], [62, 104, 30, 27, 1, {}], [14, 112, 34, 34, 2, { tower: 8 }], [-44, 104, 28, 24, 3, {}]]) block(w, rnd, at(x, z), W, H, BRICK[c], o);
     // one string of bulbs, all the way round the top of the glass
     const ring = night.perimeter(4), pts = []; let last = null; const L = night.COURT.halfL - night.COURT.corner; for (const [x, z] of ring) { if (last && last[1] === z && Math.abs(x - last[0]) > 20) for (let i = 1; i < 9; i++) pts.push([last[0] + (x - last[0]) * i / 9, z]); else if (last && last[0] === x && Math.abs(z - last[1]) > 20) for (let i = 1; i < 4; i++) pts.push([x, last[1] + (z - last[1]) * i / 4]); pts.push([x, z]); last = [x, z]; }
-    for (let i = 1; i < pts.length; i++) { const [a, b] = [pts[i - 1], pts[i]], d = hypot(b[0] - a[0], b[1] - a[1]); if (d > 0.5) w.bulbs([a[0], 22.6, a[1]], [b[0], 22.6, b[1]], { n: round(d / 2.6), sag: 0.8, colors: [0xffc878], r: 0.17, glow: 2.2, light: 0 }); }
+    w.still(() => { for (let i = 1; i < pts.length; i++) { const [a, b] = [pts[i - 1], pts[i]], d = hypot(b[0] - a[0], b[1] - a[1]); if (d > 0.5) w.bulbs([a[0], 22.6, a[1]], [b[0], 22.6, b[1]], { n: round(d / 2.6), sag: 0.8, colors: [0xffc878], r: 0.17, glow: 2.2, light: 0 }); } });
   },
 };

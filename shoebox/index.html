@@ -7,7 +7,7 @@
 <meta name="description" content="Street basketball with stunt cars, on a neon desert strip or a beach boardwalk after dark. Drive, zip in to take the ball, lob it in. One button.">
 <meta name="theme-color" content="#0e1430">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="../courts/pick.css"><link rel="stylesheet" href="css/style.css">
 </head>
 <body data-view="menu" data-rules="classic">
 <script>if (new URLSearchParams(location.search).get('v') === 'blocks') { document.body.dataset.rules = 'blocks'; document.title = 'Block Party'; } // the right name and colours from the first moment</script>
@@ -22,6 +22,7 @@
     <div class="pick" data-pick="mode" role="group" aria-label="Players"><button value="1">1v1</button><button value="2">2v2</button><button value="0">Free shoot</button></div>
     <div class="pick vs" data-pick="skill" role="group" aria-label="Rivals"><button value="0">Easy</button><button value="1">Fair</button><button value="2">Tough</button></div>
     <div class="pick vs" data-pick="minutes" role="group" aria-label="Match length"><button value="2">2 min</button><button value="3">3 min</button></div>
+    <div id="court"></div>
   </div>
   <button class="go" data-do="play">Play</button>
 </main>
@@ -55,6 +56,6 @@
 
 <main data-screen="pause" class="sheet" hidden><div><h2 id="pauseName">Paused</h2><button class="go" data-do="resume">Resume</button><p class="sets"><label><input type="checkbox" data-set="sound"> Sound</label><label><input type="checkbox" data-set="music"> Music</label><label><input type="checkbox" data-set="calm"> Less movement</label></p><p class="row"><button data-do="restart" class="alone">Restart</button><button data-do="menu">Quit</button></p></div></main>
 <main data-screen="over" class="sheet" hidden><div><h2 id="verdict">You win</h2><p id="final"></p><table><thead><tr><th></th><th>Points</th><th>Shots</th><th>Steals</th><th>Blocks</th><th>Slams</th></tr></thead><tbody id="box"></tbody></table><p class="row"><button class="go" data-do="again">Rematch</button><button data-do="menu">Menu</button></p></div></main>
-<script src="../fresh.js" data-files="main app beach bots config glow kit render sim stage strip twin ../../js/carmodel ../../js/config ../../js/pages ../../net/state ../../net/sync ../../net/people ../../pad/pad ../../pad/touch ../../pad/controls ../../sound/index ../../sound/desk ../../sound/band ../../sound/draw ../../sound/family ../../sound/inst ../../sound/worker ../../sound/sets/strip ../../sound/sets/strip.songs ../../sound/sets/beach ../../sound/sets/beach.songs"></script>
+<script src="../fresh.js" data-files="main app beach bots config glow kit render sim stage strip twin ../../js/carmodel ../../js/config ../../js/pages ../../courts/box ../../courts/pick ../../net/state ../../net/sync ../../net/people ../../pad/pad ../../pad/touch ../../pad/controls ../../sound/index ../../sound/desk ../../sound/band ../../sound/draw ../../sound/family ../../sound/inst ../../sound/worker ../../sound/sets/strip ../../sound/sets/strip.songs ../../sound/sets/beach ../../sound/sets/beach.songs"></script>
 </body>
 </html>

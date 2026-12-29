@@ -14,8 +14,8 @@ function ground(stage, w, color) {
   w.ground(stage.scene, [-160, -150, 160, 120], { color, stage, mask, dry: 0.04 });
 }
 // flat shapes at the back
-function scrap(w) {
-  for (const [x, z, n, c] of [[-41, -46, 4, 0], [-26, -50, 3, 1]]) for (let i = 0; i < n; i++) w.box((i + c) % 2 ? 0x4f7f8a : 0x96584a, [13, 4, 5], [x + (i % 2) * 1.4, 2 + i * 4.1, z]);
+function scrap(w, room) {
+  for (const [x, z, n, c] of [[-41 - room.x, -46 - room.z, 4, 0], [-26 - room.x, -50 - room.z, 3, 1]]) for (let i = 0; i < n; i++) w.box((i + c) % 2 ? 0x4f7f8a : 0x96584a, [13, 4, 5], [x + (i % 2) * 1.4, 2 + i * 4.1, z]);
   const o = { glow: 1 }, c = 0x35293c, X = -96, Z = -190; w.box(c, [5, 62, 5], [X, 31, Z], undefined, o).box(c, [92, 3.4, 4], [X + 26, 60, Z], undefined, o).box(c, [9, 8, 6], [X - 18, 56, Z], undefined, o).bar(c, [X, 74, Z], [X + 60, 61, Z], 0.5, o).bar(c, [X, 74, Z], [X - 18, 61, Z], 0.5, o).bar(c, [X, 60, Z], [X, 74, Z], 1, o).bar(c, [X + 52, 59, Z], [X + 52, 40, Z], 0.4, o).ball(c, 7, [X + 52, 33, Z], undefined, o); // it holds a ball
 }
 
@@ -32,11 +32,11 @@ export const yard = {
   fence: { kerb: 0x68606c, cap: 0xd2cac8, neon: 0xffe01e, step: 0x44404e, lamp: 0xffcf90, bulbs: [0xffc878] },
   ramp: { side: 0x46424e, top: 0x26242e, neon: 0xffe01e, chev: 0xffe9b0 },
   crowd: { shirts: [0xe8703d, 0xf2c84b, 0x3f9ab8, 0xf3ead7, 0x8a8a98, 0x4a7fd0], skin: [0xf0c9a0, 0xc68c5c, 0x8a5836, 0xe2ae80, 0x5c3a26], hair: [0x1c1418, 0x3a2418, 0x8a5a2a, 0xc9a45a] },
-  tour: (t, tall) => { const a = sin(t * 0.05); return tall ? { at: [14 + a * 8, 12, 54], look: [29 + a * 2, 9, -36], fov: 62, dy: 0.12 } : { at: [a * 22, 13, 58], look: [a * 5, 8, -36], fov: 45, dy: 0.04 }; },
+  tour: (t, tall, room) => { const a = sin(t * 0.05); return tall ? { at: [14 + a * 8 + room.x, 12, 54 + room.z], look: [29 + a * 2 + room.x, 9, -36 - room.z], fov: 62, dy: 0.12 } : { at: [a * 22, 13 + room.z * 0.4, 58 + room.z + room.x * 0.5], look: [a * 5, 8, -36 - room.z], fov: 45, dy: 0.04 }; }, // room: how much further out things stand on a bigger court
   build(stage, w) {
-    const s = stage.scene, back = new World(this.skin); sign(w, place(31, 0, -36.5), 2.5, 12.4); const main = w.mesh(s, stage), twin = stage.mirror.scene.children.at(-1); scrap(back); back.mesh(s); ground(stage, w, 0x6e6878);
+    const s = stage.scene, { x: rx, z: rz } = stage.room, back = new World(this.skin); sign(w, place(31 + stage.room.sign, 0, -36.5 - rz), 2.5, 12.4); const main = w.mesh(s, stage), twin = stage.mirror.scene.children.at(-1); scrap(back, stage.room); back.mesh(s); ground(stage, w, 0x6e6878);
     // upright phones look along the court, so there the same sign stands behind whichever end is the far one
-    const ends = [1, -1].map((x) => { const e = new World(this.skin); sign(e, place(x * 50, 0, 0, -x * PI / 2), 3.4, 8.3); return [e.mesh(s, stage), stage.mirror.scene.children.at(-1)]; });
+    const ends = [1, -1].map((x) => { const e = new World(this.skin); sign(e, place(x * (50 + rx), 0, 0, -x * PI / 2), 3.4, 8.3); return [e.mesh(s, stage), stage.mirror.scene.children.at(-1)]; });
     return () => {
       ends.forEach((pair, i) => { for (const o of pair) o.visible = stage.up && stage.swoop < 1 && !!stage.far === !!i; });
       const y = !stage.up && innerHeight < 480 ? (stage.swoop - 1) * 4.7 : 0; main.position.y = y; twin.matrix.elements[13] = -y; // a short screen cuts off what is high, so there it sinks to just above the crowd while you play

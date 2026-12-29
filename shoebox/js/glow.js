@@ -35,11 +35,12 @@ export class Glow {
 export class Mirror {
   constructor(r) { this.r = r; this.on = true; this.scene = new T.Scene(); this.scene.background = new T.Color(0); this.rt = target({ depthBuffer: true, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter }); this.uniforms = { mirror: { value: this.rt.texture }, mirrorSize: { value: new T.Vector2(1, 1) }, mirrorOn: { value: 1 } }; }
   size(w, h) { this.rt.setSize(Math.max(64, w >> 2), Math.max(64, h >> 2)); this.uniforms.mirrorSize.value.set(w, h); }
+  clear() { this.scene = new T.Scene(); this.scene.background = new T.Color(0); } // another court: start with an empty mirror
   add(mesh) { const o = new T.Mesh(mesh.geometry, mesh.material); mesh.updateWorldMatrix(true, false); o.matrixAutoUpdate = false; o.matrix.makeScale(1, -1, 1).multiply(mesh.matrixWorld); o.frustumCulled = false; this.scene.add(o); return o; }
   render(camera) { this.uniforms.mirrorOn.value = this.on ? 1 : 0; if (!this.on) return; this.r.setRenderTarget(this.rt); this.r.render(this.scene, camera); this.r.setRenderTarget(null); }
   // Makes a floor material wet. mask: a texture over the same uv, white = puddle, black = dry
   wet(material, mask, { dry = 0.1, wet = 0.75, ripple = 1 } = {}) {
-    const U = { ...this.uniforms, wetMask: { value: mask } };
+    const U = { ...this.uniforms, wetMask: { value: mask } }; material.userData.mask = mask; // so it can be thrown away with the material
     material.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vWet; varying vec3 vWetAt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWet = uv; vWetAt = (modelMatrix * vec4(position, 1.)).xyz;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vWet; varying vec3 vWetAt; uniform sampler2D mirror, wetMask; uniform vec2 mirrorSize; uniform float mirrorOn;').replace('#include <opaque_fragment>', `

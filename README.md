@@ -90,7 +90,14 @@ The Classic and Dunk games share a court, cars and driving, with a different way
 | **Hourglass** | Wide at the ends, tight in the middle |
 | **The slant** | Crooked ends, so the hoops look off to the side |
 
-@@BOX@@
+| Shoebox games (Night Court, Block Party, Junkyard) | |
+|---|---|
+| **Home court** | The first one |
+| **Big Box** | Much larger, with eight ramps |
+| **Corner Hoops** | The hoops hang in opposite corners |
+| **The Hill** | A round hill in the middle: climb it slowly, fly over it fast |
+| **Pinball** | Eight bumpers that kick cars and balls away |
+| **Long Jump** | One giant ramp a side for a long flight, and higher hoops off the centre line |
 
 In Pop Shot the wall above the ramp is glass you can see, day and night, up to a rail along its top.
 

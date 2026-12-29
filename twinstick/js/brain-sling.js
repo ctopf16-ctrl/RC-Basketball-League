@@ -1,7 +1,7 @@
 // Slingshot: pull back and the car rears up, further back throws further, let go to shoot, push to keep the ball. Part of the car's own speed goes with
 // the ball, so shots on the move are flat: fine from far out, hopeless from close in.
 import { THROW } from './config.js';
-import { PUSH, REACT, HOOPS, flat, clamp, out, due, job, drive, weave, danger, team, foes, eta, lands, nearest, dodge, slam, steerToward, ROLL, LEAP } from './brain.js';
+import { PUSH, REACT, HOOPS, flat, clamp, out, due, job, drive, weave, danger, team, foes, eta, give, nearest, dodge, slam, steerToward, ROLL, LEAP } from './brain.js';
 const { abs, hypot, max, min, sin, cos, sign } = Math;
 
 //               rookie pro  all-star
@@ -9,7 +9,8 @@ export const MISS  = [12, 7.6, 5];       // how far long or short a shot can be 
 export const MOVE  = [6, 16, 28];        // how fast they dare to be going as they shoot
 export const HURRY = [0.6, 0.9, 1.1];    // with a rival close, points they think another second of driving costs them
 export const SLAM  = [0.15, 0.4, 0.65];  // how often they fancy a slam when they are already close
-export const PATIENT = [1.5, 1.5, 1.5]; // more than 1: they wait longer than usual before they flip for the ball
+export const PATIENT = [1.5, 1.2, 1.4]; // more than 1: they wait longer than usual before they flip for the ball
+export const LONG  = [3, 4, 4];        // how many of the nine spots they consider are outside the arc
 const KINDS = [...ROLL, LEAP], REACH = [16, 52]; // from here to there a shot can get to the hoop
 const off = (S, D) => MISS[S] * (0.45 + D / 45), pace = (S, D) => min(MOVE[S], clamp((D - 25) * 1.05, 0, 30)); // the most speed that still leaves a decent arc from here
 
@@ -19,7 +20,7 @@ export function worth(m, c, D) { if (D < REACH[0] || D > REACH[1]) return 0; con
 function plan(m, c) {
   const k = c.bot, S = m.skill, h = HOOPS[c.team], s = -sign(h.x), left = m.overtime ? 99 : m.clock, down = m.score[1 - c.team] - m.score[c.team]; let best = -1e9;
   for (let i = 0; i < 9; i++) {
-    const three = i > 4, D = three ? THROW.threeLine + 1.5 + m.rand() * 9 : 18 + m.rand() * 12, a = (m.rand() - 0.5) * (three ? 1.7 : 2), x = h.x + s * cos(a) * D, z = clamp(sin(a) * D, -34, 34), go = eta(c, x, z, 3);
+    const three = i < LONG[S], D = three ? THROW.threeLine + 1.5 + m.rand() * 9 : 18 + m.rand() * 12, a = (m.rand() - 0.5) * (three ? 1.7 : 2), x = h.x + s * cos(a) * D, z = clamp(sin(a) * D, -34, 34), go = eta(c, x, z, 3);
     const room = min(16, ...foes(m, c).map((o) => flat({ x: o.p.x + o.v.x * 0.4, z: o.p.z + o.v.z * 0.4 }, { x, z })));
     const score = worth(m, c, D) + room * 0.035 - go * 0.3 + (left < 14 && down === 3 && three ? 1 : 0) - (go > left - 1 ? 3 : 0) + m.rand() * [0.7, 0.35, 0.15][S]; if (score > best) { best = score; Object.assign(k, { sx: x, sz: z, sd: D }); }
   }
@@ -33,8 +34,7 @@ function carry(m, c, dt) {
   // a quick pull and let go is a pass
   if (k.tap > 0) { k.tap -= dt; out.action = k.tap > 0; drive(m, c, hoop.x, hoop.z); return; }
   if (!up && !c.was && m.size > 1 && b.holdT > 0.3 && c.arms[0].state === 'down' && due(k, 'pt', dt, [0.5, 0.35, 0.25][S])) {
-    const o = m.openMate(c), q = o && lands(m, c, o), D = q && flat(q, hoop), me = max(0.2, max(worth(m, c, a.D), 1.45 - max(0, a.D - 25) * 0.03) - (soon < 0.5 ? 0.6 : k.tight > 1.5 ? 0.3 : 0));
-    if (q?.ok && D < 50 && worth(m, o, D) + min(q.room, 1) * 0.2 - q.t * 0.25 + (o.bot ? 0 : 0.15) > me && m.rand() < [0.4, 0.65, 0.85][S]) { k.tap = 0.0625; out.action = true; drive(m, c, hoop.x, hoop.z); return; }
+    const o = m.openMate(c); if (give(m, c, o, a.D, worth, soon)) { k.tap = 0.0625; out.action = true; drive(m, c, hoop.x, hoop.z); return; }
   }
   if (!up && dodge(m, c, k.sx ?? hoop.x, k.sz ?? 0, dt, KINDS)) { k.fire = false; return; }
   if (k.fire) {

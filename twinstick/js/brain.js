@@ -135,8 +135,17 @@ export function slam(m, c) {
 // ── passing ──
 // Where a pass to this team-mate would come down (the same sum as in sim.js), and whether they get there before anybody else: { x, z, t, ok, room }
 export function lands(m, c, o) {
-  const b = m.ball, t = 0.75 + flat(o.p, b.p) / 40, to = inside(o.p.x + o.v.x * t, o.p.z + o.v.z * t), rival = min(9, ...foes(m, c).map((e) => eta(e, to.x, to.z, 5)));
-  return { ...to, t, room: rival - t, ok: t < 1.7 && rival > t + 0.1 && eta(o, to.x, to.z, 4) < t - 0.05 && hypot(o.v.x, o.v.z) < 38 && o.p.y < 3 && o.stun <= 0 };
+  const b = m.ball, t = 0.75 + flat(o.p, b.p) / 40, to = inside(o.p.x + o.v.x * t, o.p.z + o.v.z * t), rival = min(9, ...foes(m, c).map((e) => eta(e, to.x, to.z, 5))), us = eta(o, to.x, to.z, 4), room = max(rival - t, (rival - us) * 0.6 - 0.35); // nobody else is near, or at least the team-mate is there well before them
+  return { ...to, t, room, ok: t < 1.7 && room > 0.1 && us < t - 0.05 && hypot(o.v.x, o.v.z) < 38 && o.p.y < 3 && o.stun <= 0 };
+}
+
+// Is giving it to that team-mate better than keeping it? worth(m, car, distance): points a shot from there is worth in this game. soon: seconds until somebody can take the ball off us
+const later = (D) => max(0.2, 1.45 - max(0, D - 25) * 0.03); // what having the ball this far out is worth, before anybody shoots
+export const GIVE = [0.4, 0.65, 0.85];       // how often they see that a pass is on
+export function give(m, c, o, D0, worth, soon) {
+  const k = c.bot, S = m.skill, q = o && lands(m, c, o); if (!q?.ok) return false; const D = flat(q, HOOPS[c.team]);
+  const me = max(worth(m, c, D0), later(D0)) - (soon < 0.5 ? 0.6 : k.tight > 1.5 ? 0.3 : 0), them = max(D < 50 ? worth(m, o, D) : 0, later(D) - 0.1) + min(q.room, 1) * 0.2 - q.t * 0.15 + (o.bot ? 0 : 0.15);
+  return them > max(0.2, me) && m.rand() < GIVE[S];
 }
 
 // ── without the ball ──
@@ -201,10 +210,10 @@ export function support(m, c, h, dt, { near = 17, far = 32 } = {}) {
   const k = c.bot, S = m.skill, goal = HOOPS[c.team], s = -sign(goal.x), side = c.slot % 2 ? 1 : -1;
   if (due(k, 'lk', dt, 0.45) || k.gx === undefined) {
     let best = -1e9; const last = { x: k.gx ?? c.p.x, z: k.gz ?? c.p.z };
-    for (let i = 0; i < 8; i++) { // a fan of spots in front of the hoop
-      const a = (i % 4 - 1.5) * 0.62, r = i < 4 ? near : far, x = goal.x + s * cos(a) * r, z = sin(a) * r, p = inside(x, z, 6), L = flat(h.p, goal) || 1, u = clamp(((p.x - h.p.x) * (goal.x - h.p.x) + (p.z - h.p.z) * (goal.z - h.p.z)) / (L * L), 0, 1);
+    for (let i = 0; i < 12; i++) { // a fan of spots in front of the hoop, and four up the floor from whoever has the ball, where a pass can reach
+      const a = (i % 4 - 1.5) * 0.62, r = i < 4 ? near : far, up = i > 7, p = up ? inside(h.p.x - s * (i % 2 ? 27 : 17), h.p.z + (i > 9 ? 21 : -21), 6) : inside(goal.x + s * cos(a) * r, sin(a) * r, 6), L = flat(h.p, goal) || 1, u = clamp(((p.x - h.p.x) * (goal.x - h.p.x) + (p.z - h.p.z) * (goal.z - h.p.z)) / (L * L), 0, 1); if (up && (goal.x - p.x) * -s < near) continue;
       const lane = hypot(p.x - h.p.x - (goal.x - h.p.x) * u, p.z - h.p.z - (goal.z - h.p.z) * u), crowd = min(20, ...mates(m, c).map((o) => o === h ? 20 : flat(o.p, p) + (o.id < c.id ? 0 : 6))), free = min(18, ...foes(m, c).map((o) => flat(o.p, p)));
-      const score = free * AHEAD[S] + min(12, lane) * (h.bot ? 0.8 : 1.6) + min(14, crowd) - flat(p, last) * 0.2 + (sign(p.z) === side ? 2 : 0); if (score > best) { best = score; k.gx = p.x; k.gz = p.z; }
+      const score = free * AHEAD[S] - max(0, flat(h.p, p) - 34) * 0.45 + min(12, lane) * (h.bot ? 0.8 : 1.6) + min(14, crowd) - flat(p, last) * 0.2 + (sign(p.z) === side ? 2 : 0); if (score > best) { best = score; k.gx = p.x; k.gz = p.z; }
     }
   }
   drive(m, c, k.gx, k.gz, { stop: 2.5, dash: flat(c.p, goal) > 34 });

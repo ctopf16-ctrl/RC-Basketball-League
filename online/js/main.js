@@ -6,23 +6,24 @@ import { Link, newCode, cleanCode, LETTERS } from '../../net/link.js';
 import { cleanName } from '../../net/people.js';
 
 const $ = (id) => document.getElementById(id), body = document.body, coarse = matchMedia('(pointer: coarse)').matches;
-const VERSION = 4; // change this when the messages between the pages change
+const VERSION = 5; // change this when the messages between the pages change
 const FULL = 6;    // people in a room
 const PATIENCE = 8; // with three or more playing, seconds before the computer drives for somebody who has gone quiet
 const ROOF = '../index.html?net', TWIN = '../twinstick/index.html?net';
-const GAMES = { // max: cars on each side
+const GAMES = { // max: cars on each side. min: the fewest, if one is not enough
   aim: { name: 'Rooftop', type: 'classic', max: 3, page: ROOF, teams: ['Volts', 'Blaze'] },
   flip: { name: 'Flip Shot', type: 'classic', max: 3, page: ROOF, teams: ['Limes', 'Violets'] },
   pop: { name: 'Pop Shot', type: 'classic', max: 3, page: ROOF, teams: ['Splash', 'Punch'] },
   jump: { name: 'Jump Slam', type: 'dunk', max: 3, page: ROOF, teams: ['Springs', 'Rockets'] },
   ramp: { name: 'Ramp Slam', type: 'dunk', max: 3, page: ROOF, teams: ['Grinders', 'Rollers'] },
-  oop: { name: 'Alley-Oop', type: 'dunk', max: 3, page: ROOF, teams: ['Kings', 'Aces'] },
+  oop: { name: 'Alley-Oop', type: 'dunk', min: 2, max: 3, page: ROOF, teams: ['Kings', 'Aces'] },
   quick: { name: 'Quick Flick', type: 'sticks', max: 3, page: TWIN, teams: ['Tangerines', 'Plums'] },
   sling: { name: 'Slingshot', type: 'sticks', max: 3, page: TWIN, teams: ['Cobalts', 'Jades'] },
   shoebox: { name: 'Night Court', type: 'street', max: 2, page: '../shoebox/index.html?net', teams: ['Coyotes', 'Rattlers'] },
   blocks: { name: 'Block Party', type: 'street', max: 2, page: '../shoebox/index.html?v=blocks&net', teams: ['Sharks', 'Flamingos'] },
   junkyard: { name: 'Junkyard', type: 'street', max: 2, page: '../junkyard/index.html?net', teams: ['Bolts', 'Rust'] },
 };
+const least = (g) => GAMES[g].min || 1;
 const MINUTES = [2, 3, 5];
 
 let link = null, view = 'start', notice = '', role = '', code = '', me = 0, inside = false; // me: your number in the room, the host is 0. inside: a guest who has been let in
@@ -39,7 +40,7 @@ const list = (l) => l.length < 3 ? l.join(' and ') : l.slice(0, -1).join(', ') +
 // ── the code ──
 function open(how, c) {
   close(); role = how; code = c; looking = Date.now(); link = new Link({ state, message }, { max: FULL - 1 });
-  if (how === 'host') { me = 0; room = { game: wanted, size: 1, minutes: 3, on: false, people: [], seats: [null, null] }; ids.clear(); lines.clear(); count = 0; enter(0, name); link.host(c); } else link.join(c);
+  if (how === 'host') { me = 0; room = { game: wanted, size: least(wanted), minutes: 3, on: false, people: [], seats: Array(least(wanted) * 2).fill(null) }; ids.clear(); lines.clear(); count = 0; enter(0, name); link.host(c); } else link.join(c);
   waiting();
 }
 function close() { if (link) { link.leave({ t: 'bye' }); link = null; } match = null; room = null; inside = false; if (api) api.stop(); }
@@ -100,8 +101,8 @@ function change(id, k, v) { // somebody picked something
   const p = person(id); if (!p) return;
   if (k === 'name') { const n = cleanName(v); if (n) p.name = n; return tell(); }
   if (room.on) return;
-  if (k === 'game' && Object.hasOwn(GAMES, v)) { room.game = v; if (room.size > GAMES[v].max) resize(GAMES[v].max); }
-  else if (k === 'size' && Number.isInteger(v) && v >= 1 && v <= GAMES[room.game].max) resize(v);
+  if (k === 'game' && Object.hasOwn(GAMES, v)) { room.game = v; if (room.size > GAMES[v].max) resize(GAMES[v].max); if (room.size < least(v)) resize(least(v)); }
+  else if (k === 'size' && Number.isInteger(v) && v >= least(room.game) && v <= GAMES[room.game].max) resize(v);
   else if (k === 'minutes' && MINUTES.includes(v)) room.minutes = v;
   else if (k === 'seat' && Number.isInteger(v)) {
     const was = seated(id); if (v === -1) { p.sit = true; if (was >= 0) room.seats[was] = null; fill(); }
@@ -117,8 +118,8 @@ function finished(winner) { // people who were watching come on, and the side th
 }
 
 // ── messages ──
-const real = (r) => r && Object.hasOwn(GAMES, r.game) && [1, 2, 3].includes(r.size) && r.size <= GAMES[r.game].max && MINUTES.includes(r.minutes) && Array.isArray(r.people) && r.people.length <= FULL + 5 && Array.isArray(r.seats) && r.seats.length === r.size * 2;
-const fair = (o) => o && Object.hasOwn(GAMES, o.game) && [1, 2, 3].includes(o.size) && o.size <= GAMES[o.game].max && MINUTES.includes(o.minutes) && Object.values(o.cars || {}).every((c) => Number.isInteger(c) && c >= 0 && c < o.size * 2);
+const real = (r) => r && Object.hasOwn(GAMES, r.game) && [1, 2, 3].includes(r.size) && r.size >= least(r.game) && r.size <= GAMES[r.game].max && MINUTES.includes(r.minutes) && Array.isArray(r.people) && r.people.length <= FULL + 5 && Array.isArray(r.seats) && r.seats.length === r.size * 2;
+const fair = (o) => o && Object.hasOwn(GAMES, o.game) && [1, 2, 3].includes(o.size) && o.size >= least(o.game) && o.size <= GAMES[o.game].max && MINUTES.includes(o.minutes) && Object.values(o.cars || {}).every((c) => Number.isInteger(c) && c >= 0 && c < o.size * 2);
 const OLD = 'One of you has an older copy of the game. Both reload this page and try again.';
 function message(m, from) {
   if (!m || typeof m !== 'object') return; if (host()) return heard(m, from);
@@ -160,7 +161,7 @@ $('games').innerHTML = Object.entries(GAMES).map(([k, g]) => `<button value="${k
 const press = (box, v) => $(box).querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.value === String(v)));
 function draw() {
   if (!room) return; const g = GAMES[room.game], n = room.people.filter((p) => !p.gone).length; press('games', room.game); press('size', room.size); press('minutes', room.minutes);
-  $('size').querySelector('[value="3"]').hidden = g.max < 3; { const c = $('roomCode'); if (c) c.textContent = code; } $('invite').hidden = n >= FULL;
+  $('size').querySelector('[value="3"]').hidden = g.max < 3; $('size').querySelector('[value="1"]').hidden = least(room.game) > 1; { const c = $('roomCode'); if (c) c.textContent = code; } $('invite').hidden = n >= FULL;
   $('sides').replaceChildren(...[0, 1].map((t) => {
     const box = document.createElement('section'), h = document.createElement('h3'); h.textContent = g.teams[t]; box.append(h);
     for (let i = t * room.size; i < (t + 1) * room.size; i++) box.append(chip(room.seats[i], i)); return box;

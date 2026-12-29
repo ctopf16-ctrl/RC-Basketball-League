@@ -10,7 +10,7 @@ import { People } from '../net/people.js';
 import { ROOFTOP } from '../net/state.js';
 import * as audio from '../sound/index.js';
 import { buzz, game } from '../pad/pad.js';
-import { button } from './dunk.js';
+import { button, sides } from './dunk.js';
 
 const $ = (id) => document.getElementById(id), body = document.body;
 const coarse = matchMedia('(pointer: coarse)').matches, calmOS = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -51,14 +51,18 @@ function words() { // everything on screen that depends on the version
   $('howShoot').innerHTML = ver.how.map(([a, b]) => `<li><b>${a}.</b> ${b}</li>`).join('');
   $('howKeys').innerHTML = ver.keys.map((r) => `<tr>${r.map((c, i) => i ? `<td>${c}</td>` : `<th>${c}</th>`).join('')}</tr>`).join('');
   $('howPad').textContent = 'Flip, ' + (save.version === 'pop' ? 'Pop, Hit it' : ver.pads[1]);
-  $('howName').textContent = 'How to play: ' + ver.name; $('padlink').href = 'controls/index.html?g=' + save.version; game(save.version);
+  drawModes(); $('howName').textContent = 'How to play: ' + ver.name; $('padlink').href = 'controls/index.html?g=' + save.version; game(save.version);
 }
+// Alley-Oop needs a team-mate: 1v1 is 2v2 there, without changing what the other games remember
+const mode = () => save.mode !== '0' && +save.mode < (ver.least || 1) ? String(ver.least) : save.mode;
+function drawModes() { for (const b of document.querySelectorAll('[data-pick=mode] button')) { b.hidden = b.value !== '0' && +b.value < (ver.least || 1); b.setAttribute('aria-pressed', b.value === mode()); } }
 function play() {
   audio.wake(); keep(); const practice = save.mode === '0';
-  newMatch({ shot: save.version, size: +save.mode || 1, skill: +save.skill, minutes: +save.minutes, practice }); enter(practice); nav.play();
+  newMatch({ shot: save.version, size: +mode() || 1, skill: +save.skill, minutes: +save.minutes, practice }); enter(practice); nav.play();
   if (coarse && body.requestFullscreen) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {});
 }
 function enter(practice) {
+  pad.clear(); // nothing held over from the match before
   body.dataset.practice = practice; paused = false; $('toast').className = ''; $('count').textContent = ''; show('play'); hud(true);
 }
 const pause = (v) => { if (view !== 'play' && view !== 'pause') return; paused = v && !net; pad.clear(); show(v ? 'pause' : 'play'); };
@@ -66,7 +70,7 @@ const pause = (v) => { if (view !== 'play' && view !== 'pause') return; paused =
 // ── option pickers ──
 const drawLook = () => document.querySelectorAll('[data-look] button').forEach((b) => b.setAttribute('aria-pressed', b.value === dark.look));
 document.querySelectorAll('[data-look]').forEach((box) => box.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || b.value === dark.look) return; dark.look = b.value; try { localStorage.setItem('rcbl-look', b.value); } catch {} drawLook(); if (view === 'setup') version(save.version); })); drawLook();
-const picks = (box) => { const k = box.dataset.pick; const draw = () => box.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(save[k]) === b.value)); box.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; save[k] = b.value; keep(); draw(); $('rules').dataset.free = save.mode === '0'; }); draw(); };
+const picks = (box) => { const k = box.dataset.pick; const draw = () => box.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(save[k]) === b.value)); box.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; save[k] = b.value; keep(); draw(); $('rules').dataset.free = save.mode === '0'; }); draw(); if (k === 'mode') drawModes(); };
 document.querySelectorAll('[data-pick]').forEach(picks); $('rules').dataset.free = save.mode === '0';
 for (const k of ['paint', 'wheels']) {
   $(k).innerHTML = PAINTS.map(([n, c], i) => `<button value="${i}" style="--c:#${c.toString(16).padStart(6, '0')}" aria-label="${n}" title="${n}"></button>`).join('');
@@ -98,9 +102,9 @@ function hud(force) {
   put('s0', m.score[0]); put('s1', m.score[1]);
   const t = m.practice || m.overtime ? m.clock : Math.ceil(m.clock); put('clock', (m.overtime ? '+' : '') + Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0'));
   $('clock').classList.toggle('low', !m.practice && !m.overtime && m.clock < 10);
-  const word = m.dunks ? button(m, me) : null, held = m.owner === me || (!!word && (word[1] || m.ball.oop?.team === me.team)), aims = m.shot === 'aim', up = me.arms.map(a => a.state === 'up' ? a.q : null), on = aims && (up[0] !== null || up[1] !== null), popped = m.ball.pop === me, squat = me.dunk?.squat || 0;
+  const word = m.dunks ? button(m, me) : null, ends = m.dunks ? sides(m, me) : null, held = m.owner === me || (!!word && (word[1] || m.ball.oop?.by.team === me.team)), aims = m.shot === 'aim', up = me.arms.map(a => a.state === 'up' ? a.q : null), on = aims && (up[0] !== null || up[1] !== null), popped = m.ball.pop === me, squat = me.dunk?.squat || 0;
   $('dial').hidden = !on && !squat; if (squat) { $('needle').style.height = `${4 + 96 * squat}%`; put('range', m.aim(me).three ? '3 points' : '2 points'); } if (held && !pad.slide && pad.kind !== 'touch') pad.aim = 0.45; pad.slide = held && aims; $('tyres').classList.toggle('ball', held); $('tyres').classList.toggle('slide', held && aims); $('tyres').classList.toggle('hot', popped); $('tyres').classList.toggle('good', held && !!stage.good);
-  put('padL', held ? ver.pads[0] : 'L'); put('mid', word ? word[0] : !held ? 'Flip' : popped ? 'Hit it' : ver.pads[1]); put('padR', held ? ver.pads[2] : 'R');
+  put('padL', ends ? ends[0] : ver.least ? 'L' : held ? ver.pads[0] : 'L'); put('mid', word ? word[0] : !held ? 'Flip' : popped ? 'Hit it' : ver.pads[1]); put('padR', ends ? ends[1] : ver.least ? 'R' : held ? ver.pads[2] : 'R');
   if (on) { // a bar that fills with the distance: the angle is always the same
     const q = up[0] ?? up[1]; $('needle').style.height = `${4 + 96 * q}%`; put('range', up[0] !== null && up[1] !== null ? (m.aim(me).three ? '3 points' : '2 points') : up[0] !== null ? 'Bends left' : 'Bends right');
   }
@@ -112,7 +116,9 @@ function announce(e) {
     case 'basket': if (e.slam && e.by === me && !sync && !save.calm) slowly = 0.6;
       toast(e.slam ? (e.tricks > 1 ? 'Double flip ' : e.tricks ? 'Flip ' : '') + (e.oop ? (e.tricks ? 'alley-oop' : 'Alley-oop') : e.pts - e.tricks > 2 ? (e.tricks ? 'long-range slam' : 'Long-range slam') : e.tricks ? 'slam' : 'Slam') : e.dunk ? 'Drop-in dunk' : e.volley ? 'Volley' : e.back ? 'Over the shoulder' : e.hook && e.pop ? 'Roll shot' : e.flip ? 'Flip shot' : e.pop ? 'Pop shot' : e.hook ? 'Hook shot' : e.swish ? 'Swish' : e.by ? 'Bucket' : 'Lucky bounce', `${e.by ? who(e.by) : TEAMS[e.team].name}, +${e.pts}${e.assist ? `, assist ${who(e.assist).toLowerCase()}` : ''}`, 't' + e.team, 2.2); buzz(e.team === me.team ? 60 : 20); break;
     case 'pop': case 'smack': if (e.car === me) buzz(e.type === 'pop' ? 12 : 30); break;
-    case 'jump': case 'lob': case 'leap': case 'trick': case 'meet': if (e.car === me) buzz(e.type === 'meet' ? 30 : 14); break;
+    case 'lob': if (e.to === me) toast('Alley-oop!', 'Get to the rim and jump', `t${me.team} small`, 1.5); // and on to the next line
+    case 'jump': case 'leap': case 'trick': case 'meet': if (e.car === me) buzz(e.type === 'meet' ? 30 : 14); break;
+    case 'pass': if (e.to === me && m.shot === 'oop') toast('Pass to you', '', `t${me.team} small`, 0.9); break;
     case 'steal': if (e.car === me) { toast('Took it', '', `t${me.team} small`, 1); buzz(25); } else if (e.victim === me) { toast('They took it', '', `t${1 - me.team} small`, 1); buzz(40); } break;
     case 'fake': if (e.car === me && e.q > 0.08) { toast('Pump fake', '', 'small', 0.7); buzz(12); } break;
     case 'block': toast('Blocked', who(e.car), 't' + e.car.team, 1.2); break;
@@ -129,7 +135,7 @@ function results(done) {
   if (done !== m || (view !== 'play' && !(net && view === 'pause'))) return; const won = m.winner === m.cars[mine].team; net?.over(m.winner); $('verdict').textContent = crew?.watch ? TEAMS[m.winner].name + ' win' : won ? 'You win' : 'You lose'; $('final').textContent = `${m.score[0]} – ${m.score[1]}`;
   $('verdict').style.color = TEAMS[m.winner].css;
   $('box').innerHTML = m.cars.map(c => `<tr class="t${c.team}${c === m.cars[mine] && !crew?.watch ? ' me' : ''}"><th>${who(c)}</th><td>${+c.stats.pts}</td><td>${+c.stats.makes}/${+c.stats.shots}</td><td>${+c.stats.steals}</td><td>${+c.stats.blocks}</td></tr>`).join('');
-  show('over');
+  pad.clear(); show('over');
 }
 
 // ── main loop ──

@@ -1,5 +1,6 @@
 // Two sticks, one for the wheels on each side: thumbs, controller or keys. Letting go with a thumb or a key while pushing is a flick. On a controller the flicks are on buttons.
 import { TWIN } from './config.js';
+import { watch } from '../../pad/touch.js';
 const { abs, max, min, sign } = Math;
 const R = 54, DEAD = 0.08;       // thumb travel in pixels from the middle to full
 const LONG = 1.4;                // Slingshot: how much further you can pull back while you aim, so small moves count for less
@@ -15,17 +16,21 @@ export function listenTwin(box, onTouch) {
   rails.forEach(({ el, rail }, i) => {
     const s = twin.side[i];
     const move = (e) => {
-      if (e.pointerId !== s.id) return; const back = twin.sling ? R * LONG : R; let y = s.y0 - e.clientY;
+      if (e.pointerId !== s.id) { if (s.id === null && e.pointerType === 'touch') begin(e); return; } const back = twin.sling ? R * LONG : R; let y = s.y0 - e.clientY;
       if (s.back !== back) { if (y < 0) { y *= back / s.back; s.y0 = e.clientY + y; } s.back = back; } // got or lost the ball mid-pull: the stick stays where it was
       if (y > R) s.y0 = e.clientY + R; else if (y < -back) s.y0 = e.clientY - back; // the stick follows a thumb that goes past its end, so turning back answers at once
       const d = max(-back, min(R, y)), v = d < 0 ? d / back : d / R; s.v = abs(v) < DEAD ? 0 : sign(v) * (abs(v) - DEAD) / (1 - DEAD);
       rail.style.top = s.y0 - el.getBoundingClientRect().top + 'px';
     };
+    const begin = (e) => { // also for a finger that was here all along, but let go of by a pause
+      s.id = e.pointerId; try { el.setPointerCapture(s.id); } catch {}
+      const b = el.getBoundingClientRect(); s.y0 = e.clientY; s.v = 0; s.back = twin.sling ? R * LONG : R; rail.style.left = max(44, min(b.width - 44, e.clientX - b.left)) + 'px'; move(e);
+    };
     const end = (e) => { if (e.pointerId !== s.id) return; if (e.type === 'pointerup') { move(e); letGo(s, s.v, least()); } else s.v = 0; s.id = null; rail.style.left = rail.style.top = ''; };
     el.addEventListener('pointerdown', (e) => {
-      if (s.id !== null || (e.pointerType === 'mouse' && document.body.dataset.input !== 'touch')) return; e.preventDefault(); if (e.pointerType !== 'mouse') onTouch(); s.id = e.pointerId; try { el.setPointerCapture(s.id); } catch {}
-      const b = el.getBoundingClientRect(); s.y0 = max(b.top + 60, min(b.bottom - 60, e.clientY)); s.v = 0; s.back = twin.sling ? R * LONG : R; rail.style.left = max(44, min(b.width - 44, e.clientX - b.left)) + 'px'; move(e);
+      if (s.id !== null || (e.pointerType === 'mouse' && document.body.dataset.input !== 'touch')) return; e.preventDefault(); if (e.pointerType !== 'mouse') onTouch(); begin(e);
     });
+    watch(el, (id) => end({ pointerId: id, type: 'lost' }));
     el.addEventListener('pointermove', move); for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(k, end);
   });
 }

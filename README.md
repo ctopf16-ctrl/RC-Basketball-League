@@ -44,7 +44,7 @@ The defaults and the pairs are in `pad/controls.js`, the rest in `pad/pad.js`.
 
 ## The eleven games
 
-The start screen has a picture for each game, coloured by kind: **Classic** (Rooftop, Flip Shot, Pop Shot), **Dunks** (Jump Slam, Ramp Slam, Alley-Oop), **Two sticks** (Quick Flick, Slingshot) and **One button** (Night Court, Block Party, Junkyard). Tap one to open its page, choose 1v1, 2v2, 3v3 or Free shoot, the rivals and the length, and press Play. The One button games go up to 2v2.
+The start screen has a picture for each game, coloured by kind: **Classic** (Rooftop, Flip Shot, Pop Shot), **Dunks** (Jump Slam, Ramp Slam, Alley-Oop), **Two sticks** (Quick Flick, Slingshot) and **One button** (Night Court, Block Party, Junkyard). Tap one to open its page, choose 1v1, 2v2, 3v3 or Free shoot, the rivals and the length, and press Play. The One button games go up to 2v2, and Alley-Oop starts there.
 
 **Settings** (sound, music, camera, aiming line, day or night, your car's colours) count for every game. The browser's Back button takes you back a screen, and pauses a match.
 
@@ -57,7 +57,7 @@ The Classic and Dunk games share a court, cars and driving, with a different way
 | **Pop Shot** | Sunny morning, blue and red | Tap to pop the ball up, tap again to flip up and hit it. Its height sets the distance |
 | **Jump Slam** | Pink and purple evening; a launch pad at night | Hold to squat, let go to jump, tap above the rim to slam |
 | **Ramp Slam** | Skate park with plywood ramps; containers and floodlights at night | Drive up a ramp, flip first for more speed, tap when the rim lights up |
-| **Alley-Oop** | Wooden floor at sunset; big neon signs at night | Tap to lob the ball to the rim, tap again to jump and meet it there |
+| **Alley-Oop** | Wooden floor at sunset; big neon signs at night | Jump Slam with a team-mate. One button jumps, one passes, one lobs it up to the rim for them to slam |
 | **Quick Flick** (`/twinstick/`) | Rooftop at sunrise, teal and orange | A stick for the wheels on each side. Let go of a stick and that side flips, let go of both and the flip throws the ball |
 | **Slingshot** (`/twinstick/?v=sling`) | Rooftop on a hot red evening | The same two sticks. Pull both back to aim, let go to shoot |
 | **Night Court** (`/shoebox/`) | Street court in the desert at night under one neon sign, seen from above. Coyotes against Rattlers | Point and go, one button. Zip into a rival to take the ball, hold and let go to shoot, drive up a ramp to slam. Play never stops |
@@ -84,7 +84,7 @@ In Flip Shot and Pop Shot a ring on the floor and a see-through ball show where 
 
 Anybody in the room can pick the game, the sides and the length:
 
-- **1v1, 2v2 or 3v3.** Night Court, Block Party and Junkyard go up to 2v2.
+- **1v1, 2v2 or 3v3.** Night Court, Block Party and Junkyard go up to 2v2, and Alley-Oop starts there.
 - **Sides.** You are put on the side with fewer people. Tap an empty car to move there. The computer drives the cars nobody takes.
 - **More people than cars?** The others watch, and can tap to follow another car. After each match they come on for the side that lost, which goes to the back of the queue.
 - Everybody's name is over their car, in the colour of their side.
@@ -117,7 +117,8 @@ In the Dunk games:
 - **Gold means yes.** The dots of your flight, the arrows on the ramps and the rim turn gold when you are going to get there. A tap a little too soon still counts.
 - **Blocking.** A flip close to a rival in the air, or to their lob, takes you up to it and knocks the ball loose.
 - **Ramp Slam** has three ramps at each hoop: one on each side, worth two, and a big one outside the arc, worth three.
-- **Alley-Oop** lobs can be finished by anybody on your side. In all three, pull back and tap for an ordinary pass.
+- **Alley-Oop** is Jump Slam with a team-mate, so it starts at 2v2, and in Free play a computer driver practises with you. With the ball, the left button (Q, LB) passes and the right one (E, RB) lobs it up to the rim, on the ground or in mid-air. The arrow shows who the lob is for, gold when they are ready. A finished alley-oop is three points. Without the ball, run at the hoop and your team-mates lob it to you: tap when the dots turn gold, and the jump leans toward the ball.
+- **Passing** in Jump Slam and Ramp Slam: pull back and tap.
 
 In Night Court (it used to be called Shoebox, and the address still is):
 
@@ -189,6 +190,7 @@ Every game has its own `js/config.js` tuning sheet (Junkyard shares Night Court'
 - `js/other.js`: the games in the Other category
 - `twinstick/`: Twin Stick, with its own copy of all of the above, so changing one never changes the other. `twinstick/js/twin.js` is the two sticks, and the numbers are under `TWIN` in `twinstick/js/config.js`
 - `tools/person.mjs`: a pretend player with slow eyes and clumsy thumbs, for trying out Twin Stick numbers: `node tools/person.mjs aim 6`
+- `pad/touch.js`: the thumb stick, for every game with one, and what notices a finger that was lifted without the phone saying so
 - `pad/pad.js`: the controller, for every game: sticks, menus, rumble. `pad/controls.js` is what each button does, `pad/controls.json` what has been changed for everybody, and `controls/` the page that changes it
 - `net/`: online play. `link.js` finds the friends and connects, `sync.js` keeps everybody's copy of a match together, `state.js` turns a match into data, `people.js` puts names over the cars and lets people watch
 - `shoebox/`: Night Court and Block Party, and the engine Junkyard runs on. `strip.js`, `beach.js` and `junkyard/js/yard.js` are the places, `twin.js` is the car they share, the dual-axle stunt car from Rooftop

@@ -1,5 +1,6 @@
 // Keyboard, touch and gamepad, folded into one set of controls.
 import { controller, drive, shooting } from '../pad/pad.js';
+import { thumb, watch } from '../pad/touch.js';
 const $ = (id) => document.getElementById(id);
 export const pad = { keys: new Set(), stick: { x: 0, y: 0, on: false }, touch: {}, gp: null, kind: 'keys', tapped: {}, aim: 0.45, mouse: { on: false, bend: 0 }, slide: false, arrows: false, cancel: false, drifted: false, wheel: {}, shot: {} }; // slide: you have the ball and Shoot aims it
 const AIM = { rate: 0.95, mouse: 230 }; // aim per second on keys and sticks; mouse pixels from lowest to highest
@@ -15,9 +16,11 @@ export function listen({ onKind, onTap }) {
   });
   // which keys you drive with, so the others can aim: never swaps mid-drive, or once you have the ball
   const scheme = (arrows) => { const other = arrows ? /^Key[WASD]$/ : /^Arrow/; if (!pad.slide && ![...pad.keys].some(c => other.test(c))) pad.arrows = arrows; };
-  addEventListener('keyup', (e) => { pad.keys.delete(e.code); });
+  addEventListener('keyup', (e) => { if (/^Meta/.test(e.code)) pad.keys.clear(); else pad.keys.delete(e.code); }); // a Mac never says which keys came up while Cmd was down
+  // left half of the screen: a stick that appears under your thumb
+  const rest = thumb($('zone'), $('stick'), $('nub'), { R: 52, start: () => kind('touch'), set: (x, y, l) => { Object.assign(pad.stick, { x, y, on: l > 7 }); } });
   let tid = null, shooting = false, faked = false; // the thumb on the tyre pad
-  const clear = pad.clear = () => { tid = null; shooting = faked = false; const tp = $('tyres'); tp.dataset.on = ''; pad.keys.clear(); pad.touch = { fake: true }; pad.mouse.on = false; pad.shot = {}; pad.stick.on = false; pad.stick.x = pad.stick.y = 0; };
+  const clear = pad.clear = () => { tid = null; shooting = faked = false; const tp = $('tyres'); tp.dataset.on = ''; pad.keys.clear(); pad.touch = { fake: true }; pad.mouse.on = false; pad.shot = {}; rest(); };
   addEventListener('blur', clear); document.addEventListener('visibilitychange', () => { if (document.hidden) { clear(); onTap('hide'); } });
 
   // mouse: hold the button to raise the ball, move up for further, let go to shoot. Without the ball a click flips.
@@ -26,15 +29,10 @@ export function listen({ onKind, onTap }) {
   addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse' || !pad.mouse.on) return; const y = ma + (my - e.clientY) / AIM.mouse, x = (e.clientX - mx) / 260; pad.aim = Math.max(0, Math.min(1, y)); if (y !== pad.aim) { ma = pad.aim; my = e.clientY; } pad.mouse.bend = Math.sign(x) * Math.max(0, Math.min(1, Math.abs(x)) - 0.15) / 0.85; });
   addEventListener('pointerup', (e) => { if (e.pointerType === 'mouse') pad.mouse.on = false; });
 
-  // left half of the screen: a stick that appears under your thumb
-  const zone = $('zone'), base = $('stick'), nub = $('nub'); let id = null, ox = 0, oy = 0; const R = 52;
-  zone.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse' || id !== null) return; kind('touch'); id = e.pointerId; zone.setPointerCapture(id); ox = Math.max(70, e.clientX); oy = Math.min(innerHeight - 70, e.clientY); base.style.left = ox + 'px'; base.style.top = oy + 'px'; base.classList.add('on'); move(e); });
-  const move = (e) => { if (e.pointerId !== id) return; let x = e.clientX - ox, y = e.clientY - oy; const l = Math.hypot(x, y); if (l > R) { x *= R / l; y *= R / l; } nub.style.transform = `translate(${x}px,${y}px)`; pad.stick.x = x / R; pad.stick.y = -y / R; pad.stick.on = l > 7; };
-  const end = (e) => { if (e.pointerId !== id) return; id = null; pad.stick.on = false; pad.stick.x = pad.stick.y = 0; nub.style.transform = ''; base.style.left = base.style.top = ''; base.classList.remove('on'); };
-  zone.addEventListener('pointermove', move); zone.addEventListener('pointerup', end); zone.addEventListener('pointercancel', end);
+  // the drift button
   document.querySelectorAll('[data-hold]').forEach((b) => {
-    const k = b.dataset.hold; const off = () => { pad.touch[k] = false; b.classList.remove('on'); };
-    b.addEventListener('pointerdown', (e) => { e.preventDefault(); kind(e.pointerType === 'mouse' ? pad.kind : 'touch'); try { b.setPointerCapture(e.pointerId); } catch {} pad.touch[k] = true; b.classList.add('on'); });
+    const k = b.dataset.hold; let by = null; const off = () => { by = null; pad.touch[k] = false; b.classList.remove('on'); }; watch(b, (id) => { if (id === by) off(); });
+    b.addEventListener('pointerdown', (e) => { e.preventDefault(); kind(e.pointerType === 'mouse' ? pad.kind : 'touch'); try { b.setPointerCapture(e.pointerId); } catch {} by = e.pointerId; pad.touch[k] = true; b.classList.add('on'); });
     b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); b.addEventListener('lostpointercapture', off);
   });
   // The tyre pad. Without the ball it is three buttons: roll left, flip, roll right.
@@ -56,10 +54,11 @@ export function listen({ onKind, onTap }) {
   };
   tp.addEventListener('pointerdown', (e) => {
     e.preventDefault(); if (tid !== null) return; if (e.pointerType !== 'mouse') kind('touch'); tid = e.pointerId; try { tp.setPointerCapture(tid); } catch {}
-    shooting = pad.slide; faked = false; pad.touch.fake = false; pad.touch.bend = null; if (shooting) steer(e); else setT(zoneOf(e));
+    shooting = pad.slide; faked = false; pad.touch.fake = false; pad.touch.bend = null; if (shooting) steer(e); else setT(pad.touch.tap = zoneOf(e)); // tap: a quick one that starts and ends between two frames still counts
   });
   tp.addEventListener('pointermove', (e) => { if (e.pointerId === tid && shooting) steer(e); });
   for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) tp.addEventListener(k, endT);
+  watch(tp, (id) => endT({ pointerId: id, type: 'lost' }));
   // stop iOS from zooming, scrolling or selecting mid-game
   for (const t of ['gesturestart', 'dblclick', 'contextmenu', 'selectstart']) document.addEventListener(t, (e) => { if (document.body.dataset.view === 'play') e.preventDefault(); });
   document.addEventListener('touchmove', (e) => { if (e.cancelable && document.body.dataset.view === 'play') e.preventDefault(); }, { passive: false });
@@ -73,13 +72,13 @@ export function listen({ onKind, onTap }) {
 // Steering is always from the car's point of view: hold left and it keeps turning left, whatever the camera is doing.
 const held = (n) => { for (const c of pad.keys) if (KEYS[c] === n) return true; return false; };
 export function read(dt = 0) {
-  const t = pad.touch, g = pad.gp, has = held, b = (k) => !!g && g.do[k] > 0.4, press = has('both') || !!t.both || pad.mouse.on || b('both'), tyre = press || has('left2') || has('right2') || !!t.left || !!t.right || b('left') || b('right');
+  const t = pad.touch, tap = t.tap, hit = (k) => !!t[k] || tap === k, g = pad.gp, has = held, b = (k) => !!g && g.do[k] > 0.4, press = has('both') || hit('both') || pad.mouse.on || b('both'), tyre = press || has('left2') || has('right2') || hit('left') || hit('right') || b('left') || b('right'); t.tap = null;
   const shot = g?.shoot ? shooting(g.look, pad.shot, dt, pad.slide && !tyre) : { on: false, fake: false }, both = press || shot.on;
   // While you hold Shoot with the ball, the up and down keys you don't drive with aim it.
   const key = (n) => pad.keys.has(n), aiming = pad.slide && (both || has('left2') || has('right2') || b('left') || b('right')), wasd = (key('KeyW') ? 1 : 0) - (key('KeyS') ? 1 : 0), arr = (key('ArrowUp') ? 1 : 0) - (key('ArrowDown') ? 1 : 0);
   const w = g ? drive(g, pad.wheel, dt, aiming) : { steer: 0, throttle: 0, aim: 0 };
   if (shot.on) pad.aim = shot.aim; else if (aiming && !t.both) pad.aim = Math.max(0, Math.min(1, pad.aim + ((pad.arrows ? wasd : arr) + w.aim + (g ? g.look.y : 0)) * AIM.rate * dt));
-  const c = { steer: (has('right') ? 1 : 0) - (has('left') ? 1 : 0) + w.steer, throttle: (aiming ? (pad.arrows ? arr : wasd) : (has('up') ? 1 : 0) - (has('down') ? 1 : 0)) + w.throttle, drift: has('drift') || !!t.drift || b('drift'), left: has('left2') || !!t.left || both || b('left'), right: has('right2') || !!t.right || both || b('right'), direct: false, aim: pad.slide ? pad.aim : undefined };
+  const c = { steer: (has('right') ? 1 : 0) - (has('left') ? 1 : 0) + w.steer, throttle: (aiming ? (pad.arrows ? arr : wasd) : (has('up') ? 1 : 0) - (has('down') ? 1 : 0)) + w.throttle, drift: has('drift') || !!t.drift || b('drift'), left: has('left2') || hit('left') || both || b('left'), right: has('right2') || hit('right') || both || b('right'), direct: false, aim: pad.slide ? pad.aim : undefined };
   // Drift while you aim puts the ball back down. Let go of everything before you can aim again.
   if (!c.left && !c.right) pad.cancel = false; else if (aiming && c.drift && !pad.drifted) pad.cancel = true; pad.drifted = c.drift;
   if (pad.cancel) { c.left = c.right = c.drift = false; c.fake = true; return stick(c); }

@@ -5,7 +5,7 @@ import { shell, HOOPS, moveBall, inHoop } from './sim.js';
 import { makeCar, glow } from './carmodel.js';
 import { Night, nightLook, panes, giveWay, seeThrough } from '../night/stage.js';
 import { Props } from './props.js';
-import { button, flight, ahead } from './dunk.js';
+import { button, flight, ahead, cutter, open } from './dunk.js';
 
 const { sin, cos, PI, max, min, abs, hypot, exp } = Math;
 const mix = (a, b, t) => a + (b - a) * t;
@@ -307,6 +307,8 @@ export class Stage {
     const h = m.owner; this.arrow.visible = !!h && h !== me && !opt.menu; if (h) { this.arrow.position.set(h.p.x, h.p.y + 4.4 + sin(this.t * 6) * 0.2, h.p.z); this.arrow.rotation.y = this.t * 3; this.arrow.material.color.set(TEAMS[h.team].color);
       // it jumps and turns gold when a flip from here would take the ball
       const near = h.team !== me.team && h.safe <= 0 && hypot(h.p.x - me.p.x, h.p.z - me.p.z) < 11; this.arrow.scale.setScalar(near ? 2 + sin(this.t * 22) * 0.4 : 1.3); if (near) this.arrow.material.color.set(0xffc21a); }
+    // your ball in Alley-Oop: a marker over whoever a lob would go to, gold when they are ready for it
+    const to = h === me && m.shot === 'oop' && !opt.menu && m.phase === 'play' && me.dunk.slam < 0 ? cutter(m, me) : null; if (to) { const ok = open(m, me, to), A = this.arrow; A.visible = true; A.position.set(to.p.x, to.p.y + 4.4 + sin(this.t * 6) * 0.2, to.p.z); A.rotation.y = this.t * 3; A.scale.setScalar(ok ? 2 + sin(this.t * 14) * 0.25 : 1.4); A.material.color.set(ok ? 0xffc21a : 0xffffff); }
     const W = this.way, q = h === me ? HOOPS[me.team] : b.p, mx = L(me.prev.p.x, me.p.x), mz = L(me.prev.p.z, me.p.z), wd = hypot(q.x - mx, q.z - mz); W.visible = !opt.menu && m.phase === 'play' && !(aiming && !trick) && wd > 9 && me.p.y < 3;
     if (opt.followBall) this.nose(me, L, !opt.menu && m.phase !== 'over'); else if (W.visible) { const wx = (q.x - mx) / wd, wz = (q.z - mz) / wd, r = 5.6 + sin(this.t * 7) * 0.25; W.position.set(mx + wx * r, 0.12, mz + wz * r); W.rotation.set(0, Math.atan2(wx, wz), 0); W.scale.setScalar(1.35); W.material.color.set(h === me ? 0xff8a3c : h ? TEAMS[h.team].color : 0xffd166); }
     this.sparks.step(dt); this.view(m, me, dt, opt, bx, by, bz); if (this.night) { this.night.step(this.t, dt, this.cheer, opt.calm); this.night.paint(this.camera); } else this.r.render(this.scene, this.camera);

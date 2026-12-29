@@ -54,7 +54,7 @@ export function listen({ onKind, onTap }) {
   };
   tp.addEventListener('pointerdown', (e) => {
     e.preventDefault(); if (tid !== null) return; if (e.pointerType !== 'mouse') kind('touch'); tid = e.pointerId; try { tp.setPointerCapture(tid); } catch {}
-    shooting = pad.slide; faked = false; pad.touch.fake = false; pad.touch.bend = null; if (shooting) steer(e); else setT(zoneOf(e));
+    shooting = pad.slide; faked = false; pad.touch.fake = false; pad.touch.bend = null; if (shooting) steer(e); else setT(pad.touch.tap = zoneOf(e)); // tap: a quick one that starts and ends between two frames still counts
   });
   tp.addEventListener('pointermove', (e) => { if (e.pointerId === tid && shooting) steer(e); });
   for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) tp.addEventListener(k, endT);
@@ -72,13 +72,13 @@ export function listen({ onKind, onTap }) {
 // Steering is always from the car's point of view: hold left and it keeps turning left, whatever the camera is doing.
 const held = (n) => { for (const c of pad.keys) if (KEYS[c] === n) return true; return false; };
 export function read(dt = 0) {
-  const t = pad.touch, g = pad.gp, has = held, b = (k) => !!g && g.do[k] > 0.4, press = has('both') || !!t.both || pad.mouse.on || b('both'), tyre = press || has('left2') || has('right2') || !!t.left || !!t.right || b('left') || b('right');
+  const t = pad.touch, tap = t.tap, hit = (k) => !!t[k] || tap === k, g = pad.gp, has = held, b = (k) => !!g && g.do[k] > 0.4, press = has('both') || hit('both') || pad.mouse.on || b('both'), tyre = press || has('left2') || has('right2') || hit('left') || hit('right') || b('left') || b('right'); t.tap = null;
   const shot = g?.shoot ? shooting(g.look, pad.shot, dt, pad.slide && !tyre) : { on: false, fake: false }, both = press || shot.on;
   // While you hold Shoot with the ball, the up and down keys you don't drive with aim it.
   const key = (n) => pad.keys.has(n), aiming = pad.slide && (both || has('left2') || has('right2') || b('left') || b('right')), wasd = (key('KeyW') ? 1 : 0) - (key('KeyS') ? 1 : 0), arr = (key('ArrowUp') ? 1 : 0) - (key('ArrowDown') ? 1 : 0);
   const w = g ? drive(g, pad.wheel, dt, aiming) : { steer: 0, throttle: 0, aim: 0 };
   if (shot.on) pad.aim = shot.aim; else if (aiming && !t.both) pad.aim = Math.max(0, Math.min(1, pad.aim + ((pad.arrows ? wasd : arr) + w.aim + (g ? g.look.y : 0)) * AIM.rate * dt));
-  const c = { steer: (has('right') ? 1 : 0) - (has('left') ? 1 : 0) + w.steer, throttle: (aiming ? (pad.arrows ? arr : wasd) : (has('up') ? 1 : 0) - (has('down') ? 1 : 0)) + w.throttle, drift: has('drift') || !!t.drift || b('drift'), left: has('left2') || !!t.left || both || b('left'), right: has('right2') || !!t.right || both || b('right'), direct: false, aim: pad.slide ? pad.aim : undefined };
+  const c = { steer: (has('right') ? 1 : 0) - (has('left') ? 1 : 0) + w.steer, throttle: (aiming ? (pad.arrows ? arr : wasd) : (has('up') ? 1 : 0) - (has('down') ? 1 : 0)) + w.throttle, drift: has('drift') || !!t.drift || b('drift'), left: has('left2') || hit('left') || both || b('left'), right: has('right2') || hit('right') || both || b('right'), direct: false, aim: pad.slide ? pad.aim : undefined };
   // Drift while you aim puts the ball back down. Let go of everything before you can aim again.
   if (!c.left && !c.right) pad.cancel = false; else if (aiming && c.drift && !pad.drifted) pad.cancel = true; pad.drifted = c.drift;
   if (pad.cancel) { c.left = c.right = c.drift = false; c.fake = true; return stick(c); }

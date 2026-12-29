@@ -96,12 +96,12 @@ export function steerToward(c, dx, dz) {
 
 export class Match {
   constructor({ size = 1, skill = 1, minutes = 3, practice = false, allBots = false, seed = 0, shot = 'aim', humans = allBots ? [] : [0] } = {}) { // humans: which cars are driven by people
-    // shot: 'aim' the tyres, 'flip' to throw, or 'pop' it up and hit it. In the dunk games: 'jump' by yourself, off a 'ramp', or go up for an alley-'oop'
+    // shot: 'aim' the tyres, 'flip' to throw, or 'pop' it up and hit it. In the dunk games: 'jump' by yourself, off a 'ramp', or with a pass and an alley-'oop' to your team-mates
     this.rs = (seed || (Math.random() * 1e9) | 0) >>> 0; // on the match, so an online copy can carry on from the same place
     this.rand = () => { const s = this.rs = (this.rs + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
     Object.assign(this, { size, skill, practice, shot, clock: practice ? 0 : minutes * 60, score: [0, 0], time: 0, overtime: false, events: [], possession: null, dunks: DUNK.games.includes(shot) });
     this.cars = [];
-    for (let t = 0; t < (practice ? 1 : 2); t++) for (let i = 0; i < (practice ? 1 : size); i++) {
+    for (let t = 0; t < (practice ? 1 : 2); t++) for (let i = 0; i < (practice ? shot === 'oop' ? 2 : 1 : size); i++) { // Alley-Oop is no fun alone: a computer driver practises with you
       const human = humans.includes(this.cars.length);
       this.cars.push({
         id: this.cars.length, team: t, slot: i, human, bot: human ? null : { mode: '', t: 0, seed: this.rand() },
@@ -419,11 +419,11 @@ export class Match {
 
   // What a flip does to the ball: takes it off a rival, blocks a shot, or bats a high one forward.
   flipHits(c) {
-    const b = this.ball, h = b.holder; if (b.oop?.team === c.team) return false; if (c.flip.hit || !(this.flipping(c) || c.dunk?.leap < 0.7) || (h && (h.team === c.team || h.safe > 0)) || (b.pop && (b.pop.team === c.team || b.pop.safe > 0))) return false;
+    const b = this.ball, h = b.holder; if (b.oop?.by.team === c.team) return false; if (c.flip.hit || !(this.flipping(c) || c.dunk?.leap < 0.7) || (h && (h.team === c.team || h.safe > 0)) || (b.pop && (b.pop.team === c.team || b.pop.safe > 0))) return false;
     const o = h ? h.p : b.p, d = V(o.x - c.p.x, o.y - c.p.y, o.z - c.p.z), D = hypot(d.x, d.y, d.z);
     if (this.dunks && c.dunk.leap < 0.7) { const at = V(b.p.x - c.p.x, b.p.y - c.p.y, b.p.z - c.p.z); if (min(D, hypot(at.x, at.y, at.z)) > (h?.dunk.slam >= 0 ? DUNK.late : DUNK.swat)) return false; dunk.swat(this, c); return true; }
     if (h) { if (D > FLIP.steal || dot(d, c.f) < -0.15 * D) return false; this.take(h, c); return true; }
-    const block = !!b.pop || (b.oop && b.oop.team !== c.team) || (b.shot && b.shot.by.team !== c.team);
+    const block = !!b.pop || (b.oop && b.oop.by.team !== c.team) || (b.shot && b.shot.by.team !== c.team);
     if (D > FLIP.swat || (b.shot && !block) || c.noCatch > 0 || (!block && dot(d, c.u) < SCOOP.high)) return false;
     c.flip.hit = true; set(b.v, V(c.f.x * 22 + c.v.x * 0.25, 16, c.f.z * 22 + c.v.z * 0.25)); b.v.k = 0; b.shot = b.pop = null; if (this.dunks) b.oop = null; b.freeT = 0; b.last = c; this.pathT = 0; c.noCatch = 0.3;
     if (block) { c.stats.blocks++; this.emit('block', { car: c }); return true; }
@@ -485,7 +485,7 @@ export class Match {
       set(c.v, V(c.f.x * v + side.x * g, c.f.y * v + side.y * g, c.f.z * v + side.z * g));
       if (sh.d < CAR.rideHeight) add(c.p, n, (CAR.rideHeight - sh.d) * 0.35);
     } else {
-      const push = thr * CAR.airPush * (this.dunks ? DUNK.push : 1) * dt; c.v.x += c.f.x * push; c.v.z += c.f.z * push;
+      const push = thr && this.ball.oop?.by.team === c.team && dunk.meets(this, c) >= 0 ? 0 : thr * CAR.airPush * (this.dunks ? DUNK.push : 1) * dt; c.v.x += c.f.x * push; c.v.z += c.f.z * push; // on its way to a lob, a thumb still on the stick doesn't carry it past
     }
     // above the rim with the ball, off the throttle: lean toward the middle of the hoop, so a decent line is a dunk
     if (this.ball.holder === c && c.p.y > HOOP.y && (!ground || wall > 0.9) && thr < 0.3) {

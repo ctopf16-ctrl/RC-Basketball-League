@@ -1,5 +1,5 @@
 // The three rooftop versions: same court and cars, a different way to shoot, a different time of day. Then the three dunk games, on the same court.
-// type: which block of the start screen it is in. ramps: put the ramps up, with boards in the colour `ply`.
+// type: which block of the start screen it is in. least: the fewest cars a side, if one is not enough. ramps: put the ramps up, with boards in the colour `ply`.
 import { TEAMS } from './config.js';
 import { nightLook } from '../night/stage.js';
 import { roof } from '../night/roof.js';
@@ -91,15 +91,15 @@ export const VERSIONS = {
     },
   },
   oop: {
-    type: 'dunk', night: oop, name: 'Alley-Oop', lead: 'Tap to lob the ball up to the rim, chase it, and tap again to jump. Meet it up there and slam it.',
-    pads: ['Roll', 'Lob', 'Roll'],
-    how: [['Lob', 'With the ball, tap once and it floats up to the front of the rim.'],
-      ['Go and get it', 'Drive at the hoop and tap again to jump. The dots turn gold when jumping now gets you to the ball. Meet it near the rim and the slam comes by itself.'],
-      ['Points', 'Two for a slam. Three if you lobbed it from outside the arc.'],
-      ['Tricks', 'A flip or a roll in the air before you catch it is a point more, up to two.'],
-      ['Team-mates', 'Anybody on your side can jump for the lob. Pull back and tap for an ordinary pass.'],
-      ['Stop it', 'A flip under a rival’s lob takes you up to it, and knocks it away.']],
-    keys: [], teams: [['Kings', 0xff4438], ['Aces', 0x35c8ff]], css: { night: '#0d3340', sun: '#ffcf6b', ink: '#0d3340' },
+    type: 'dunk', night: oop, name: 'Alley-Oop', least: 2, lead: 'Jump Slam with a team-mate. Jump and slam it yourself, pass it, or lob it up to the rim for them to finish.',
+    pads: ['Pass', 'Jump', 'Alley-oop'],
+    how: [['Jump and slam', 'With the ball, hold the middle button and the car squats. Let go and it jumps, higher the longer you held. Tap again when the rim lights up.'],
+      ['Alley-oop', 'The button on the right lobs the ball up to the rim for a team-mate, who jumps for it and slams it. The arrow shows who, and turns gold when they are ready. You can do it in mid-air too.'],
+      ['Pass', 'The button on the left passes to a team-mate, on the ground or in mid-air.'],
+      ['Finish one yourself', 'Drive at the hoop without the ball and your team-mates will lob it to you. Tap to jump when the dots turn gold. Meet the ball near the rim and the slam comes by itself.'],
+      ['Points', 'Two for a slam. Three for an alley-oop, or if you took off outside the arc.'],
+      ['Tricks', 'A flip in the air before you catch it or slam it is a point more, up to two. Each one costs you some height.'], ['Stop it', 'On the ground, flip into them and take the ball as always. Once they or their lob are up in the air, a flip near them takes you up too, and knocks the ball loose.']],
+    keys: [['Pass', 'Q', 'Pass', '<span data-pad="left"></span>'], ['Alley-oop', 'E', 'Alley-oop', '<span data-pad="right"></span>']], teams: [['Kings', 0xff4438], ['Aces', 0x35c8ff]], css: { night: '#0d3340', sun: '#ffcf6b', ink: '#0d3340' },
     look: {
       sky: [[0, '#0a2338'], [0.26, '#125164'], [0.4, '#3f9a92'], [0.48, '#f2c57e'], [0.52, '#ffe0a0'], [0.56, '#2f6a6e'], [1, '#0c2a36']], stars: 160, cloud: 'rgba(255,228,190,.25)',
       orb: [300, 236, '#fffbe6', '#ffe9b0', '255,214,140', 19], fog: 0x8fb5a4, hemi: [0xdff4ee, 0x3d5a5c, 1.45], sun: [0xffe6bc, 2.5, -24, 62, 27], env: 0.7, exposure: 1.05,

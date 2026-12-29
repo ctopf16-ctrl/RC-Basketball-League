@@ -44,3 +44,8 @@ test('let go of by a pause, it picks up a thumb that is still there', () => {
 test('a button: gone() names the finger that was lost, and never one that is there', async () => {
   const b = part(), h = hand(), lost = []; watch(b, (id) => lost.push(id)); h.down(1, b, 700, 300); h.down(2, b, 760, 300); await wait(); assert.deepEqual(lost, []); h.up(1, true); h.down(3, part(), 100, 200); await wait(); assert.deepEqual(lost, [1]); h.up(2); await wait(); assert.deepEqual(lost, [1]);
 });
+test('a tap that starts and ends between two frames still counts, once', async () => {
+  const { pad, read } = await import('../js/input.js'); pad.touch = { left: false, right: false, both: false, tap: 'right' };
+  let c = read(1 / 60); assert.deepEqual([c.left, c.right], [false, true]); c = read(1 / 60); assert.deepEqual([c.left, c.right], [false, false]);
+  pad.touch.tap = 'both'; c = read(1 / 60); assert.deepEqual([c.left, c.right], [true, true]); c = read(1 / 60); assert.deepEqual([c.left, c.right], [false, false]);
+});

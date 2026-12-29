@@ -3,7 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Match, STEP, HOOPS } from '../js/sim.js';
 import { DUNK, HOOP, THROW } from '../js/config.js';
-import { button, flight, ramps } from '../js/dunk.js';
+import { button, flight, ramps, cutter, open, sides } from '../js/dunk.js';
+import { pack, unpack } from '../net/state.js';
 
 const H = HOOPS[0], idle = { steer: 0, throttle: 0, drift: false, left: false, right: false };
 // a car driving straight at its hoop with the ball, `far` from it
@@ -56,17 +57,49 @@ test('Ramp Slam: a car can sit on a ramp and drive off it, and the ball rolls do
   }
 });
 
-test('Alley-Oop: lob it, jump for it, and it goes in by itself', () => {
-  let went = false; const m = start('oop', 62, 25), l = run(m, (t, m, c) => (t > 0.3 && t < 0.34) || (m.ball.oop && c.grounded && t > 0.5 && !went && button(m, c)[1] && (went = true))), k = kinds(l), b = basket(l);
-  assert.ok(k.indexOf('lob') >= 0 && k.indexOf('lob') < k.indexOf('jump') && k.indexOf('jump') < k.indexOf('meet') && k.indexOf('meet') < k.indexOf('slam'), k.join()); assert.ok(b.oop && b.slam); assert.equal(b.pts, 3, 'lobbed from outside the arc');
+// Alley-Oop: you with the ball, and a team-mate `far` from the hoop. Both are people unless `bots` says otherwise
+function two(far, o = {}) {
+  const m = start('oop', o.from ?? 50, 0, { practice: false, size: 2, skill: 1, ...o }), [a, b] = m.cars; for (const q of m.cars) if (q !== b || !o.bots) q.bot = null; Object.assign(b.p, { x: H.x - far, y: 0.98, z: o.z ?? 4 }); b.f = { x: 1, y: 0, z: 0 }; b.v = { x: 0, y: 0, z: 0 }; return [m, a, b];
+}
+function play(m, act, secs = 5) { const got = []; for (let t = 0; t < secs && !got.some((e) => e.type === 'basket'); t += STEP) { m.step(m.cars.map((c) => ({ ...idle, ...act(t, c) }))); got.push(...m.events.splice(0)); } return got; }
+const press = (t, from, key) => t > from && t < from + 0.04 ? key : {}, LEFT = { left: true }, RIGHT = { right: true }, BOTH = { left: true, right: true };
+
+test('Alley-Oop: it jumps and slams like Jump Slam', () => {
+  const m = start('oop', 42, 25), at = tap(slams); Object.assign(m.cars[1].p, { x: -50, z: 25 }); const l = run(m, (t, m, c) => (t > 0.3 && t < 0.72) || at(t, m, c)), b = basket(l); assert.ok(b?.slam, kinds(l).join()); assert.equal(b.pts, 2); assert.ok(!kinds(l).includes('lob'));
+});
+test('Alley-Oop: the right button lobs it to a team-mate, who jumps and slams it for three', () => {
+  let up = false; const [m, a, b] = two(34), got = play(m, (t, c) => { if (c === a) return press(t, 0.3, RIGHT); if (c !== b || !m.ball.oop) return {}; const now = b.grounded && !up && button(m, b)[1]; if (now) up = true; return { throttle: 0.8, ...(now && BOTH) }; });
+  const lob = got.find((e) => e.type === 'lob'), e = basket(got); assert.equal(lob?.to, b); assert.ok(e?.oop && e.slam, kinds(got).join()); assert.equal(e.pts, 3); assert.equal(e.by, b); assert.equal(e.assist, a); assert.equal(a.stats.assists, 1);
+});
+test('Alley-Oop: computer team-mates finish most lobs with nobody in the way', () => {
+  let in_ = 0, n = 0; for (const far of [16, 24, 32, 44]) for (const z of [-14, 0, 14]) { const [m, a] = two(far, { bots: true, z, seed: far + z }); n++; in_ += !!basket(play(m, (t, c) => c === a ? press(t, 0.3, RIGHT) : {}))?.oop; } assert.ok(in_ >= n * 0.7, `${in_} of ${n}`);
+});
+test('Alley-Oop: the left button passes, and the team-mate has the ball', () => {
+  const [m, a, b] = two(30), got = play(m, (t, c) => c === a ? press(t, 0.3, LEFT) : {}, 2.2); assert.equal(got.find((e) => e.type === 'pass')?.to, b); assert.equal(m.ball.holder, b); assert.ok(!kinds(got).includes('jump') && !kinds(got).includes('flip'));
+});
+test('Alley-Oop: both work in mid-air', () => {
+  for (const [key, type] of [[LEFT, 'pass'], [RIGHT, 'lob']]) { const [m, a] = two(30); let air = false; const got = play(m, (t, c) => c !== a ? {} : t > 0.3 && t < 0.7 ? BOTH : press(t, 1, key), 1.3); air = got.findIndex((e) => e.type === 'jump') < got.findIndex((e) => e.type === type); assert.ok(air && kinds(got).includes(type), kinds(got).join()); assert.ok(!kinds(got).includes('trick')); }
+});
+test('Alley-Oop: too far away for a lob, it is a pass', () => {
+  const [m, a] = two(100), k = kinds(play(m, (t, c) => c === a ? press(t, 0.3, RIGHT) : {}, 0.6)); assert.ok(k.includes('pass') && !k.includes('lob'), k.join());
+});
+test('Alley-Oop: a rival can go up and knock a lob away', () => {
+  let went = false; const [m, a, b] = two(40), d = m.cars[2]; Object.assign(d.p, { x: H.x - 12, y: 0.98, z: 3 }); const got = play(m, (t, c) => { if (c === a) return press(t, 0.3, RIGHT); if (c !== d || went || !m.ball.oop || m.ball.oop.t < m.ball.oop.T * 0.8 || button(m, d)[0] !== 'Block') return {}; went = true; return BOTH; }, 3);
+  assert.ok(kinds(got).includes('block'), kinds(got).join()); assert.equal(d.stats.blocks, 1); assert.ok(!basket(got));
 });
 test('Alley-Oop: a lob nobody goes for just comes down', () => {
-  const m = start('oop', 50, 0), l = run(m, (t) => t > 0.3 && t < 0.34, { secs: 6, drive: -0.2 }); assert.ok(kinds(l).includes('lob')); assert.ok(!basket(l)); assert.equal(m.ball.oop, null); assert.ok(m.ball.p.y < 8);
+  const [m, a] = two(34), got = play(m, (t, c) => c === a ? press(t, 0.3, RIGHT) : {}); assert.ok(kinds(got).includes('lob') && !basket(got)); assert.equal(m.ball.oop, null); assert.ok(m.ball.p.y < 8);
 });
-test('Alley-Oop: a team-mate can finish it', () => {
-  const m = start('oop', 52, 0, { practice: false, size: 2, skill: 0 }), [a, b] = m.cars; for (const q of m.cars) q.bot = null; let up = false; Object.assign(b.p, { x: H.x - 34, y: 0.98, z: 2 }); b.f = { x: 1, y: 0, z: 0 }; b.v = { x: 14, y: 0, z: 0 };
-  const inp = m.cars.map(() => idle), got = []; for (let t = 0; t < 5 && !got.some((e) => e.type === 'basket'); t += STEP) { const now = m.ball.oop && b.grounded && !up && button(m, b)[1]; if (now) up = true; const lob = t > 0.3 && t < 0.34; inp[a.id] = { ...idle, left: lob, right: lob }; inp[b.id] = { ...idle, throttle: m.ball.oop ? 0.6 : 0, steer: 0, left: now, right: now }; m.step(inp); got.push(...m.events.splice(0)); }
-  const e = got.find((q) => q.type === 'basket'); assert.ok(e?.oop, kinds(got).join()); assert.equal(e.by, b); assert.equal(e.assist, a);
+test('Alley-Oop: the lob goes to whoever is ready for it, and the buttons say what they do', () => {
+  const [m, a, b] = two(100, { size: 3 }), c = m.cars[2]; Object.assign(c.p, { x: H.x - 28, y: 0.98, z: -8 }); assert.equal(cutter(m, a), c); assert.ok(open(m, a, c)); assert.ok(!open(m, a, b)); Object.assign(m.cars[3].p, { x: c.p.x + 3, z: c.p.z }); assert.ok(!open(m, a, c), 'somebody is on them');
+  assert.deepEqual(sides(m, a), ['Pass', 'Alley-oop']); assert.equal(sides(m, b), null); assert.equal(sides(start('jump', 40, 0), m.cars[0]), null);
+});
+test('Alley-Oop: in Free play a team-mate practises with you, and gives the ball back', () => {
+  const m = new Match({ practice: true, shot: 'oop', seed: 3 }), [a, b] = m.cars; assert.equal(m.cars.length, 2); assert.equal(b.team, 0); assert.ok(b.bot && !a.bot); m.phase = 'play'; Object.assign(a.p, { x: 0, z: 0 }); m.grab(b); const got = []; for (let t = 0; t < 6 && m.ball.holder !== a; t += STEP) { m.step(idle); got.push(...m.events.splice(0)); } assert.ok(kinds(got).includes('pass')); assert.equal(m.ball.holder, a);
+  for (const shot of ['aim', 'jump', 'ramp']) assert.equal(new Match({ practice: true, shot }).cars.length, 1);
+});
+test('Alley-Oop: run at the hoop and a computer team-mate lobs it to you', () => {
+  let n = 0; for (let seed = 1; seed <= 8; seed++) { const m = new Match({ shot: 'oop', size: 2, skill: 1, seed }), [a, b, ...foes] = m.cars; m.phase = 'play'; for (const f of foes) f.bot = null; Object.assign(b.p, { x: H.x - 60, y: 0.98, z: 10 }); m.grab(b); let to = null; for (let t = 0; t < 5 && !to; t += STEP) { if (t % 1.2 < STEP) { Object.assign(a.p, { x: H.x - 46, y: 0.98, z: -6 }); a.f = { x: 1, y: 0, z: 0 }; a.v = { x: 25, y: 0, z: 0 }; } for (const f of foes) Object.assign(f.p, { x: -50, z: 25 }); m.step(m.cars.map((c) => ({ ...idle, throttle: c === a ? 1 : 0 }))); to = m.events.splice(0).find((e) => e.type === 'lob')?.to || to; } n += to === a; } assert.ok(n >= 6, `${n} of 8`);
 });
 
 test('a flip near somebody in the air goes up and knocks it loose', () => {
@@ -83,4 +116,21 @@ test('the other games are as they were: no ramps, no slams', () => {
 for (const shot of DUNK.games) for (const size of [1, 3]) test(`computer drivers play a whole match of ${shot}, ${size} a side`, () => {
   const m = new Match({ shot, size, skill: 1, minutes: 3, allBots: true, seed: 12 }); let n = 0, made = 0, dunks = 0; while (m.phase !== 'over' && n++ < 120 * 900) { m.step(idle); for (const e of m.events.splice(0)) if (e.type === 'basket') { made++; dunks += !!e.slam; } }
   assert.equal(m.phase, 'over'); for (const s of m.score) assert.ok(s >= 1 && s <= 70, `score ${m.score}`); assert.ok(dunks >= made * 0.5, `${dunks} slams of ${made}`); for (const c of m.cars) assert.ok(Number.isFinite(c.p.x + c.p.y + c.p.z));
+});
+test('Alley-Oop: jump when the button says so and the lob is yours, with the stick still pushed or let go', () => {
+  for (const react of [0.03, 0.25]) for (const x of [10, 16, 26]) for (const z of [-8, 0, 3]) for (const v of [0, 12, 22]) for (const push of [0, 1]) {
+    const m = new Match({ shot: 'oop', practice: true, seed: 3 }), [a, b] = m.cars, l = Math.hypot(40 - x, z), f = { x: (40 - x) / l, y: 0, z: -z / l }; b.bot = null; m.phase = 'play'; Object.assign(b.p, { x: 0, y: 0.98, z: 8 }); b.f = { x: 1, y: 0, z: 0 }; m.grab(b); let gold = 0, at = 0, made = null;
+    for (let t = 0; t < 5 && !made; t += STEP) {
+      if (t < 0.45) { Object.assign(a.p, { x, y: 0.98, z }); a.f = { ...f }; a.v = { x: f.x * v, y: 0, z: f.z * v }; }
+      if (m.ball.oop && !at) { gold = button(m, a)[1] ? gold + STEP : 0; if (gold > react) at = t; } const up = !!at && t - at < 0.12;
+      m.step([{ ...idle, throttle: at ? push : 1, left: up, right: up }, { ...idle, right: t > 0.45 && t < 0.48 }]); for (const e of m.events.splice(0)) if (e.type === 'basket') made = e;
+    }
+    assert.ok(at && made?.oop && made.by === a, `from ${x}, ${z} at ${v}, ${react} s, stick ${push}: ${at ? 'missed' : 'never said jump'}`);
+  }
+});
+test('Alley-Oop online: a copy of the match knows whose lob it is', () => {
+  const m = new Match({ shot: 'oop', size: 2, seed: 1 }), n = new Match({ shot: 'oop', size: 2, seed: 9 }), [a, b] = m.cars.filter((c) => c.team === 0); m.phase = 'play'; for (const c of m.cars) c.bot = null;
+  Object.assign(a.p, { x: 0, y: 0.98, z: 0 }); Object.assign(b.p, { x: 20, y: 0.98, z: 5 }); m.grab(a); for (let i = 0; i < 90; i++) m.step(m.cars.map((c) => ({ ...idle, right: c === a && i > 80 && i < 84 })));
+  assert.equal(m.ball.oop?.to, b); unpack(n, JSON.parse(JSON.stringify(pack(m)))); const c = n.cars[b.id];
+  assert.equal(n.ball.oop.to, c); assert.equal(n.ball.oop.by.team, c.team); assert.equal(button(n, c)[0], 'Jump'); assert.deepEqual(flight(n, c), flight(m, b));
 });

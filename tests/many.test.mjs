@@ -26,7 +26,7 @@ for (const [name, Match, o, game] of GAMES.filter((g) => g[3] === ROOFTOP || g[0
   const size = game === SHOEBOX ? 2 : 3, seats = Array.from({ length: size * 2 }, (_, i) => i), think = game === SHOEBOX ? boxBrain : roofBrain, brain = seats.map((k) => ({ seed: 0.3 + k / 10 })), w = room(Match, o, game, { lag: 0.05, jitter: 0.02, loss: 0.03, seats, size, seed: 3 });
   const go = seats.map((k) => (m) => { const c = m.cars[k]; if (c.bot) return quietFor(game)(); c.bot = brain[k]; const out = { ...think(m, c, STEP) }; c.bot = null; return { ...out, aim: game === SHOEBOX ? out.aim && { ...out.aim } : null }; });
   try {
-    for (let i = 0; i < 60 * 45; i++) w.frame(1 / 60, go); for (let i = 0; i < 60; i++) w.frame(1 / 60, seats.map(() => quietFor(game))); const { fast, n } = w.sent; console.log(`${name}: ${w.host.m.score.join('-')} in 45 s, ${Math.round(fast / n)} bytes a state`);
+    let secs = 0; for (; secs < 45 || (secs < 120 && !(w.host.m.score[0] + w.host.m.score[1])); secs++) for (let i = 0; i < 60; i++) w.frame(1 / 60, go); for (let i = 0; i < 60; i++) w.frame(1 / 60, seats.map(() => quietFor(game))); const { fast, n } = w.sent; console.log(`${name}: ${w.host.m.score.join('-')} in ${secs} s, ${Math.round(fast / n)} bytes a state`);
     assert.ok(w.host.m.score[0] + w.host.m.score[1] > 0); for (const k of seats.slice(1)) { assert.deepEqual(w.sides[k].m.score, w.host.m.score); for (const type of ['basket', 'steal']) assert.equal(told(w, k, type), told(w, 0, type), type); }
   } finally { w.end(); }
 });

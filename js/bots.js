@@ -1,7 +1,7 @@
 // Computer drivers. They use the same controls a player has.
 import { COURT, HOOP, THROW, CAR, FLIP } from './config.js';
 import { HOOPS, flat, clamp, steerToward } from './sim.js';
-import { ramps, inReach, canBlock, meets, toward } from './dunk.js';
+import { ramps, inReach, canBlock, meets, toward, cutter, open } from './dunk.js';
 
 //                    rookie  pro   all-star
 const MISS  = [10, 5.8, 3.4];          // how far long or short their shots drift
@@ -12,7 +12,7 @@ const EASY = [1.1, 1.1, 1];           // the ring makes Flip Shot and Pop Shot e
 const V = CAR.maxSpeed * 0.95;
 const { abs, hypot, max, min, cos, sin, sign } = Math;
 
-const out = { steer: 0, throttle: 0, drift: false, action: false, left: false, right: false, pass: false, direct: true };
+const out = { steer: 0, throttle: 0, drift: false, action: false, left: false, right: false, pass: false, side: 0, direct: true };
 
 function drive(m, c, x, z, { stop = 0, dash = false } = {}) {
   x = clamp(x, 3 - COURT.halfL, COURT.halfL - 3); z = clamp(z, 3 - COURT.halfW, COURT.halfW - 3);
@@ -60,9 +60,9 @@ function trick(m, c, hoop, a, front, foe, fd) {
 const WILD = [9, 5, 2.5], LATE = [0.42, 0.24, 0.12], SHOW = [0.12, 0.3, 0.5];
 const dunkPlan = (m, c) => {
   const k = c.bot, S = m.skill, r = () => m.rand() * 2 - 1, mine = ramps.filter((q) => q.end === c.team), far = m.rand() < [0.25, 0.4, 0.5][S];
-  Object.assign(k, { mode: 'ball', since: m.time, seen: 0, show: m.rand() < SHOW[S] ? 1 + (m.rand() < 0.3) : 0, go: (m.shot === 'oop' ? far ? 36 + 8 * m.rand() : 27 + 6 * m.rand() : far ? 34 : 17 + 9 * m.rand()) + r() * WILD[S] * (m.shot === 'oop' ? 0.4 : 1) });
+  Object.assign(k, { mode: 'ball', since: m.time, seen: 0, show: m.rand() < SHOW[S] ? 1 + (m.rand() < 0.3) : 0, go: (far ? 34 : 17 + 9 * m.rand()) + r() * WILD[S] });
   if (m.shot === 'ramp') { const way = (q) => { const b = q.long + 12, x = q.x - q.dx * b, z = q.z - q.dz * b, D = hypot(x - c.p.x, z - c.p.z); return D * (1.6 - 0.6 * ((x - c.p.x) * q.dx + (z - c.p.z) * q.dz) / (D || 1)) + m.rand() * 25; }; k.ramp = ramps.indexOf(mine.map((q) => [way(q), q]).sort((a, b) => a[0] - b[0])[0][1]); } // the one that is easiest to get to, more or less
-  k.wide = r() * WILD[S] * 0.35; k.slip = m.rand() * LATE[S] + (m.shot === 'oop' && m.rand() < [0.4, 0.35, 0.15][S] ? 0.4 : 0); // now and then they are late for a lob
+  k.wide = r() * WILD[S] * 0.35; k.slip = m.rand() * LATE[S];
 };
 function carry(m, c, dt) { // with the ball
   const k = c.bot, h = HOOPS[c.team], D = flat(c.p, h), front = (COURT.halfL - 9 - abs(c.p.x) * sign(c.p.x * h.x)) > 0; if (k.mode !== 'ball') dunkPlan(m, c);
@@ -81,25 +81,33 @@ function carry(m, c, dt) { // with the ball
     drive(m, c, r.x - r.dz * k.wide, r.z + r.dx * k.wide); out.throttle = 1; if (!c.was && c.dunk.wait <= 0 && u < -r.long - 2 && u > -r.long - 26 && abs(out.steer) < 0.2 && (m.skill || k.seed > 0.3)) out.action = true; return;
   }
   drive(m, c, h.x, h.z); const ang = abs(toward(c, h)), ready = front && ang * D < 7 && c.speed > 18;
-  if (m.shot === 'oop') { if (ready && D < k.go && D > 20) out.action = !c.was; else if (D <= 20) k.out = true; return; }
   if (c.dunk.squat) out.action = D > k.go && D < 60 && ang < 1; else if (ready && D < k.go + 20 && D > k.go - 4) out.action = !c.was; else if (D < k.go - 4) k.out = true; // hold to squat, let go at the spot
 }
-function fetch(m, c, dt) { // our lob is up: whoever is nearest goes and gets it. False: somebody else does
-  const k = c.bot, o = m.ball.oop, d = (q) => flat(q.p, o) - (q === o.by ? 6 : 0); if (m.cars.some((q) => q !== c && q.team === c.team && d(q) < d(c))) return false;
+function fetch(m, c, dt) { // our lob is up: whoever it is for goes and gets it. False: that is somebody else
+  const k = c.bot, o = m.ball.oop; if ((o.to || o.by) !== c) return false; if (o.t < dt * 2) { const S = m.cars.some((q) => q.team === c.team && !q.bot) ? max(1, m.skill) : m.skill; k.slip = m.rand() * LATE[S] + (m.rand() < [0.3, 0.15, 0.08][S] ? 0.4 : 0); } // now and then they are late, but less so for you
   drive(m, c, o.x, o.z); if (!c.grounded) return true; if (o.t < dt * 2) k.seen = 0;
-  if (meets(m, c, [4, 3.4, 3][m.skill]) >= 0) { k.seen += dt; if (k.seen > (k.slip || 0) * 1.7 && !c.was) out.action = true; } else if (flat(c.p, o) < 14 && o.t < o.T) out.throttle = 0.4; return true;
+  if (meets(m, c, [4, 3.4, 3][m.skill]) >= 0) { k.seen += dt; if (k.seen > k.slip * 1.7 && !c.was) out.action = true; } else { const D = flat(c.p, o), pace = D / max(0.12, o.T - o.t + 0.1); if (D < 3) out.throttle = c.speed > 2 ? -1 : c.speed < -2 ? 1 : 0; else if (abs(toward(c, o)) < 1) out.throttle = c.speed > pace + 3 ? -1 : c.speed > pace ? 0 : 1; } return true; // there just as the ball is, not before
 }
 
 export function think(m, c, dt) { // bots work both tyres together
-  decide(m, c, dt); out.left = out.right = out.action; return out;
+  decide(m, c, dt); out.left = out.action || out.side < 0; out.right = out.action || out.side > 0; return out;
 }
 function passes(m, c) { // under pressure, to a team-mate who is free
   const k = c.bot, hoop = HOOPS[c.team], D = flat(c.p, hoop); if (c.was || c.safe > 0 || k.wait > 0 || c.dunk.squat || !m.cars.some((o) => o.team !== c.team && flat(o.p, c.p) < 7)) return false; k.wait = 0.5;
-  if (m.rand() > 0.3 || !m.cars.some((o) => o !== c && o.team === c.team && flat(o.p, hoop) < D + 8 && m.cars.every((e) => e.team === c.team || flat(e.p, o.p) > 8))) return false; drive(m, c, hoop.x, hoop.z); return out.action = out.pass = true;
+  if (m.rand() > (m.shot === 'oop' ? 0.6 : 0.3) || !m.cars.some((o) => o !== c && o.team === c.team && flat(o.p, hoop) < D + 8 && m.cars.every((e) => e.team === c.team || flat(e.p, o.p) > 8))) return false; drive(m, c, hoop.x, hoop.z); if (m.shot === 'oop') out.side = -1; else out.action = out.pass = true; return true;
+}
+function feed(m, c) { // Alley-Oop: a team-mate is ready, so up it goes. A person has to be on the way to the hoop, or they would only watch it drop
+  const k = c.bot, S = m.skill; if (m.shot !== 'oop' || c.was || k.wait > 0 || c.dunk.squat || m.ball.holdT < 0.6 || c.dunk.slam >= 0) return false; const o = cutter(m, c); if (!o || !open(m, c, o)) return false; k.wait = 0.25;
+  const h = HOOPS[c.team], D = flat(o.p, h), at = { x: h.x + (o.p.x - h.x) / D * 7, z: o.p.z / D * 7 }; if (m.cars.some((e) => e.team !== c.team && flat(e.p, at) < [9, 13, 16][S])) return false; // somebody is there to knock it away
+  const run = (o.v.x * (h.x - o.p.x) + o.v.z * (h.z - o.p.z)) / D; if (m.rand() > [0.05, 0.08, 0.13][S] * (o.bot ? 1 : run > 8 ? 6 : 0.2)) return false; drive(m, c, h.x, h.z); out.side = 1; return true;
+}
+function spar(m, c) { // Free play: it gives you the ball back, and stands ready for the next lob
+  const k = c.bot, b = m.ball, you = m.cars[0], h = HOOPS[c.team]; if (b.holder !== c) { if (b.oop?.to === c) return false; drive(m, c, h.x - sign(h.x) * 27, you.p.z > 0 ? -15 : 15, { stop: 3 }); return true; }
+  if (!c.grounded) return false; drive(m, c, h.x - sign(h.x) * 34, c.p.z); if (b.holdT > 1 && !c.was) out.side = open(m, c, you) && you.speed > 10 ? 1 : b.holdT > 2.2 ? -1 : 0; return true;
 }
 function decide(m, c, dt) {
   const b = m.ball, k = c.bot, S = m.skill, h = m.owner;
-  Object.assign(out, { steer: 0, throttle: 0, drift: false, action: false, pass: false });
+  Object.assign(out, { steer: 0, throttle: 0, drift: false, action: false, pass: false, side: 0 });
   k.wait = max(0, (k.wait || 0) - dt); k.cool = max(0, (k.cool ?? 1) - dt);
   if (m.phase !== 'play') { // after a basket everyone heads back to their own end; the scorers get set to defend
     Object.assign(k, { mode: '', fire: false, tap: 0, near: 0 });
@@ -108,9 +116,10 @@ function decide(m, c, dt) {
   }
 
   if (m.dunks) { // the ones without a shot
+    if (m.practice && spar(m, c)) return out;
     if (canBlock(m, c) && (c.grounded || c.p.y < 3) && m.cars.every((o) => o === c || o.team !== c.team || flat(o.p, b.p) > flat(c.p, b.p))) { k.near = (k.near || 0) + dt; drive(m, c, b.p.x, b.p.z); if (k.near > LATE[S] + k.seed * 0.12 && !c.was) { k.near = 0; if (m.rand() < [0.35, 0.45, 0.6][S]) out.action = true; else k.near = -1; } return out; }
-    if (h === c && !(m.size > 1 && c.grounded && passes(m, c, dt))) { carry(m, c, dt); return out; } if (h === c) return out;
-    if (b.oop?.team === c.team && fetch(m, c, dt)) return out;
+    if (h === c && !(m.size > 1 && (feed(m, c) || (c.grounded && passes(m, c))))) { carry(m, c, dt); return out; } if (h === c) return out;
+    if (b.oop?.by.team === c.team && fetch(m, c, dt)) return out;
   }
   if (h === c) {
     if (k.mode !== 'ball') { k.mode = 'ball'; plan(m, c); }

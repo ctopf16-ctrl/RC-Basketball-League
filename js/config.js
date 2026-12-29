@@ -128,7 +128,7 @@ export const DUNK = {
   leap: 19, leapTime: 0.36, leapPush: 34, // a flip this close to a rival in the air, or to their lob, takes you up to it, in this many seconds and no faster than this along the floor
   swat: 4.1, late: 3,    // ...and this close to the ball it is a block, or this close once they are slamming it
 };
-// Jump Slam: hold to squat, let go to jump. Longer is higher.
+// Jump Slam and Alley-Oop: hold to squat, let go to jump. Longer is higher.
 export const JUMP = {
   squat: 0.5,            // seconds to be all the way down
   low: 17, high: 28.5,   // speed upwards from a tap, and from a full squat
@@ -145,13 +145,15 @@ export const RAMPS = {
   skirt: 3,              // how wide the sloping sides are
   top: 46, fade: 0.35,   // a flip with the ball makes you this fast, and it wears off this much slower than usual: it has to last until you are up the ramp
 };
-// Alley-Oop: lob the ball up to the rim, then get there and jump for it.
+// Alley-Oop: Jump Slam with a team-mate. One button jumps, one passes, and one lobs the ball up to the rim for somebody to jump for.
 export const OOP = {
   gravity: 21,           // the lob hangs: how slowly it falls
   front: 7.4, high: 13.8, // where it goes: this far in front of the middle of the hoop, this high. There it stops and hangs
-  far: 60,               // from further away than this it is thrown ahead instead
-  pace: 32, quick: 0.8, slow: 1.8, // it gets there when you would at this speed, but in no less and no more seconds than this
+  far: 74,               // a team-mate further from the hoop than this gets an ordinary pass instead
+  ready: 0.35, pace: 30, quick: 0.95, least: 0.75, slow: 2.4, // it gets there when they can: this long to set off, then this speed, but in no less seconds than `quick` (`least` for somebody already at full speed) and no more than `slow`
+  worth: 3,              // points for an alley-oop
   jump: 27, carry: 0.85, // how high you jump for it, and how much of your speed goes along
+  lean: 11,              // ...and how much the jump may change that speed to get you to the ball
   catch: 3.9,            // how close is close enough
   early: 0.22,           // a jump this many seconds too soon waits for the right moment
   reach: 13, low: 6.5,   // once you have it, the slam comes from further out than usual, and from lower down: meeting it is the hard part

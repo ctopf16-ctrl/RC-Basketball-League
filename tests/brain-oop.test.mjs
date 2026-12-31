@@ -36,7 +36,7 @@ test('with three, one runs and one stays out', () => {
 });
 test('in mid-air with a rival coming up at it, a good driver gives the ball to whoever is free', () => {
   const go = (skill) => many(12, (seed) => { // on the way up, 25 out, a rival leaves the floor to block it, a team-mate is on the run
-    const m = set([[25, 0, 28], [36, -18, 28], [10, 3], [70, 30]], { skill, seed, people: [2, 3] }), [a, , d] = m.cars; Object.assign(a, { grounded: false }); a.p.y = 4; a.v = { x: 14, y: 23, z: 0 }; let up = 0; const l = run(m, 1, { act: (c, t) => { if (c !== d || t < 0.12 || up > 5) return idle; up++; return { left: true, right: true }; } }), at = l.findIndex((e) => (e.type === 'lob' || e.type === 'pass') && e.car === a);
+    const m = set([[25, 0, 28], [36, -18, 28], [10, 3], [70, 30]], { skill, seed, people: [2, 3] }), [a, , d] = m.cars; Object.assign(a, { grounded: false }); a.p.y = 4; a.v = { x: 14, y: 23, z: 0 }; let up = 0; const l = run(m, 1, { act: (c, t) => { if (c !== d || t < 0.14) return idle; up++; return up < 4 || (up > 8 && up < 12) ? { left: true, right: true } : idle; /* a small jump and a big one */ } }), at = l.findIndex((e) => (e.type === 'lob' || e.type === 'pass') && e.car === a);
     return at >= 0 && l[at].t < 0.55 && l.slice(0, at).some((e) => e.type === 'leap');
   }), [rookie, star] = [go(0), go(2)]; assert.ok(star >= 7 && star > rookie, `${star} of 12, rookie ${rookie}`);
 });

@@ -97,10 +97,10 @@ export const VERSIONS = {
     pads: ['Pass', 'Jump', 'Alley-oop'],
     how: [['Jump and slam', 'With the ball, hold the middle button and the car squats. Let go and it jumps, higher the longer you held. Tap again when the rim lights up.'],
       ['Alley-oop', 'The button on the right lobs the ball up to the rim for a team-mate, who jumps for it and slams it. The arrow shows who, and turns gold when they are ready. You can do it in mid-air too.'],
-      ['Pass', 'The button on the left passes to a team-mate, on the ground or in mid-air.'],
+      ['Pass', 'The button on the left fires a quick, straight pass to a team-mate, on the ground or in mid-air. A rival in the way can cut it off.'],
       ['Finish one yourself', 'Drive at the hoop without the ball and your team-mates will lob it to you. Tap to jump when the dots turn gold. Meet the ball near the rim and the slam comes by itself.'],
       ['Points', 'Two for a slam. Three for an alley-oop, or if you took off outside the arc.'],
-      ['Tricks', 'A flip in the air before you catch it or slam it is a point more, up to two. Each one costs you some height.'], ['Stop it', 'On the ground, flip into them and take the ball as always. Once they or their lob are up in the air, a flip near them takes you up too, and knocks the ball loose.']],
+      ['Tricks', 'A flip in the air before you catch it or slam it is a point more, up to two. Each one costs you some height.'], ['Camera', 'It drives behind you while your team has the ball, and locks onto the ball when they have it or nobody does. The Cam button changes that.'], ['Defend', 'While they have the ball, the middle button is a double jump, with nothing to hold. Tap for a small jump, tap again in the air for a big one. Meet the ball up there and it comes loose. When the button says Block, the big jump goes right up to the ball. On the ground, roll into them with the left or right button to take it.']],
     keys: [['Pass', 'Q', 'Pass', '<span data-pad="left"></span>'], ['Alley-oop', 'E', 'Alley-oop', '<span data-pad="right"></span>']], teams: [['Kings', 0xff4438], ['Aces', 0x35c8ff]], css: { night: '#0d3340', sun: '#ffcf6b', ink: '#0d3340' },
     look: {
       sky: [[0, '#0a2338'], [0.26, '#125164'], [0.4, '#3f9a92'], [0.48, '#f2c57e'], [0.52, '#ffe0a0'], [0.56, '#2f6a6e'], [1, '#0c2a36']], stars: 160, cloud: 'rgba(255,228,190,.25)',

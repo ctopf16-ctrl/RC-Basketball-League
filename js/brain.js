@@ -5,6 +5,7 @@
 // All three levels make the same kind of decisions. A better driver sees things sooner, looks further ahead, uses more of the car and is more exact.
 import { COURT, CAR, FLIP } from './config.js';
 import { HOOPS, flat, clamp, steerToward, high } from './sim.js';
+import { guards } from './dunk.js';
 import { within, wallAt } from '../courts/roof.js';
 export { HOOPS, flat, clamp, steerToward, high }; // high: how far above the floor, also on a hill
 
@@ -50,12 +51,13 @@ export function past(p, x, z) {
 
 // ── driving ──
 export const canFlip = (c) => !c.was && c.stun <= 0 && c.flip.t > FLIP.time + FLIP.rest;
-export function flip(m, c) { if (!canFlip(c)) return false; out.action = true; c.bot.cool = COOL[m.skill] * (0.8 + m.rand() * 0.4); return true; }
+export function flip(m, c, side = 0) { if (!canFlip(c)) return false; if (side) out.side = side; else out.action = true; // side: a roll, with the tyre on that side 
+  c.bot.cool = COOL[m.skill] * (0.8 + m.rand() * 0.4); return true; }
 // Go to a spot. stop: ease off this close to it. dash: flips for speed are fine (never with the ball). late: seconds until it matters, so there is no need to rush
 export function drive(m, c, x, z, { stop = 0, dash = false, late = 0 } = {}) {
   const k = c.bot, S = m.skill, goal = inside(x, z, 3), to = COURT.round.length ? past(c.p, goal.x, goal.z) : goal, dx = to.x - c.p.x, dz = to.z - c.p.z, D = hypot(dx, dz), a = steerToward(c, dx, dz), A = abs(a);
   out.steer = clamp(a * 2.4, -1, 1); let t = PUSH[S];
-  if (dash && c.grounded && high(c.p) < 3 && canFlip(c) && !(late > 0.6)) {
+  if (dash && !guards(m, c) && c.grounded && high(c.p) < 3 && canFlip(c) && !(late > 0.6)) {
     // it is behind us: flip while pulling back, and the car lands facing the other way at full speed
     if (A > 2.25 && D > 9 && !(k.no > m.time)) { if (m.rand() < TURN[S]) { flip(m, c); out.throttle = -1; out.steer = 0; return D; } k.no = m.time + 1.5; }
     if (A < 0.3 && !(k.cool > 0) && D > (stop ? 32 : 19) && !(late > 0.25)) flip(m, c); // a clear run, and room to slow down again
@@ -71,19 +73,24 @@ export function eta(c, x, z, near = 0) {
 }
 
 // ── a flip as a weapon ──
-// If this car flipped at that one now, would it touch? The seconds until it does, or -1. off: how close is close enough
-export function strike(c, o, off = FLIP.steal - 0.6, dy = 4) {
+// If this car flipped at that one now, would it touch? The seconds until it does, or -1. off: how close is close enough. side: with a roll to that side, which carries it round
+export function strike(c, o, off = FLIP.steal - 0.6, dy = 4, side = 0) {
   if (abs(o.p.y - c.p.y) > dy) return -1; const go = max(c.speed, min(FLIP.top, max(FLIP.min, c.speed + FLIP.kick)));
   let x = c.p.x, z = c.p.z, a = atan2(c.f.z, c.f.x);
   for (let t = 0.06; t <= FLIP.time; t += 0.06) {
-    const X = o.p.x + o.v.x * t, Z = o.p.z + o.v.z * t; a += clamp(wrap(atan2(Z - z, X - x) - a), -0.12, 0.12); x += cos(a) * go * 0.06; z += sin(a) * go * 0.06;
+    const X = o.p.x + o.v.x * t, Z = o.p.z + o.v.z * t; a += clamp(wrap(atan2(Z - z, X - x) - a), -0.12, 0.12) + (t < 0.2 ? side * FLIP.turn * 0.3 : 0); x += cos(a) * go * 0.06; z += sin(a) * go * 0.06;
     const ex = X - x, ez = Z - z, d = hypot(ex, ez); if (d < off && ex * cos(a) + ez * sin(a) > -0.1 * d) return t;
   }
   return -1;
 }
+// The way to go for the ball now: { t, side }. On defence in Alley-Oop the middle button jumps, so there it takes a roll, the one that gets there first
+export function lunge(m, c, o, off, dy) {
+  if (m.shot !== 'oop') return { t: strike(c, o, off, dy), side: 0 };
+  const l = strike(c, o, off, dy, -1), r = strike(c, o, off, dy, 1); return l >= 0 && (r < 0 || l < r) ? { t: l, side: -1 } : { t: r, side: 1 };
+}
 // The same the other way round: how soon could somebody take the ball off this car? 9: nobody near
 export function danger(m, c) {
-  let soon = 9; for (const o of foes(m, c)) { if (o.stun > 0.2) continue; const t = strike(o, c, FLIP.steal); if (t >= 0) soon = min(soon, t + max(0, FLIP.time + FLIP.rest - o.flip.t)); else soon = min(soon, 0.5 + max(0, eta(o, c.p.x, c.p.z, 14))); }
+  let soon = 9; for (const o of foes(m, c)) { if (o.stun > 0.2) continue; const { t } = lunge(m, o, c, FLIP.steal); if (t >= 0) soon = min(soon, t + max(0, FLIP.time + FLIP.rest - o.flip.t)); else soon = min(soon, 0.5 + max(0, eta(o, c.p.x, c.p.z, 14))); }
   return max(soon, c.safe);
 }
 export function open(m, o) { return nearest(m.cars.filter((e) => e.team !== o.team && e.stun <= 0.2), o.p)[1]; } // how far away the nearest rival is
@@ -109,9 +116,12 @@ export function weave(m, c, x, z, dt) {
 // ── passing ──
 // Where a pass to this team-mate would come down (the same sum as in sim.js), and whether they get there before anybody else: { x, z, t, ok, room }
 export function lands(m, c, o) {
-  const b = m.ball, t = 0.75 + flat(o.p, b.p) / 40, to = inside(o.p.x + o.v.x * t, o.p.z + o.v.z * t), rival = min(9, ...foes(m, c).map((e) => eta(e, to.x, to.z, 5)));
+  const b = m.ball, t = m.passTime(o), to = inside(o.p.x + o.v.x * t, o.p.z + o.v.z * t), rival = min(9, ...foes(m, c).map((e) => m.shot === 'oop' ? lane(e, b.p, to, t) : eta(e, to.x, to.z, 5)));
   return { ...to, t, room: rival - t, ok: t < 1.7 && rival > t + 0.1 && eta(o, to.x, to.z, 4) < t - 0.05 && hypot(o.v.x, o.v.z) < 38 && high(o.p) < 3 && o.stun <= 0 };
 }
+
+// A flat pass can be cut off anywhere along the way: seconds until this rival is there, as if it was all about the far end
+const lane = (e, a, z, t) => min(...[0.4, 0.6, 0.8, 1].map((u) => eta(e, a.x + (z.x - a.x) * u, a.z + (z.z - a.z) * u, 5) + t * (1 - u)));
 
 // ── without the ball ──
 // Where and when could this car meet a loose ball? { x, z, t: when the ball is there, e: when the car is }
@@ -170,9 +180,9 @@ export function cutoff(m, c, h, want) {
 }
 // Flip for the ball when it would get there, not before they can be robbed. They wait for their moment: it takes a while in reach to go for it, and longer after a miss
 export function steal(m, c, h, dt, nerve = 1) {
-  const k = c.bot, S = m.skill, t = c.grounded ? strike(c, h, FLIP.steal - [0.4, 0.7, 0.9][S]) : -1, on = t >= 0 && h.safe < t - 0.03;
-  if (on) k.near = (k.near || 0) + dt; else if (flat(c.p, h.p) > 16) k.near = max(min(k.near || 0, 0), (k.near || 0) - dt * 0.5);
-  if (on && k.near > NERVE[S] * nerve * (0.7 + (k.seed || 0.5) * 0.6) && canFlip(c)) { k.near = -NERVE[S]; flip(m, c); return true; } return false;
+  const k = c.bot, S = m.skill, { t, side } = c.grounded ? lunge(m, c, h, FLIP.steal - [0.4, 0.7, 0.9][S]) : { t: -1, side: 0 }, on = t >= 0 && h.safe < t - 0.03, close = on || (side && c.grounded && flat(c.p, h.p) < 16 && h.safe < 0.2); // a roll reaches less far, so there it is the time spent close by that counts
+  if (close) k.near = (k.near || 0) + dt; else if (flat(c.p, h.p) > 16) k.near = max(min(k.near || 0, 0), (k.near || 0) - dt * 0.5);
+  if (on && k.near > NERVE[S] * nerve * (0.7 + (k.seed || 0.5) * 0.6) && canFlip(c)) { k.near = -NERVE[S]; flip(m, c, side); return true; } return false;
 }
 // Our ball, and somebody else has it: find room where a pass or a rebound can reach us, out of the way of whoever has it
 export function support(m, c, h, dt, { near = 17, far = 32 } = {}) {

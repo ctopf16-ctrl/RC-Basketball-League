@@ -25,11 +25,8 @@
   <h1>RC Basketball League</h1>
   <nav class="edge"><button data-do="howto">How to play</button><button data-do="settings">Settings</button></nav>
   <div class="tiles">
-    <button class="tile" data-type="classic" data-open="aim"><img src="pics/aim.jpg" alt="" width="480" height="340"><span><b>Long Shot</b><small>Set the distance, let it fly</small></span></button>
-    <button class="tile" data-type="classic" data-open="pop"><img src="pics/pop.jpg" alt="" width="480" height="340"><span><b>Pop Shot</b><small>Pop it up, then hit it</small></span></button>
-    <button class="tile" data-type="dunk" data-open="jump"><img src="pics/jump.jpg" alt="" width="480" height="340"><span><b>Jump Slam</b><small>Jump to the rim and slam</small></span></button>
     <button class="tile" data-type="dunk" data-open="oop"><img src="pics/oop.jpg" alt="" width="480" height="340"><span><b>Alley-Oop</b><small>Lob it to a team-mate</small></span></button>
-    <a class="tile" data-type="street" href="shoebox/index.html?v=blocks"><img src="pics/blocks.jpg" alt="" width="480" height="340"><span><b>Block Party</b><small>Fly off a ramp to block</small></span></a>
+    <button class="tile" data-type="classic" data-open="pop"><img src="pics/pop.jpg" alt="" width="480" height="340"><span><b>Pop Shot</b><small>Pop it up, then hit it</small></span></button>
     <a class="tile" data-type="street" href="junkyard/index.html"><img style="object-position:50% 6%" src="pics/junkyard.jpg" alt="" width="480" height="340"><span><b>High Rise</b><small>Stretch up to block</small></span></a>
   </div>
   <nav class="more"><a class="go" href="online/index.html">Play with friends</a><button data-do="other">Other games</button></nav>
@@ -39,11 +36,14 @@
   <h1>Other games</h1>
   <nav class="edge"><button data-do="back">Back</button></nav>
   <div class="tiles" id="others">
+    <button class="tile" data-type="classic" data-open="aim"><img src="pics/aim.jpg" alt="" width="480" height="340"><span><b>Long Shot</b><small>Set the distance, let it fly</small></span></button>
+    <button class="tile" data-type="dunk" data-open="jump"><img src="pics/jump.jpg" alt="" width="480" height="340"><span><b>Jump Slam</b><small>Jump to the rim and slam</small></span></button>
+    <a class="tile" data-type="street" href="shoebox/index.html?v=blocks"><img src="pics/blocks.jpg" alt="" width="480" height="340"><span><b>Block Party</b><small>Fly off a ramp to block</small></span></a>
     <button class="tile" data-type="classic" data-open="flip"><img src="pics/flip.jpg" alt="" width="480" height="340"><span><b>Flip Shot</b><small>Your flip throws the ball</small></span></button>
     <button class="tile" data-type="dunk" data-open="ramp"><img src="pics/ramp.jpg" alt="" width="480" height="340"><span><b>Ramp Slam</b><small>Fly off a ramp and slam</small></span></button>
+    <a class="tile" data-type="street" href="shoebox/index.html"><img src="pics/shoebox.jpg" alt="" width="480" height="340"><span><b>Night Court</b><small>One button. Time your shot</small></span></a>
     <a class="tile" data-type="sticks" href="twinstick/index.html?v=quick"><img src="pics/quick.jpg" alt="" width="480" height="340"><span><b>Quick Flick</b><small>Two sticks. Let go to throw</small></span></a>
     <a class="tile" data-type="sticks" href="twinstick/index.html?v=sling"><img src="pics/sling.jpg" alt="" width="480" height="340"><span><b>Slingshot</b><small>Two sticks. Pull back to shoot</small></span></a>
-    <a class="tile" data-type="street" href="shoebox/index.html"><img src="pics/shoebox.jpg" alt="" width="480" height="340"><span><b>Night Court</b><small>One button. Time your shot</small></span></a>
     <a class="tile" data-type="other" href="bigair/index.html"><img src="pics/air.jpg" alt="" width="480" height="340"><span><b>Big Air</b><small>From the side. Hit it high</small></span></a>
   </div>
 </main>
@@ -75,6 +75,7 @@
     <label><input type="checkbox" data-set="music"> Music</label>
     <label><input type="checkbox" data-set="calm"> Less camera movement</label>
     <label><input type="checkbox" data-set="followBall"> Camera locks onto the ball</label>
+    <label><input type="checkbox" data-set="autoCam"> Alley-Oop: camera switches by itself</label>
     <label><input type="checkbox" data-set="line"> Longer aiming line (easier)</label>
   </div>
   <div class="line"><span>Day or night</span><div class="pick" data-look role="group" aria-label="Day or night"><button value="day">Day</button><button value="night">Night</button></div></div>
@@ -90,9 +91,9 @@
     <li><b>Get the ball</b> by driving near it. It hops onto your car.</li>
     <li><b>Take it off a rival</b> by flipping or zipping into them. Just bumping them does nothing.</li>
   </ul>
-  <ul data-type="classic"><li><b>Long Shot</b> Hold Shoot, slide up to throw further, let go.</li><li><b>Pop Shot</b> Tap to pop the ball up, tap again to hit it.</li></ul>
-  <ul data-type="dunk"><li><b>Jump Slam</b> Hold to squat, let go to jump, tap above the rim.</li><li><b>Alley-Oop</b> Jump Slam with a team-mate: pass it, or lob it up to the rim for them to slam.</li></ul>
-  <ul data-type="street"><li><b>Block Party</b> Hold the button, let go when the cross is in the hoop. Ramps send you up to block.</li><li><b>High Rise</b> The same shot, but your car stands up and stretches to knock theirs down.</li></ul>
+  <ul data-type="dunk"><li><b>Alley-Oop</b> Hold to squat, let go to jump, tap above the rim to slam. Or pass it, or lob it up to the rim for a team-mate. On defence, roll into them for the ball, and tap twice to jump up and block.</li></ul>
+  <ul data-type="classic"><li><b>Pop Shot</b> Tap to pop the ball up, tap again to hit it.</li></ul>
+  <ul data-type="street"><li><b>High Rise</b> Hold the button, let go when the cross is in the hoop. Your car stands up and stretches to knock their shots down.</li></ul>
   <p>Every game has its own How to play, with the controls.</p>
 </main>
 
@@ -132,7 +133,8 @@
   <div class="sets">
     <label><input type="checkbox" id="setSound" data-set="sound"> Sound</label>
     <label><input type="checkbox" id="setMusic" data-set="music"> Music</label>
-    <label><input type="checkbox" id="setCam" data-set="followBall"> Camera locks onto the ball</label>
+    <label class="auto"><input type="checkbox" data-set="autoCam"> Camera switches by itself</label>
+    <label class="fixed"><input type="checkbox" id="setCam" data-set="followBall"> Camera locks onto the ball</label>
     <label><input type="checkbox" id="setLine" data-set="line"> Longer aiming line (easier)</label>
     <label><input type="checkbox" id="setCalm" data-set="calm"> Less camera shake</label>
   </div>
@@ -153,7 +155,7 @@
 <main data-screen="pause" class="mid" hidden>
   <h2 id="pauseName">Paused</h2>
   <button class="go" data-do="resume">Resume</button>
-  <div class="sets"><label><input type="checkbox" id="pSound" data-set="sound"> Sound</label><label><input type="checkbox" id="pMusic" data-set="music"> Music</label><label><input type="checkbox" id="pCam" data-set="followBall"> Camera locks onto the ball</label></div>
+  <div class="sets"><label><input type="checkbox" id="pSound" data-set="sound"> Sound</label><label><input type="checkbox" id="pMusic" data-set="music"> Music</label><label class="auto"><input type="checkbox" data-set="autoCam"> Camera switches by itself</label><label class="fixed"><input type="checkbox" id="pCam" data-set="followBall"> Camera locks onto the ball</label></div>
   <nav><button data-do="restart" class="alone">Restart</button><button data-do="menu">Quit</button></nav>
 </main>
 

@@ -11,11 +11,11 @@ export const SPOT   = [0.12, 0.25, 0.5];   // how often a look finds the lob or 
 export const FUSSY  = [1.5, 1.7, 1.8];     // points a chance has to be worth at first. It drops the longer they have the ball
 export const LATE   = [0.48, 0.4, 0.18];   // seconds to see the rim, a lob or a rival in the air
 export const SLOPPY = [0.35, 0.24, 0.08];  // how often they jump for a lob a good deal too late
-export const LEAP   = [0.34, 0.44, 0.55];  // how often they go up for a block when they could
+export const LEAP   = [0.42, 0.6, 0.66];  // how often they go up for a block when they could
 export const SURE   = [0.7, 0.85, 1];      // how often they wait until the jump really gets to the rim. Otherwise they just go, and may come up short
 export const DISH   = [0.2, 0.35, 0.75];   // how often they see a rival coming in mid-air and give the ball away in time
 export const SHOW   = [0.12, 0.3, 0.5];    // how often they add a flip for a point when there is time for one
-export const NERVE  = [1.35, 2.1, 1];      // patience before they flip for the ball, next to the other games
+export const NERVE  = [0.55, 1.05, 0.95];      // patience before they flip for the ball, next to the other games
 
 const late = (m) => m.overtime || m.practice ? 99 : m.clock; // seconds left
 
@@ -131,16 +131,17 @@ function help(m, c, h, dt) {
 
 // ── they have it ──
 // Would a leap now get to the ball? It takes you to where the ball is heading, and a lob stops when it gets there: too soon and it is still on its way up, too late and you fly past
-function ripe(m, c) {
-  const b = m.ball, h = b.holder, o = b.oop, T = DUNK.leapTime, q = h || b, slam = h && h.dunk.slam >= 0, g = slam ? HOOPS[h.team] : { x: q.p.x + q.v.x * T, z: q.p.z + q.v.z * T }, d = flat(c.p, g), short = max(0, d - DUNK.leapPush * T); if (!o) return short < 3;
+function ripe(m, c, more = 0) { // more: ...in this many seconds from now
+  const b = m.ball, h = b.holder, o = b.oop, T = DUNK.leapTime + more, q = h || b, slam = h && h.dunk.slam >= 0, g = slam ? HOOPS[h.team] : { x: q.p.x + q.v.x * T, z: q.p.z + q.v.z * T }, d = flat(c.p, g), short = max(0, d - DUNK.leapPush * T); if (!o) return short < 3;
   const y = b.p.y + b.v.y * T - OOP.gravity * T * T / 2, past = max(0, o.t + T - max(o.t, o.T)); return short + hypot(b.v.x, b.v.z) * max(0, past - 0.1) * 0.8 + max(0, y - 15, 5 - y) < 3.2;
 }
 function block(m, c, dt) { // one of them in the air with it, or their lob: go up and knock it away
-  const k = c.bot, S = m.skill, b = m.ball; if (!canBlock(m, c)) { if (!(b.oop && b.oop.by.team !== c.team)) k.th = 0; return false; } if (!(c.grounded || high(c.p) < 3)) return false;
+  const k = c.bot, S = m.skill, b = m.ball; if (!canBlock(m, c)) { if (!(b.oop && b.oop.by.team !== c.team)) k.th = 0; return false; } if (!(c.grounded || high(c.p) < 3 || c.dunk.up === 1)) return false;
+  if (c.dunk.up === 1 && !c.grounded) { drive(m, c, b.p.x, b.p.z); if (!c.was && (S === 0 || ripe(m, c) || c.v.y < -11)) out.action = true; return true; } // the small jump is done, now the big one
   if (!k.th) { k.th = 1; k.bt = 0; k.br = LATE[S] * (0.75 + 0.5 * m.rand()) + 0.03; k.bg = m.rand() < LEAP[S] ? 1 : 0; } k.bt += dt;
   if (mates(m, c).some((o) => (o.dunk.leap < 0.6 && !o.grounded) || (o.grounded && flat(o.p, b.p) < flat(c.p, b.p) - (o.bot ? 1 : 5)))) return false; // a team-mate is closer
   const o = b.oop, x = o ? lerp(b.p.x, o.x, 0.7) : b.p.x + b.v.x * 0.3, z = o ? lerp(b.p.z, o.z, 0.7) : b.p.z + b.v.z * 0.3; drive(m, c, x, z);
-  if (k.bg && k.bt > k.br && !c.was && (S === 0 || ripe(m, c))) { out.action = true; k.bg = 0; } return true;
+  if (k.bg && k.bt > k.br && !c.was && (S === 0 || ripe(m, c, 0.15))) { out.action = true; k.bg = 0; } return true;
 }
 function guard(m, c, h, dt) {
   const k = c.bot, S = m.skill, own = HOOPS[1 - c.team], D = flat(h.p, own); job(k, 'def');

@@ -1,5 +1,5 @@
 // Game simulation. No rendering in here, so it also runs in Node for tests.
-import { CAR, ARM, FLIP, DODGE, SCOOP, THROW, FLIPSHOT, POPSHOT, DUNK, RAMPS, BALL, WORLD, RESTART, COURT, HOOP } from './config.js';
+import { CAR, ARM, FLIP, DODGE, SCOOP, THROW, FLIPSHOT, POPSHOT, DUNK, RAMPS, OOP, BALL, WORLD, RESTART, COURT, HOOP } from './config.js';
 import { think } from './bots.js';
 import { lay, surface, floorAt, free, within } from '../courts/roof.js';
 import * as dunk from './dunk.js';
@@ -325,12 +325,17 @@ export class Match {
     }
     return best;
   }
+  // How long a pass to this team-mate is in the air. In Alley-Oop it goes straight at them, so it counts where they will be by then
+  passTime(o) {
+    const b = this.ball.p, D = flat(o.p, b), t = 0.75 + D / 40, P = OOP.pass; if (this.shot !== 'oop') return t;
+    let q = P.wait + D / P.speed; for (let i = 0; i < 6; i++) q = P.wait + hypot(o.p.x + o.v.x * q - b.x, o.p.z + o.v.z * q - b.z) / P.speed; return clamp(q, P.least, t);
+  }
   pass(c, best = this.openMate(c)) {
     const b = this.ball; this.drop(0.6); c.shotT = 0; b.last = c;
-    const D = flat(best.p, b.p), t = 0.75 + D / 40, q = within(COURT, best.p.x + best.v.x * t, best.p.z + best.v.z * t, 5);
-    const to = V(q.x, 2 + floorAt(COURT, q.x, q.z), q.z);
+    const t = this.passTime(best), q = within(COURT, best.p.x + best.v.x * t, best.p.z + best.v.z * t, 5);
+    const to = V(q.x, 2 + floorAt(COURT, q.x, q.z), q.z); if (this.shot === 'oop' && !best.grounded) to.y = max(to.y, best.p.y + 1 + best.v.y * t - dunk.pull(best) * t * t / 2); // up to somebody in the air
     set(b.v, V((to.x - b.p.x) / t, (to.y - b.p.y) / t + GB * t / 2, (to.z - b.p.z) / t)); b.v.k = 0;
-    b.lastPass = { from: c, t: this.time };
+    b.lastPass = { from: c, t: this.time, ...(this.shot === 'oop' && { to: best }) };
     this.emit('pass', { car: c, to: best });
   }
 
@@ -418,7 +423,7 @@ export class Match {
     if (this.shot === 'pop' && trick) { if (inp.left && inp.right && edge) { F.buf = FLIP.buffer; F.want = 0; } } // one tyre alone rolls the car, see dodge()
     else if (!held && edge) {
       // the second tyre a moment after the first turns a side roll into a straight flip
-      if (F.t < 0.09 && F.side && edge === (F.side < 0 ? 2 : 1)) { F.side = 0; F.turn = 0; this.whipFor(c); }
+      if (F.t < 0.09 && F.side && edge === (F.side < 0 ? 2 : 1)) { F.side = 0; F.turn = 0; if (this.dunks && c.grounded && dunk.guards(this, c)) dunk.spring(this, c); else this.whipFor(c); }
       else { F.buf = FLIP.buffer; F.want = edge === 3 ? 0 : edge === 1 ? -1 : 1; }
     }
     if (held || (trick && b.holder === c && b.holdT < FLIPSHOT.wait)) F.buf = 0; // mashing flip as you get the ball never throws it away
@@ -435,9 +440,10 @@ export class Match {
 
   // What a flip does to the ball: takes it off a rival, blocks a shot, or bats a high one forward.
   flipHits(c) {
-    const b = this.ball, h = b.holder; if (b.oop?.by.team === c.team) return false; if (c.flip.hit || !(this.flipping(c) || c.dunk?.leap < 0.7) || (h && (h.team === c.team || h.safe > 0)) || (b.pop && (b.pop.team === c.team || b.pop.safe > 0))) return false;
+    const b = this.ball, h = b.holder; if (b.oop?.by.team === c.team) return false; if (c.flip.hit || !(this.flipping(c) || (c.dunk && dunk.reaching(c))) || (h && (h.team === c.team || h.safe > 0)) || (b.pop && (b.pop.team === c.team || b.pop.safe > 0))) return false;
     const o = h ? h.p : b.p, d = V(o.x - c.p.x, o.y - c.p.y, o.z - c.p.z), D = hypot(d.x, d.y, d.z);
-    if (this.dunks && c.dunk.leap < 0.7) { const at = V(b.p.x - c.p.x, b.p.y - c.p.y, b.p.z - c.p.z); if (min(D, hypot(at.x, at.y, at.z)) > (h?.dunk.slam >= 0 ? DUNK.late : DUNK.swat)) return false; dunk.swat(this, c); return true; }
+    if (this.dunks && dunk.reaching(c) && !dunk.upThere(this, c)) { if (!this.flipping(c)) return false; }
+    else if (this.dunks && dunk.reaching(c)) { const at = V(b.p.x - c.p.x, b.p.y - c.p.y, b.p.z - c.p.z); if (min(D, hypot(at.x, at.y, at.z)) > (h?.dunk.slam >= 0 ? DUNK.late : DUNK.swat)) return false; dunk.swat(this, c); return true; }
     if (h) { if (D > FLIP.steal || dot(d, c.f) < -0.15 * D) return false; this.take(h, c); return true; }
     const block = !!b.pop || (b.oop && b.oop.by.team !== c.team) || (b.shot && b.shot.by.team !== c.team);
     if (D > FLIP.swat || (b.shot && !block) || c.noCatch > 0 || (!block && dot(d, c.u) < SCOOP.high)) return false;
@@ -501,7 +507,7 @@ export class Match {
       set(c.v, V(c.f.x * v + side.x * g, c.f.y * v + side.y * g, c.f.z * v + side.z * g));
       if (sh.d < CAR.rideHeight) add(c.p, n, (CAR.rideHeight - sh.d) * 0.35);
     } else {
-      const push = thr && this.ball.oop?.by.team === c.team && dunk.meets(this, c) >= 0 ? 0 : thr * CAR.airPush * (this.dunks ? DUNK.push : 1) * dt; c.v.x += c.f.x * push; c.v.z += c.f.z * push; // on its way to a lob, a thumb still on the stick doesn't carry it past
+      const push = thr && this.ball.oop?.by.team === c.team && dunk.meets(this, c, OOP.catch) >= 0 ? 0 : thr * CAR.airPush * (this.dunks ? DUNK.push : 1) * dt; c.v.x += c.f.x * push; c.v.z += c.f.z * push; // on its way to a lob, a thumb still on the stick doesn't carry it past
     }
     // above the rim with the ball, off the throttle: lean toward the middle of the hoop, so a decent line is a dunk
     if (this.ball.holder === c && c.p.y > HOOP.y && (!ground || wall > 0.9) && thr < 0.3) {
@@ -584,8 +590,10 @@ export class Match {
       if (b.shot && b.shot.by === c && !b.shot.touched) continue; // your own shot flies past you: driving in after it never spoils it
       const l0 = (this.lift(c, 0) + this.lift(c, 1)) / 2, rr = cross(c.f, c.u), lf = dot(d, c.f), lu = dot(d, c.u) - l0, lr = dot(d, rr);
       // near is good enough: it hops into the cradle from any side. Only a ball that was just thrown is off limits.
-      if (c.noCatch <= 0 && c.stun <= 0 && b.freeT > 0.35 && !(b.shot && b.v.y > 0) && hypot(lf - 0.5, lr) < (this.flipping(c) ? SCOOP.flipReach : SCOOP.reach) && lu > -2.2 && lu < SCOOP.high
-        && hypot(b.v.x - c.v.x, b.v.y - c.v.y, b.v.z - c.v.z) < SCOOP.catchSpeed) { this.grab(c); return; }
+      const mine = b.lastPass?.to === c && b.freeT < 2; // a flat pass is quick, but it was meant for this one
+      if (c.noCatch <= 0 && c.stun <= 0 && b.freeT > (mine ? 0.08 : 0.35) && !(b.shot && b.v.y > 0) && hypot(lf - 0.5, lr) < (this.flipping(c) ? SCOOP.flipReach : SCOOP.reach) && lu > -2.2 && lu < SCOOP.high
+        && (hypot(b.v.x - c.v.x, b.v.y - c.v.y, b.v.z - c.v.z) < SCOOP.catchSpeed || mine)) { this.grab(c); return; }
+      if (b.lastPass?.to && b.last === c && b.lastPass.from === c && b.freeT < 0.3) continue; // a flat pass leaves over your own bonnet
       // plain body contact
       const qx = clamp(lr, -1.9, 1.9), qy = clamp(lu, -0.7, 0.7), qz = clamp(lf, -2.1, 2.1);
       const ex = lr - qx, ey = lu - qy, ez = lf - qz, l = hypot(ex, ey, ez);

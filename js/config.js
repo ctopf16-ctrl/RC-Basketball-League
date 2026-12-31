@@ -156,10 +156,14 @@ export const RAMPS = {
 // Alley-Oop: Jump Slam with a team-mate. One button jumps, one passes, and one lobs the ball up to the rim for somebody to jump for.
 export const OOP = {
   hop: { squat: 0.5, low: 17, high: 28.5, gravity: 30, carry: 0.5, slow: 0.92 }, // jumping with the ball: what these mean is under JUMP. The other jumps here use the ordinary gravity
-  gravity: 21,           // the lob hangs: how slowly it falls
-  front: 7.4, high: 13.8, // where it goes: this far in front of the middle of the hoop, this high. There it stops and hangs
+  // the middle button on defence is a double jump, straight up: a small one off the floor, then a big one in the air. Close to a rival in the air, or to their lob, the big one goes up to the ball (DUNK.leap)
+  // swat: it knocks the ball away for this many seconds after each jump, or until it lands
+  small: { jump: 16, gravity: 36, carry: 0.6 }, big: { jump: 30, gravity: 48, carry: 0.6 }, swat: 1.5,
+  pass: { wait: 0.12, speed: 68, least: 0.36 }, // a pass is flat and quick: it takes this long plus the distance at this speed, but no less than `least`
+  gravity: 24,           // the lob: how hard it is pulled down. More of this is a higher arc
+  front: 7.4, high: 14, // where it goes: this far in front of the middle of the hoop, this high. There it stops and hangs
   far: 74,               // a team-mate further from the hoop than this gets an ordinary pass instead
-  ready: 0.35, pace: 30, quick: 0.95, least: 0.75, slow: 2.4, // it gets there when they can: this long to set off, then this speed, but in no less seconds than `quick` (`least` for somebody already at full speed) and no more than `slow`
+  ready: 0.35, pace: 28, quick: 1.05, least: 0.85, slow: 2.5, // it gets there when they can: this long to set off, then this speed, but in no less seconds than `quick` (`least` for somebody already at full speed) and no more than `slow`
   worth: 3,              // points for an alley-oop
   jump: 27, carry: 0.85, // how high you jump for it, and how much of your speed goes along
   lean: 11,              // ...and how much the jump may change that speed to get you to the ball

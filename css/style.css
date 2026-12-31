@@ -26,7 +26,7 @@ nav{display:flex;flex-wrap:wrap;gap:10px}
 ul{margin:0;padding:0;list-style:none;display:grid;gap:6px;max-width:38em}li b{color:var(--sun)}
 table{border-collapse:collapse}td,th{padding:5px 14px 5px 0;text-align:left;font-weight:600}.mid td,.mid th{padding:6px 12px}thead th,tr:first-child th,.wide th{color:#cfc8ff}
 tr.t0 th{color:color-mix(in srgb,var(--volt) 55%,#fff)}tr.t1 th{color:color-mix(in srgb,var(--blaze) 55%,#fff)}tr.me{background:#ffffff1c}#final{font-size:44px}
-.sets{display:grid;gap:4px;justify-items:start}.sets label{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+.sets{display:grid;gap:4px;justify-items:start}.sets label{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}body:not([data-version=oop]) .auto,body[data-version=oop] .auto:has(:checked)+.fixed{display:none}
 input[type=checkbox]{appearance:none;-webkit-appearance:none;width:46px;height:26px;margin:0;border-radius:13px;background:#ffffff30;position:relative;flex:none}input[type=checkbox]::after{content:"";position:absolute;inset:3px auto 3px 3px;width:20px;border-radius:50%;background:var(--chalk);transition:transform .12s}input:checked{background:var(--volt)}input:checked::after{transform:translateX(20px)}
 
 #hud{position:fixed;inset:0;pointer-events:none}#hud button{pointer-events:auto}
@@ -84,7 +84,7 @@ header b{min-width:66px;padding:8px 10px;color:#141236;transform:skewX(-9deg)}he
 .home{display:grid;grid-template:"name edge" auto "tiles tiles" minmax(0,1fr) "more more" auto/1fr auto;align-items:center;justify-items:stretch;gap:14px 20px;padding:calc(14px + var(--T)) calc(max(16px,3vw) + var(--R)) calc(16px + var(--B)) calc(max(16px,3vw) + var(--L))}
 .home h1{grid-area:name;max-width:none;font-size:clamp(26px,3.4vw,46px)}.home .edge{grid-area:edge;flex-wrap:nowrap;gap:6px}.home .edge button{white-space:nowrap}
 .more{grid-area:more;flex-wrap:nowrap;justify-content:center;align-items:stretch;gap:12px}.more .go,.more button{display:grid;place-content:center;min-height:58px;padding:8px 34px;font-size:26px;white-space:nowrap;text-decoration:none}.more button{font-size:22px;padding-inline:26px}
-.tiles{grid-area:tiles;align-self:stretch;display:grid;grid-template:repeat(2,minmax(0,1fr))/repeat(3,minmax(0,1fr));grid-auto-flow:column;gap:14px;min-height:0}
+.tiles{grid-area:tiles;align-self:stretch;display:grid;grid-template:minmax(0,1fr)/repeat(3,minmax(0,1fr));gap:14px;min-height:0}#others{grid-template-rows:repeat(3,minmax(0,1fr))}
 .tile{--type:#ffd166;display:flex;flex-direction:column;align-items:stretch;padding:0;min-height:44px;overflow:hidden;border:4px solid var(--type);border-radius:12px;background:var(--type);color:var(--ink);text-align:left;text-decoration:none;line-height:1.1}.tile:hover{background:var(--type);filter:brightness(1.1)}.tile:active{transform:translateY(2px)}
 .tile[data-type=classic]{--type:var(--type-classic)}.tile[data-type=sticks]{--type:var(--type-sticks)}.tile[data-type=street]{--type:var(--type-street)}.tile[data-type=dunk]{--type:var(--type-dunk)}
 .tile img{flex:1 1 0;min-height:0;width:100%;object-fit:cover;border-radius:8px 8px 0 0}
@@ -92,9 +92,9 @@ header b{min-width:66px;padding:8px 10px;color:#141236;transform:skewX(-9deg)}he
 /* a phone held sideways */
 @media(max-height:480px) and (min-aspect-ratio:1/1){.home{gap:8px 14px;padding-top:calc(8px + var(--T));padding-bottom:calc(10px + var(--B))}.tiles{gap:10px}.more .go,.more button{min-height:46px;font-size:22px;padding-block:4px}.more button{font-size:19px}.tile{border-width:3px;border-radius:10px}.tile img{border-radius:7px 7px 0 0}.tile span{padding:4px 8px 3px;flex-wrap:nowrap}.tile b{font-size:21px}.tile small{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
 @media(max-height:480px) and (max-width:720px){.tile small{display:none}}
-/* upright: two by three */
+/* upright: the main games below each other, the others two by five */
 @media(max-aspect-ratio:1/1){.home{grid-template:"name edge" auto "tiles tiles" minmax(0,1fr) "more more" auto/minmax(0,1fr) auto;gap:12px;padding-inline:calc(12px + var(--L)) calc(12px + var(--R));padding-bottom:calc(12px + var(--B))}.home h1{font-size:clamp(28px,7.6vw,52px);line-height:.9}.home .edge{gap:4px}.home .edge button{padding:8px 10px}
-.tiles{grid-template:repeat(3,minmax(0,1fr))/repeat(2,minmax(0,1fr));grid-auto-flow:row;gap:10px}.tile span{padding:5px 8px 6px;display:block}.tile b{display:block;font-size:clamp(22px,6.4vw,40px)}.tile small{display:block;font-size:clamp(14px,3.7vw,20px)}.more .go{flex:1.4;padding-inline:8px;font-size:clamp(19px,5.6vw,28px)}.more button{flex:1;padding-inline:8px;font-size:clamp(17px,4.8vw,24px)}}
+.tiles{grid-template:repeat(3,minmax(0,1fr))/minmax(0,1fr);gap:10px}#others{grid-template:repeat(5,minmax(0,1fr))/repeat(2,minmax(0,1fr))}.tile span{padding:5px 8px 6px;display:block}.tile b{display:block;font-size:clamp(22px,6.4vw,40px)}.tile small{display:block;font-size:clamp(14px,3.7vw,20px)}.more .go{flex:1.4;padding-inline:8px;font-size:clamp(19px,5.6vw,28px)}.more button{flex:1;padding-inline:8px;font-size:clamp(17px,4.8vw,24px)}}
 @media(max-aspect-ratio:1/1) and (max-height:620px){.tile small{display:none}}
 /* settings, how to play */
 .page{justify-content:flex-start;padding-inline:max(24px + var(--L),50vw - 380px) max(24px + var(--R),50vw - 380px)}.page h2{margin-top:6px}

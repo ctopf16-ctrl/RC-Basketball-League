@@ -9,17 +9,17 @@ import * as ROOFS from '../../courts/roof.js';
 import * as SHOEBOXES from '../../courts/box.js';
 
 const $ = (id) => document.getElementById(id), body = document.body, coarse = matchMedia('(pointer: coarse)').matches;
-const VERSION = 7; // change this when the messages between the pages change
+const VERSION = 8; // change this when the messages between the pages change
 const FULL = 6;    // people in a room
 const PATIENCE = 8; // with three or more playing, seconds before the computer drives for somebody who has gone quiet
 const ROOF = '../index.html?net', TWIN = '../twinstick/index.html?net';
-const GAMES = { // the six main games, then the others. max: cars on each side. min: the fewest, if one is not enough
+const GAMES = { // the three main games, then the others. max: cars on each side. min: the fewest, if one is not enough
+  oop: { name: 'Alley-Oop', type: 'dunk', min: 2, max: 3, page: ROOF, teams: ['Kings', 'Aces'] },
+  pop: { name: 'Pop Shot', type: 'classic', max: 3, page: ROOF, teams: ['Splash', 'Punch'] },
+  junkyard: { name: 'High Rise', type: 'street', max: 2, page: '../junkyard/index.html?net', teams: ['Cranes', 'Towers'] },
   aim: { name: 'Long Shot', type: 'classic', max: 3, page: ROOF, teams: ['Volts', 'Blaze'] },
   jump: { name: 'Jump Slam', type: 'dunk', max: 3, page: ROOF, teams: ['Springs', 'Rockets'] },
   blocks: { name: 'Block Party', type: 'street', max: 2, page: '../shoebox/index.html?v=blocks&net', teams: ['Sharks', 'Flamingos'] },
-  pop: { name: 'Pop Shot', type: 'classic', max: 3, page: ROOF, teams: ['Splash', 'Punch'] },
-  oop: { name: 'Alley-Oop', type: 'dunk', min: 2, max: 3, page: ROOF, teams: ['Kings', 'Aces'] },
-  junkyard: { name: 'High Rise', type: 'street', max: 2, page: '../junkyard/index.html?net', teams: ['Cranes', 'Towers'] },
   flip: { name: 'Flip Shot', type: 'classic', max: 3, page: ROOF, teams: ['Limes', 'Violets'] },
   ramp: { name: 'Ramp Slam', type: 'dunk', max: 3, page: ROOF, teams: ['Grinders', 'Rollers'] },
   shoebox: { name: 'Night Court', type: 'street', max: 2, page: '../shoebox/index.html?net', teams: ['Coyotes', 'Rattlers'] },
@@ -35,7 +35,7 @@ const has = (g, id) => courts(g).COURTS.some((c) => c.id === id);
 let link = null, view = 'start', notice = '', role = '', code = '', me = 0, inside = false; // me: your number in the room, the host is 0. inside: a guest who has been let in
 let room = null, round = 0, match = null, frame = null, api = null, looking = 0;
 let name = ''; try { name = cleanName(localStorage.getItem('rcbl-name')); } catch {}
-const ask = new URLSearchParams(location.search), wanted = Object.hasOwn(GAMES, ask.get('game')) ? ask.get('game') : 'aim';
+const ask = new URLSearchParams(location.search), wanted = Object.hasOwn(GAMES, ask.get('game')) ? ask.get('game') : 'pop';
 
 const show = (v) => { view = v; body.dataset.view = v; document.querySelectorAll('[data-screen]').forEach((s) => { s.hidden = s.dataset.screen !== v; }); if (v === 'start') { $('notice').textContent = notice; $('notice').hidden = !notice; notice = ''; } if (v !== 'game') banner(''); };
 let bannerT = 0; const banner = (t, secs = 0) => { clearTimeout(bannerT); if ($('banner').textContent !== t) $('banner').textContent = t; $('banner').hidden = !t; if (secs) bannerT = setTimeout(banner, secs * 1000, ''); };
@@ -164,7 +164,7 @@ function heard(m, line) { // host: from one of the guests
 }
 
 // ── the lobby: everybody can choose ──
-const MAIN = 6; // the games after these stay folded away until somebody asks for them
+const MAIN = 3; // the games after these stay folded away until somebody asks for them
 $('games').innerHTML = Object.entries(GAMES).map(([k, g], i) => `<button value="${k}" data-type="${g.type}"${i < MAIN ? '' : ' class="other"'}><b>${g.name}</b></button>`).join('') + '<button id="rest">Other games</button>';
 const unfold = (v) => { $('games').classList.toggle('all', v); $('rest').textContent = v ? 'Fewer games' : 'Other games'; $('rest').setAttribute('aria-expanded', v); }; unfold(false);
 const press = (box, v) => $(box).querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.value === String(v)));

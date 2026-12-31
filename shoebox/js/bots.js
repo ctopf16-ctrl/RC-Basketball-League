@@ -3,6 +3,7 @@
 //   with the ball:     run each way in their head for half a second, then keep going for a kicker, shoot, or pass
 //   against the ball:  get to a spot on the carrier's way to the kicker first, crouch, and zip at where the carrier is heading
 //   ball in the air:   go to where it comes down, or home if it is lost or already good
+//                      in Block Party and High Rise they see a cut late, keep a car's length off, and run for home when they are beaten (follow)
 //   Block Party:       up a ramp in time to meet the ball at the rim.   High Rise: get under the ball, then stretch
 // Courts differ (courts/box.js), so nothing here counts on where a hoop or a ramp is: places are worked out from the hoop, and every ramp says how big it is.
 // All they remember is on c.bot, as plain numbers, because an online match is copied from phone to phone.
@@ -27,6 +28,14 @@ const CARE = [1.2, 2.2, 3];       // how wide a berth they give a rival when the
 const RUN = [-14, -10, -6];        // after a basket against them they run this far past the middle and take the ball there
 const BLOCK = { vault: [0.5, 0.6, 0.75], hook: [0.48, 0.5, 0.56] }; // chance they go for a block at all, once for each try at the hoop
 const LATE = [0.4, 0.22, 0.1];    // at most this many seconds slow on the button
+
+// Block Party and High Rise only: defending the way a person does
+const SEES = [0.38, 0.29, 0.23];  // seconds before a change of direction sinks in, give or take a third. Until then they carry on for where you were going
+const ROOM = [6.5, 6, 5.5];         // how far off you they stand, on the side of their own hoop
+const POISE = [0.45, 0.18, 0.14]; // NOSE for these games: they don't get to sit on you, so they go for it sooner
+const HOME = [0.93, 1, 1];        // how much of the stick they use to get back...
+const BURST = [0.4, 0.8, 0.95];   // ...and how often they zip on the way, at each look
+const real = (m) => !!(m.rules.vault || m.rules.hook);
 
 // Keeps games close: a side that is behind drives, aims and hunts a little sharper, a side that is ahead a little softer.
 export const TIDE = { points: 10, push: 0.07, miss: 0.25, nose: 0.4 }; // how far behind for the full effect, and how much it changes each
@@ -95,26 +104,31 @@ function go(m, c, x, z, stop = 0) { // to a spot, round the kickers
 }
 function push(m, c, x, z, k = 1, D = 20) { // that way, round the bumpers
   if (BUMPERS.length) { const a = around(c, atan2(z, x), D); x = cos(a); z = sin(a); }
-  const l = hypot(x, z) || 1, p = k * min(1, PUSH[m.skill] * (1 + TIDE.push * tide(m, c))); c.out.aim = { x: x / l * p, z: z / l * p };
+  const l = hypot(x, z) || 1, p = k * (c.bot.rush ? HOME[m.skill] : min(1, PUSH[m.skill] * (1 + TIDE.push * tide(m, c)))); c.out.aim = { x: x / l * p, z: z / l * p };
 }
 // just past the side of a bumper you would pass anyway
 function around(c, a, D) { for (const b of BUMPERS) { const X = b.x - c.p.x, Z = b.z - c.p.z, d = hypot(X, Z), R = b.r + CAR.radius + 1.2; if (d > min(D, 20) + R) continue; const at = atan2(Z, X), o = wrap(a - at), half = d > R ? Math.asin(R / d) : PI / 2 + (R - d) * 0.4; if (abs(o) < half) a = at + (o < 0 ? -half : half); } return a; }
 // a zip can't be steered round a bumper, so not at one
 const clear = (c, x, z, l = ZIPS) => !BUMPERS.some((b) => { const X = b.x - c.p.x, Z = b.z - c.p.z, d = hypot(x, z) || 1, on = (X * x + Z * z) / d; return on > 0 && on < l + 2 && abs(X * z - Z * x) / d < b.r + CAR.radius; });
 function dash(m, c, k, d, look) { // zip to cover ground
-  if (!look || d < 22 || c.was || c.rest > 0 || high(c) > 0.3 || !c.out.aim || off(c.a, c.out.aim.x, c.out.aim.z) > 0.25) return; const x = c.p.x + cos(c.a) * 20, z = c.p.z + sin(c.a) * 20, i = inside(x, z, 0);
-  if (i.x === x && i.z === z && clear(c, cos(c.a), sin(c.a), 20) && !RAMPS.some((r) => { for (const q of [6, 13, 20]) { const { u, w } = onRamp(r, c.p.x + cos(c.a) * q, c.p.z + sin(c.a) * q); if (u > -1 && u < r.len + 1 && abs(w) < r.hw + 1.5) return true; } return false; }) && m.rand() < DASH[m.skill] * 0.7) c.out.btn = true;
+  if (!look || d < (k.rush ? 19 : 22) || c.was || c.rest > 0 || high(c) > 0.3 || !c.out.aim || off(c.a, c.out.aim.x, c.out.aim.z) > 0.25) return; const x = c.p.x + cos(c.a) * 20, z = c.p.z + sin(c.a) * 20, i = inside(x, z, 0);
+  if (i.x === x && i.z === z && clear(c, cos(c.a), sin(c.a), 20) && !RAMPS.some((r) => { for (const q of [6, 13, 20]) { const { u, w } = onRamp(r, c.p.x + cos(c.a) * q, c.p.z + sin(c.a) * q); if (u > -1 && u < r.len + 1 && abs(w) < r.hw + 1.5) return true; } return false; }) && m.rand() < (k.rush ? BURST : DASH)[m.skill] * 0.7) c.out.btn = true;
 }
 
+// What they knew only while they had the ball, and only while they followed somebody. Dropped afterwards, so there is little to copy online
+const BALLS = ['hot', 'saw', 'taste', 'bend', 'was', 'side', 'a', 'let', 'away'], EYES = ['who', 'sx', 'sz', 'su', 'sw', 'late', 'wait'];
+const forget = (k, l) => { for (const q of l) delete k[q]; };
+
 export function think(m, c, dt) {
-  const k = c.bot, o = c.out, b = m.ball, S = m.skill, h = b.holder; o.aim = null; o.btn = false;
+  const k = c.bot, o = c.out, b = m.ball, S = m.skill, h = b.holder; o.aim = null; o.btn = false; k.rush = 0;
   if (k.tell > 0) { // crouched: the way they will go is settled, so there is time to turn out of it
     c.tell = 1; k.tell -= dt; const at = k.at || { x: cos(c.a), z: sin(c.a) };
     if ((h && h.team === c.team) || (h && h.slam)) k.tell = 0; else { const end = k.tell <= 0, q = end ? 1 : 0.4; o.aim = { x: at.x * q, z: at.z * q }; if (end) { k.nerve = 0; o.btn = !c.was; } return o; }
   }
   c.tell = 0; k.t = (k.t || 0) - dt; const look = k.t <= 0; if (look) k.t = LOOK[S];
   if (c.slam) return o;
-  if (h === c) { attack(m, c, k, dt, look); return o; }
+  if (h === c) { if (k.who !== undefined) forget(k, EYES); attack(m, c, k, dt, look); return o; }
+  if (real(m)) { if (k.mode) forget(k, BALLS); if (k.who !== undefined && !(h && h.team !== c.team)) forget(k, EYES); }
   k.mode = ''; k.act = ''; if (!h) k.gone = 0; if (block(m, c, k, dt)) return o;
   if (h && h.team !== c.team) guard(m, c, k, h, dt, look); else if (h) open(m, c, k, h, look); else loose(m, c, k, look);
   return o;
@@ -171,7 +185,7 @@ function plan(m, c, k, D, H, mate, seen) {
     const t = max(guarded(c), reach(e, c.p.x, c.p.z, 4.5) + 0.12); near = min(near, flat(e.p, c.p)); if (high(e) < 3) free *= 1 - 0.8 * clamp((SHOT.beat + 0.2 - t) / 0.35, 0, 1);
     const q = reach(e, kick.x, kick.z, 4) - kick.t + 0.35; clear *= clamp(0.72 + q * 0.5, 0.42, 0.97); // who is first to the kicker
   }
-  const fly = SHOT.beat + SHOT.time + SHOT.timeFar * D, shot = (three ? 3 : 2) * hit * free * (1 - blocked(m, c, fly, false)) + (1 - hit) * free * 0.35 - max(0, D - 28) * 0.09, slam = 2 * RAMPY[S] * clear * (1 - blocked(m, c, kick.t + kick.f, true)) * (1 - 0.06 * (kick.t + kick.f - SLAM.time));
+  const fly = SHOT.beat + SHOT.time + SHOT.timeFar * D, stop = blocked(m, c, fly, false), shot = (three ? 3 : 2) * hit * free * (1 - stop) + (1 - hit) * free * 0.35 - max(0, D - (real(m) ? HOOP.three + 3 : 28)) * 0.09, slam = 2 * RAMPY[S] * clear * (1 - blocked(m, c, kick.t + kick.f, true)) * (1 - 0.06 * (kick.t + kick.f - SLAM.time));
   let must = false; // the clock
   if (live && T < 2.6) { must = kick.t > T - 0.1 && T > 0.62 && T < 1.1; if (lead > 0 && T < 2.2) must = false; }
   // the last seconds count double: with a moment to go and nobody near, wait for it
@@ -182,7 +196,8 @@ function plan(m, c, k, D, H, mate, seen) {
       better *= q.t < 0.6 ? 0.92 : clamp(0.72 + (reach(e, q.x, q.z, 4) - f - q.t + 0.35 + m.rules.protect) * 0.5, 0.42, 0.97); }
     const gain = 2 * RAMPY[S] * better * lane * (1 - blocked(m, mate, f + q.t + q.f, true)) * (1 - 0.06 * (q.t + q.f - SLAM.time + f)) - max(shot, slam); if (L > 9 && L < 55 && mate.flop <= 0 && !mate.slam && gain > (near > 13 ? 0.2 : q.t < 0.6 && kick.t > 0.7 ? -0.4 : 0.02)) { k.act = 'pass'; return; }
   }
-  const eager = k.taste * 0.9 + min(0.5, held * 0.05), bar = max(slam, 0.7 - held * 0.08); // the longer they have had it, the less picky
+  const back = real(m) && stop < 0.3 && foes.some((e) => flat(e.p, H) < min(D - 4, HOOP.three)); // somebody is home and waiting at the rim, but can't block it: pull up sooner
+  const eager = k.taste * 0.9 + min(0.5, held * 0.05) + (back ? 0.3 : 0), bar = max(slam, 0.7 - held * 0.08); // the longer they have had it, the less picky
   if (must || (!soon && kick.t > 0.3 && shot + eager > bar + 0.12 && !(live && lead > 0 && T < 4 && !must))) { k.act = 'shot'; return; }
   // which way now? Straight for either kicker, or round somebody first
   k.side = kick.r.k; k.bend = 0; if (kick.t < 0.26 && !seen && !early) return; // up you go
@@ -193,20 +208,43 @@ function plan(m, c, k, D, H, mate, seen) {
 }
 
 // ── against the ball ──
+// The carrier as this driver sees them: a change of direction takes a moment to sink in, and until then they are where they would have been
+const drives = (h, s) => RAMPS.some((r) => r.s === s && off(atan2(h.v.z, h.v.x), r.x - h.p.x, r.z - h.p.z) < 0.35); // heading for a kicker on side s
+function eyes(m, c, k, h, dt, s) {
+  if (k.who !== h.id) { k.who = h.id; k.sx = h.p.x; k.sz = h.p.z; k.su = h.v.x; k.sw = h.v.z; k.late = 0; k.wait = SEES[m.skill]; }
+  k.sx += k.su * dt; k.sz += k.sw * dt; const cut = hypot(h.v.x - k.su, h.v.z - k.sw) > 9 || hypot(h.p.x - k.sx, h.p.z - k.sz) > 4;
+  if (!cut) { const q = min(1, 4 * dt); k.late = 0; k.sx += (h.p.x - k.sx) * q; k.sz += (h.p.z - k.sz) * q; k.su += (h.v.x - k.su) * q; k.sw += (h.v.z - k.sw) * q; }
+  else if ((k.late += dt) >= k.wait * (drives(h, s) ? 0.4 : 1)) { // a drive at the hoop is no surprise
+    k.late = 0; k.wait = SEES[m.skill] * (0.67 + m.rand() * 0.66); k.sx = h.p.x; k.sz = h.p.z; k.su = h.v.x; k.sw = h.v.z; }
+  const { x, z } = inside(k.sx, k.sz, 2); return { id: h.id, team: h.team, p: { x, y: h.p.y, z }, v: { x: k.su, y: 0, z: k.sw }, a: hypot(k.su, k.sw) > 4 ? atan2(k.sw, k.su) : h.a, loading: h.loading, slam: h.slam, safe: h.safe };
+}
+// Stay in front of them with some room, or get home if they are past. True: beaten by so much that a zip at them is a waste of time
+function follow(m, c, k, h, own, way, look) {
+  const X = way.x * 0.6 + own.x * 0.4 - h.p.x, Z = way.z * 0.6 + own.z * 0.4 - h.p.z, l = hypot(X, Z) || 1, g = way.r, d = flat(c.p, h.p);
+  const under = { x: (g.x + g.dx * g.len + own.x) / 2, z: (g.z + g.dz * g.len + own.z) / 2 }; // where the slam will come over
+  if (h.slam || (flat(c.p, under) > flat(h.p, under) - 1 && !h.loading)) {
+    k.rush = 1; if (d < 9 && !h.slam) { go(m, c, h.p.x + h.v.x * 0.25, h.p.z + h.v.z * 0.25); return false; } // only just past: chase them down
+    if (m.rules.vault && !h.slam && climb(m, c, h, own, way.t + way.f)) return true; // up the other ramp, to meet the slam
+    go(m, c, under.x, under.z, 1); dash(m, c, k, flat(under, c.p), look); return true;
+  }
+  if (d > 11) { go(m, c, k.x, k.z, 1); dash(m, c, k, d < 26 && !k.gone ? 0 : hypot(k.x - c.p.x, k.z - c.p.z), look); return false; }
+  const R = min(h.loading ? 4.5 : ROOM[m.skill], l); go(m, c, h.p.x + h.v.x * 0.2 + X / l * R, h.p.z + h.v.z * 0.2 + Z / l * R, 1.5); return false;
+}
 function guard(m, c, k, h, dt, look) {
-  const S = m.skill, own = HOOPS[1 - c.team], s = sign(own.x), d = flat(c.p, h.p), way = kicker(h.p.x, h.p.z, hypot(h.v.x, h.v.z) > 4 ? atan2(h.v.z, h.v.x) : h.a, s);
+  const S = m.skill, own = HOOPS[1 - c.team], s = sign(own.x), seen = real(m); if (seen) h = eyes(m, c, k, h, dt, s);
+  const d = flat(c.p, h.p), way = kicker(h.p.x, h.p.z, hypot(h.v.x, h.v.z) > 4 ? atan2(h.v.z, h.v.x) : h.a, s);
   if (c.zip > 0) return; // on the way, and straight
   if (look || k.x === undefined) {
     const p = cutOff(c, h, way); k.first = 1; k.gone = +(p.t >= 9); for (const q of m.cars) if (q !== c && q.team === c.team) { const e = cutOff(q, h, way); if (e.t < 9) k.gone = 0; if (e.t < p.t - (k.first ? 0 : 0.15) || (e.t === p.t && q.id < c.id)) k.first = 0; }
     if (k.first) { if (p.t < 9) { k.x = h.p.x + (p.x - h.p.x) * CUT[S]; k.z = h.p.z + (p.z - h.p.z) * CUT[S]; } else { k.x = p.x; k.z = p.z; } }
-    else { const e = m.cars.find((q) => q.team !== c.team && q !== h), t = e && flat(e.p, own) < 48 ? e.p : kicker(h.p.x, h.p.z, h.a, s, -way.r.k); k.x = t.x + (own.x - t.x) * 0.35; k.z = t.z + (own.z - t.z) * 0.35; } // somebody else has the ball carrier: watch the other one
+    else { const e = m.cars.find((q) => q.team !== c.team && q.id !== h.id), t = e && flat(e.p, own) < 48 ? e.p : kicker(h.p.x, h.p.z, h.a, s, -way.r.k); k.x = t.x + (own.x - t.x) * 0.35; k.z = t.z + (own.z - t.z) * 0.35; } // somebody else has the ball carrier: watch the other one
   }
   if (!k.first) { go(m, c, k.x, k.z, 2); return; }
-  if (d < 11 && !h.slam) go(m, c, h.p.x + h.v.x * 0.22 * CUT[S], h.p.z + h.v.z * 0.22 * CUT[S]); else { go(m, c, k.x, k.z, 1); dash(m, c, k, d < 26 ? 0 : hypot(k.x - c.p.x, k.z - c.p.z), look); }
+  if (seen) { if (follow(m, c, k, h, own, way, look)) { k.nerve = 0; return; } } else if (d < 11 && !h.slam) go(m, c, h.p.x + h.v.x * 0.22 * CUT[S], h.p.z + h.v.z * 0.22 * CUT[S]); else { go(m, c, k.x, k.z, 1); dash(m, c, k, d < 26 ? 0 : hypot(k.x - c.p.x, k.z - c.p.z), look); }
   // would a zip land? Their place after the crouch, then who meets whom
   if (d > 26 || h.slam || c.rest > 0 || high(c) > 0.5 || abs(c.p.y - h.p.y) > 3) { k.nerve = max(0, (k.nerve || 0) - dt); return; }
   k.nerve = (k.nerve || 0) + dt * (h.loading ? 1.6 : 1); const T = ZIP.tell, L = LEAD[S], x = h.p.x + h.v.x * T * L - c.p.x, z = h.p.z + h.v.z * T * L - c.p.z, l = hypot(x, z) || 1, q0 = max(0, 1 - 4.5 / l), X = x * q0, Z = z * q0, vx = h.v.x * L, vz = h.v.z * L; let t = 0; for (let i = 0; i < 4; i++) t = max(0, (hypot(X + vx * t, Z + vz * t) - 3.6) / ZIP.speed);
-  const need = NOSE[S] * (m.rules.vault && m.size > 1 ? DUO[S] : 1) * (1 - TIDE.nose * tide(m, c)); if (t > ZIP.time - 0.03 || h.safe > T + t || k.nerve < need + (t < FROM[S] && !h.loading ? STUCK[S] : 0) || off(c.a, x + vx * t, z + vz * t) > 1.2 || c.was || !clear(c, x + vx * t, z + vz * t, l)) return;
+  const need = (seen ? POISE : NOSE)[S] * (m.rules.vault && m.size > 1 ? DUO[S] : 1) * (1 - TIDE.nose * tide(m, c)); if (t > ZIP.time - 0.03 || h.safe > T + t || k.nerve < need + (t < FROM[S] && !h.loading ? STUCK[S] * (seen ? 0.3 : 1) : 0) || off(c.a, x + vx * t, z + vz * t) > 1.2 || c.was || !clear(c, x + vx * t, z + vz * t, l)) return;
   const q = hypot(x + vx * t, z + vz * t) || 1; k.tell = T; k.at = { x: (x + vx * t) / q, z: (z + vz * t) / q };
 }
 
@@ -230,6 +268,7 @@ function loose(m, c, k, look) {
   }
   const lost = b.give === 1 - c.team || m.phase === 'goal' || (S > 0 && b.shot && b.shot.by.team === c.team && b.shot.grade > 0 && !b.shot.touched); // it is theirs next, or it is going in and everyone can see it
   if (lost) { // get home, between them and the kickers
+    if (real(m)) k.rush = 1;
     const e = b.to && b.to.team !== c.team && b.give >= 0 ? b.to : m.cars.filter((q) => q.team !== c.team).sort((p, q) => flat(p.p, own) - flat(q.p, own) || p.id - q.id)[0], lone = !other || flat(c.p, own) <= flat(other.p, own), at = mid(goal, hypot(own.x, own.z) * (lone ? -0.42 : -0.06), (e ? across(goal, e.p) : 0) * 0.5); go(m, c, at.x, at.z, 2); dash(m, c, k, flat(c.p, at), look); return;
   }
   if (look || k.x === undefined) {
@@ -246,8 +285,8 @@ function loose(m, c, k, look) {
 function block(m, c, k, dt) {
   const R = m.rules, b = m.ball, h = b.holder, S = m.skill; if (!R.hook && !R.vault) return false;
   if (k.tried !== m.tries) { k.tried = m.tries; k.will = m.rand() < (1 - (1 - BLOCK[R.hook ? 'hook' : 'vault'][S]) ** (1 / m.size)) * (1 + TIDE.nose * tide(m, c)) ? 1 : 0; if (c.vault) k.will = 1; k.slow = m.rand() * LATE[S]; k.see = k.gone ? 0 : REACT[S]; }
-  if (S && k.gone && h && h.team !== c.team && !h.slam && !h.loading && c.reel <= 0 && !c.vault) { // nobody can cut them off any more: be up there, or under there, when the slam comes
-    const q = kicker(h.p.x, h.p.z, h.a, sign(HOOPS[c.team].x) * -1), r = q.r; if (q.t < 1.2) { if (R.vault) return climb(m, c, h, HOOPS[1 - c.team], q.t + q.f); go(m, c, r.x + r.dx * (r.len + 6), r.z + r.dz * (r.len + 6), 2); return true; }
+  if ((S || m.size < 2) && k.gone && h && h.team !== c.team && !h.slam && !h.loading && c.reel <= 0 && !c.vault) { // nobody can cut them off any more: be up there, or under there, when the slam comes
+    const q = kicker(h.p.x, h.p.z, h.a, sign(HOOPS[c.team].x) * -1), r = q.r; if (q.t < 1.2) { k.rush = 1; if (R.vault) return climb(m, c, h, HOOPS[1 - c.team], q.t + q.f); go(m, c, r.x + r.dx * (r.len + 6), r.z + r.dz * (r.len + 6), 2); return true; }
   }
   if (!k.will && !c.vault) return false;
   if (k.will && m.inReach(c) && m.stretch(c, 0.08) < 0.92) { if ((k.slow -= dt) <= 0 && !c.was) { c.out.btn = true; k.will = c.vault ? 1 : 0; } }
@@ -263,7 +302,7 @@ function climb(m, c, foe, own, eta) { // up the ramp that gets you to the rim wi
   return true;
 }
 function under(m, c, k, foe, own) { // the first spot below the ball's flight you can make in time
-  if (c.reel > 0) return false; const b = m.ball; if (foe.slam) { go(m, c, foe.slam.tx, foe.slam.tz, 1.5); return true; }
+  if (c.reel > 0) return false; const b = m.ball; if (foe.slam) { k.rush = 1; go(m, c, foe.slam.tx, foe.slam.tz, 1.5); return true; }
   if (!b.shot) { go(m, c, (foe.p.x + own.x) / 2, (foe.p.z + own.z) / 2, 2); return true; }
   for (let t = 0.05; t < 1.6; t += 0.1) { const y = b.p.y + b.v.y * t - GRAVITY * t * t / 2, x = b.p.x + b.v.x * t, z = b.p.z + b.v.z * t; if (y < HOOP.y && b.v.y - GRAVITY * t < 0) break; const d = hypot(x - c.p.x, z - c.p.z); if (off(c.a, x - c.p.x, z - c.p.z) * 0.1 + max(0, d - 3) / 34 < t) { go(m, c, x, z, 1); return true; } }
   return false;

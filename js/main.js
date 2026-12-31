@@ -12,11 +12,11 @@ import { People } from '../net/people.js';
 import { ROOFTOP } from '../net/state.js';
 import * as audio from '../sound/index.js';
 import { buzz, game } from '../pad/pad.js';
-import { button, sides, watches } from './dunk.js';
+import { button, sides } from './dunk.js';
 
 const $ = (id) => document.getElementById(id), body = document.body, TOUR = 5; // seconds
 const coarse = matchMedia('(pointer: coarse)').matches, calmOS = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const save = { version: 'aim', mode: '1', skill: '0', minutes: '3', paint: 0, wheels: 0, sound: true, music: stored('shoebox').music !== false, followBall: false, autoCam: true, line: false, calm: calmOS };
+const save = { version: 'aim', mode: '1', skill: '0', minutes: '3', paint: 0, wheels: 0, sound: true, music: stored('shoebox').music !== false, followBall: false, line: false, calm: calmOS };
 Object.assign(save, stored('rcbl'));
 const query = new URLSearchParams(location.search), asked = query.get('v'), net = query.has('net') && parent !== window ? parent.rcnet : null; // net: this page is inside the online lobby
 if (asked && Object.hasOwn(VERSIONS, asked)) save.version = asked; // ?v=flip opens that game's page
@@ -101,14 +101,8 @@ const acts = { play, again: play, restart: play, back, menu: back, home: () => g
 if (net) Object.assign(acts, { again: () => net.again(), menu: () => net.lobby() });
 document.addEventListener('click', (e) => { const t = e.target.closest('[data-open]'); if (t) { audio.wake(); go('setup', t.dataset.open, '?v=' + t.dataset.open); } const b = e.target.closest('[data-do]'); if (b) { audio.wake(); acts[b.dataset.do](); b.blur(); } });
 for (const t of ['pointerdown', 'touchend', 'keydown']) document.addEventListener(t, () => audio.wake()); // iPhones only count the end of a touch
-// Alley-Oop's own camera: behind the car while our side has the ball, on the ball while they have it or nobody does. After a basket it stays as it was until play goes on
-const auto = () => save.version === 'oop' && save.autoCam; let onBall = false;
-function camera() { if (!auto()) return save.followBall; if (view !== 'play' && view !== 'pause') return onBall = false; if (!['goal', 'over'].includes(m.phase)) onBall = watches(m, m.cars[mine]); return onBall; }
 function tap(k) {
-  if (k === 'cam' && view === 'play') { // Alley-Oop has three: by itself, chase, ball
-    if (save.version !== 'oop') save.followBall = !save.followBall; else if (save.autoCam) save.autoCam = save.followBall = false; else if (save.followBall) save.autoCam = true; else save.followBall = true;
-    keep(); for (const n of ['followBall', 'autoCam']) document.querySelectorAll(`[data-set=${n}]`).forEach(o => { o.checked = save[n]; }); toast(auto() ? 'Automatic camera' : save.followBall ? 'Ball camera' : 'Chase camera', '', 'small', 1);
-  }
+  if (k === 'cam' && view === 'play') { save.followBall = !save.followBall; keep(); document.querySelectorAll('[data-set=followBall]').forEach(o => { o.checked = save.followBall; }); toast(save.followBall ? 'Ball camera' : 'Chase camera', '', 'small', 1); }
   if (k === 'pause') pause(view === 'play'); if (k === 'hide' && view === 'play' && !net) pause(true);
 }
 const poll = listen({ onKind: (k) => { body.dataset.input = k; }, onTap: tap });
@@ -175,10 +169,10 @@ function frame(t) {
     if (toastT > 0 && (toastT -= dt) <= 0) $('toast').className = '';
     if (raw < 0.2) stage.pace(raw * 1000);
   }
-  const draw = () => stage.draw(m, live ? acc / STEP : 1, dt, { me: mine, menu: !live, garage: view === 'garage', followBall: camera(), aim: !crew?.watch, line: save.line, ring: m.practice || m.skill === 0, calm: save.calm });
+  const draw = () => stage.draw(m, live ? acc / STEP : 1, dt, { me: mine, menu: !live, garage: view === 'garage', followBall: save.followBall, aim: !crew?.watch, line: save.line, ring: m.practice || m.skill === 0, calm: save.calm });
   if (sync) sync.draw(() => { draw(); crew.draw(m, stage, 3, view !== 'pause'); }); else if (!paused) draw();
 }
-addEventListener('resize', () => { if (!stage) return; stage.resize(); if (paused) stage.draw(m, 1, 0, { followBall: camera(), calm: true }); });
+addEventListener('resize', () => { if (!stage) return; stage.resize(); if (paused) stage.draw(m, 1, 0, { followBall: save.followBall, calm: true }); });
 
 // ── online: the lobby page starts and stops the match, and passes the messages ──
 if (net) {

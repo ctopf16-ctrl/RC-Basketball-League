@@ -247,9 +247,8 @@ export class Match {
     const way = back ? -1 : 1, sp = max(0, dot(c.v, c.f) * way);
     return this.toss(c, way, FLIPSHOT.out + FLIPSHOT.outSpeed * sp, FLIPSHOT.up + FLIPSHOT.upSpeed * sp);
   }
-  popThrow(c) { // leaves straight, and fades to the side the car is turning to
-    const h = clamp((this.ball.p.y - c.p.y - 2.2) / (POPSHOT.top - 2.2), 0, 1), v = this.toss(c, 1, POPSHOT.out + POPSHOT.carry * dot(c.v, c.f), lerp(POPSHOT.low, POPSHOT.high, h));
-    v.k = POPSHOT.fade * clamp(c.w / POPSHOT.fullTurn, -1, 1); return v;
+  popThrow(c) { // dead straight over the nose, also when the car is turning or sliding
+    const h = clamp((this.ball.p.y - c.p.y - 2.2) / (POPSHOT.top - 2.2), 0, 1); return this.toss(c, 1, POPSHOT.out + POPSHOT.carry * dot(c.v, c.f), lerp(POPSHOT.low, POPSHOT.high, h));
   }
   // The throw this car would make right now, or null if it isn't lining one up.
   preview(c) {
@@ -305,7 +304,7 @@ export class Match {
   popShot(c, inp) {
     const b = this.ball, v = this.popThrow(c), mate = this.mateAhead(c, v, inp), h = b.p.y - c.p.y;
     this.startFlip(c, 0, 0, true); c.flip.hit = true; c.flip.leap = max(0, h - 3);
-    if (mate) this.pass(c, mate); else this.launch(c, v, { hook: abs(v.k) > POPSHOT.fade / 2, pop: true });
+    if (mate) this.pass(c, mate); else this.launch(c, v, { pop: true });
     this.emit('smack', { car: c, h });
   }
   // A flip that points at a team-mate and not at the hoop is a pass.
@@ -396,7 +395,7 @@ export class Match {
   stepArms(c, inp, dt) {
     const tapped = !!c.dodge && this.dodge(c, inp, dt), rolling = !!c.dodge && inp.aim != null && this.flipping(c); // rolling: a shot has to wait until the car is back on its wheels
     const b = this.ball, held = b.holder === c && this.shot === 'aim', trick = this.shot !== 'aim' && this.owner === c, F = c.flip, live = c.stun <= 0, fake = !!inp.fake && held && c.fire < 0, up = c.arms.some(a => a.state === 'up'); let edge = 0;
-    F.t += dt; F.buf = max(0, F.buf - dt); c.back = inp.throttle < -0.3 && dot(c.v, c.f) < 2;
+    F.t += dt; F.buf = max(0, F.buf - dt); c.back = inp.throttle < -0.3 && dot(c.v, c.f) < 2; if (this.dunks) c.dunk.push = dunk.pushes(inp);
     if (held && inp.aim != null) c.aim = up ? lerp(c.aim, clamp(inp.aim, 0, 1), 1 - exp(-THROW.aimEase * dt)) : clamp(inp.aim, 0, 1);
     if (fake && up) this.emit('fake', { car: c, q: max(...c.arms.map(a => a.q)) });
     if (inp.left || inp.right) { const to = inp.bend ?? null; c.bend = to === null || c.bend === null || !up ? to : lerp(c.bend, to, 1 - exp(-THROW.steerEase * dt)); } // letting go keeps the last aim
@@ -423,7 +422,7 @@ export class Match {
     if (this.shot === 'pop' && trick) { if (inp.left && inp.right && edge) { F.buf = FLIP.buffer; F.want = 0; } } // one tyre alone rolls the car, see dodge()
     else if (!held && edge) {
       // the second tyre a moment after the first turns a side roll into a straight flip
-      if (F.t < 0.09 && F.side && edge === (F.side < 0 ? 2 : 1)) { F.side = 0; F.turn = 0; if (this.dunks && c.grounded && dunk.guards(this, c)) dunk.spring(this, c); else this.whipFor(c); }
+      if (F.t < 0.09 && F.side && edge === (F.side < 0 ? 2 : 1)) { F.side = 0; F.turn = 0; if (this.dunks && c.grounded && !c.dunk.push && dunk.guards(this, c)) dunk.spring(this, c); else this.whipFor(c); }
       else { F.buf = FLIP.buffer; F.want = edge === 3 ? 0 : edge === 1 ? -1 : 1; }
     }
     if (held || (trick && b.holder === c && b.holdT < FLIPSHOT.wait)) F.buf = 0; // mashing flip as you get the ball never throws it away

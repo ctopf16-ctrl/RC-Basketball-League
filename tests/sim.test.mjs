@@ -122,10 +122,10 @@ test('Pop Shot: the flip that hits the ball is the shot, not a boost', () => {
     run(m, 0.5, go, () => { top = Math.max(top, Math.hypot(c.v.x, c.v.z)); }); assert.ok(top < Math.max(v + 7, 22), `${v.toFixed(1)} to ${top.toFixed(1)} after it`);
     c.noCatch = 9; run(m, 0.4, idle); const w = c.speed; m.step(B2); assert.ok(c.speed > w + 10 && !c.flip.chain); } // the next flip, without the ball, is quick as ever
 });
-test('Pop Shot: turning as you hit it makes the ball fade to that side, where the ring says, and going straight it goes straight', () => {
-  const go = (steer, throttle) => { const { m, c } = trick('pop', -45), t = { ...idle, throttle }; m.step({ ...B2, throttle }); run(m, 0.35, t); run(m, 0.25, { ...t, steer }); const ring = m.landing(m.ball.p, m.preview(c)), p = { ...m.ball.p }, f = { ...c.f }; m.step({ ...B2, throttle, steer }); assert.ok(m.flipping(c) && !c.flip.side && !m.owner);
+test('Pop Shot: the ball flies dead straight ahead, where the ring says, also when the car is turning or sliding as you hit it', () => {
+  const go = (steer, throttle, drift) => { const { m, c } = trick('pop', -45), t = { ...idle, throttle, drift }; m.step({ ...B2, throttle }); run(m, 0.35, t); run(m, 0.25, { ...t, steer }); const ring = m.landing(m.ball.p, m.preview(c)), p = { ...m.ball.p }, f = { ...c.f }; m.step({ ...B2, throttle, steer }); assert.ok(m.flipping(c) && !c.flip.side && !m.owner);
     const v = m.ball.v, l = m.landing(m.ball.p, v), side = (l.x - p.x) * -f.z + (l.z - p.z) * f.x; assert.ok(Math.hypot(l.x - ring.x, l.z - ring.z) < 1.5, 'where the ring was'); return side; };
-  for (const throttle of [0, 1]) { const [l, s, half, r] = [-1, 0, 0.5, 1].map((q) => go(q, throttle)); console.log('pop shot fade', [l, s, half, r].map((q) => q.toFixed(1)).join(' ')); assert.ok(Math.abs(s) < 0.1 && r > 3 && r < 12 && Math.abs(l + r) < 0.5 && half > 1 && half < r); }
+  for (const throttle of [0, 1]) for (const drift of [false, true]) for (const steer of [-1, 0, 0.5, 1]) { const side = go(steer, throttle, drift); assert.ok(Math.abs(side) < 0.1, `steer ${steer}, throttle ${throttle}, drift ${drift}: ${side} to the side`); }
 });
 test('Pop Shot: one tyre only rolls the car, and the ball stays yours, on the car and up in the air', () => {
   for (const up of [false, true]) for (const [inp, side] of [[{ left: true }, -1], [{ right: true }, 1], [{ roll: -1 }, -1], [{ roll: 1 }, 1]]) {

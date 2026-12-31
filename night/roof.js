@@ -33,6 +33,7 @@ export const roof = {
   wall: { color: 0x25252e, tint: 0.2, edge: 'team', edgeGlow: 1.5, edgeHeight: 0.24, seam: null, glass: 0.02, posts: 0x3a3d4c, rail: null },
   hoop: { frame: 'team', frameGlow: 2, inner: 0xfff0d6, innerGlow: 1.2, steel: 0x34363f },
   car: { ring: 'team', ringGlow: 1.5, ringAt: 0.6, ringThick: 0.032, under: 'team', underGlow: 0.34, underSize: 8.4, tyre: 0.75 },
+  hit: 0x2ffbe0, // the circle where a shot is going to hit the wall: the blue-green of the neon sign
   crowd: true, fans: 0.4, seat: 0x1d1e28, steel: 0x34363f,
   skin: { ambient: 0x4a4e78, ground: 0x2a2430, moon: 0x3c4a78, moonAt: [-0.3, 0.7, 0.4] },
   build(night, w) {

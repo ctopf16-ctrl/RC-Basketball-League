@@ -39,7 +39,7 @@ test('rolling out of a shot keeps the ball, and a shot pressed during a roll com
     ({ m, c } = driving()); m.step({ ...go, roll }); run(m, 0.1); run(m, FLIP.time + 0.3, up); assert.deepEqual(c.arms.map((a) => a.state), ['up', 'up']); run(m, 0.2); assert.equal(m.ball.holder, null); assert.ok(!m.ball.v.k, 'no bend');
   }
 });
-test('without the ball the same button is the usual flip, and in the other games it does nothing', () => {
+test('without the ball the same button is the usual flip, and jumping forward with it is only for Long Shot', () => {
   const { m, c } = driving(); m.drop(9); m.step({ ...go, roll: 0 }); m.step(go); assert.ok(m.flipping(c));
   for (const shot of ['flip', 'pop']) { const { m, c } = driving({ shot }); run(m, 0.2, { ...go, aim: undefined, roll: 0 }); assert.equal(m.ball.holder, c, shot); assert.equal(seen(m, 'flip'), 0); }
 });

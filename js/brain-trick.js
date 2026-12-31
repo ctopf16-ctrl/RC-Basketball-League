@@ -115,21 +115,19 @@ export function moment(m, c, D, thr, soon, best) {
 const look2 = (m, c, D, soon) => { const best = { v: -1, t: 0, sd: 5, thr: 0.9 }; for (const thr of D < 22 ? [1, 0.3, -1] : [1, 0.55, 0.1]) moment(m, c, D, thr, soon, best); return best; };
 
 function carryPop(m, c, dt) {
-  const k = c.bot, S = m.skill, b = m.ball, { hoop, D, ang, ahead, side } = look(m, c), up = b.pop === c;
+  const k = c.bot, S = m.skill, b = m.ball, { hoop, D, ang, ahead } = look(m, c), up = b.pop === c;
   if (job(k, 'ball') || k.miss === undefined) { roll(m, k); Object.assign(k, { since: m.time, pl: 0, go: 0, gt: 0, want: [0.8, 1.2, 1.45][S] + m.rand() * 0.35, thr: 0.9, sd: 5, off: -99 }); }
   const soon = danger(m, c), hurry = soon < REACT[S] + 0.1, held = m.time - k.since, ready = canFlip(c);
   if (up) {
+    const v = m.popThrow(c), wide = abs(ang - v.k * lift(v.y, b.p.y) / 2) * D; // turning as they hit it makes it fade that way: how far to the side it would come down
     // it is up: point at the hoop, and hit it when the distance is right. If it isn't, it drops back onto the car
     drive(m, c, hoop.x, hoop.z); out.drift = false;
     if (due(k, 'pl', dt, [0.2, 0.12, 0.07][S])) { const q = look2(m, c, D, soon), now = moment(m, c, D, k.thr, soon, { v: -1 }); if (q.v > now.v + 0.2) k.thr = q.thr; } // no changing their mind for nothing
     out.throttle = k.thr; const h = b.p.y - c.p.y, gap = reachPop(h, c.speed, c.p.y) - D, past = gap - target(k, k.sd), was = k.off; k.off = past;
-    if (share(m, c, dt, hurry ? 0.5 : side > 12 ? 0.9 : 1.6)) return;
+    if (share(m, c, dt, hurry ? 0.5 : wide > 12 ? 0.9 : 1.6)) return;
     if (!ready || !ahead) return;
     const fits = abs(past) < 0.7 || (was > -50 && was * past < 0) || (b.v.y < 0 && h < 4 && past > 0 && gap < 7);
-    out.action = (side < WIDE[S] && fits) || (hurry && side < 6 && past > -5 && past < 6 && m.rand() < dt * [2, 6, 11][S]) || (last(m) && m.clock < 0.254 && side < 14);
-    if (out.action && !out.pass) { // somebody in the way: bend it round them
-      const [o, d] = nearest(foes(m, c), c.p); if (o && d < 15 && h < 8 && side < WIDE[S]) { const dx = o.p.x - c.p.x, dz = o.p.z - c.p.z, l = (dz * (hoop.x - c.p.x) - dx * (hoop.z - c.p.z)) / D, f = (dx * (hoop.x - c.p.x) + dz * (hoop.z - c.p.z)) / D; if (f > 1 && abs(l) < 6 && m.rand() < BACK[S]) { out.side = l > 0 ? -1 : 1; out.action = false; } }
-    }
+    out.action = (wide < WIDE[S] && fits) || (hurry && wide < 6 && past > -5 && past < 6 && m.rand() < dt * [2, 6, 11][S]) || (last(m) && m.clock < 0.254 && wide < 14);
     return;
   }
   k.off = -99; if (milk(m, c, dt)) return;

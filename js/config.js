@@ -61,7 +61,7 @@ export const FLIP = {
   knock: 13,           // closing speed that rolls a rival who doesn't have the ball
 };
 
-// Long Shot: rolling left or right and jumping forward with the ball. The same flips as without it, but not as fast.
+// Long Shot: rolling left or right and jumping forward with the ball. Pop Shot has the two rolls as well. The same flips as without it, but not as fast.
 export const DODGE = {
   rest: 0.9,           // seconds between two of them, so a chaser can catch you
   side: 36, top: 43,   // the fastest a roll to a side makes you, and a jump forward
@@ -86,7 +86,7 @@ export const ARM = {
 };
 
 // Where the ball goes when the tyres fling it. There is no aim assist: it leaves along your nose,
-// always at the same high angle. Your aim only sets how far it goes, and the car's speed changes nothing.
+// always at the same high angle. Your aim only sets how far it goes, and the car's speed changes nothing: it comes down where it pointed when you let go.
 export const THROW = {
   angle: 64,             // degrees above the floor, for every shot. Higher drops steeper into the hoop
   near: 9, far: 56,      // distance to where it comes down at rim height, with the aim all the way down and all the way up
@@ -114,7 +114,7 @@ export const POPSHOT = {
   out: 13.5, carry: 0.35, // push forward when you hit it, plus this share of your speed
   low: 26, high: 42,     // lift when hit at the bottom, and at the very top
   top: 13,               // ball height above the car that counts as the very top
-  yaw: 0.42,
+  fade: 0.18, fullTurn: 1.9, // turning as you hit it makes the ball fade to that side: it bends this fast (radians/s) when the car turns at `fullTurn` radians/s or more, less for less
   wait: 0.25,
   after: 0.3, afterFor: 1.2, // the flip that hits it is the shot, not a boost: the car keeps its speed, and for this many seconds it only builds up again this fast (1 = as usual)
 };

@@ -70,11 +70,17 @@ test('the car goes where it points: no slide in a turn, a real slide with drift 
 
 // ── aiming ──
 test('every shot leaves at the same high angle, aiming up only sends it further, and nothing charges', () => {
-  const go = (aim, hold, speed = 0) => { const m = new Match({ practice: true }), c = place(m, -40, 0, 1, 0); c.v.x = speed; run(m, hold, { ...idle, left: true, right: true, aim }); m.step({ ...idle, aim }); while (m.ball.holder) m.step({ ...idle, aim }); const v = m.ball.v, l = m.landing(m.ball.p, v), from = m.ball.p.x; return { deg: Math.atan2(v.y, v.x) * 180 / Math.PI, far: l ? l.x - from : 0 }; };
-  const a = [0.1, 0.4, 0.7, 1].map(q => go(q, 0.4)); console.log('aim', a.map(x => `${x.deg.toFixed(0)}° ${x.far.toFixed(0)}`).join(', '));
-  for (let i = 1; i < 4; i++) assert.ok(Math.abs(a[i].deg - a[0].deg) < 0.5 && a[i].deg > 58 && a[i].far > a[i - 1].far + 6);
-  for (const v of [-10, 15, 30]) { const b = go(0.4, 0.4, v); assert.ok(Math.abs(b.deg - a[0].deg) < 0.5 && Math.abs(b.far - a[1].far) < 0.5, `driving at ${v}: ${b.deg} ${b.far}`); }
+  const go = (aim, hold, speed = 0) => { const m = new Match({ practice: true }), c = place(m, -40, 0, 1, 0); c.v.x = speed; run(m, hold, { ...idle, left: true, right: true, aim }); const from = m.ball.p.x; m.step({ ...idle, aim }); while (m.ball.holder) m.step({ ...idle, aim }); const v = m.ball.v, l = m.landing(m.ball.p, v); return { deg: Math.atan2(v.y, v.x) * 180 / Math.PI, far: l ? l.x - from : 0 }; };
+  const a = [0.1, 0.4, 0.7, 1].map(q => go(q, 0.4)); console.log('aim', a.map(x => `${x.deg.toFixed(1)}° ${x.far.toFixed(0)}`).join(', '));
+  for (let i = 1; i < 4; i++) assert.ok(Math.abs(a[i].deg - a[0].deg) < 1.5 && a[i].deg > 58 && a[i].far > a[i - 1].far + 6);
+  for (const v of [-10, 15, 30, 45]) { const b = go(0.4, 0.4, v); assert.ok(Math.abs(b.deg - a[0].deg) < 3 && Math.abs(b.far - a[1].far) < 0.5, `driving at ${v}: ${b.deg} ${b.far}`); }
   const long = go(0.4, 3); assert.ok(Math.abs(long.far - a[1].far) < 0.5, 'holding longer must not change the shot');
+});
+test('a shot comes down where it pointed when you let go, however fast the car is going, bent or straight', () => {
+  for (const bend of [null, 0, 0.7, -1]) for (const aim of [0.1, 0.5, 0.9]) for (const speed of [0, 15, 30, 45]) {
+    const m = new Match({ practice: true }), c = place(m, -45, 0, 1, 0), B = { ...idle, throttle: 1, aim, bend }; c.v.x = speed; run(m, 0.4, { ...B, left: true, right: true }); const at = m.landing(m.ball.p, m.preview(c));
+    while (m.ball.holder) m.step(B); const l = m.landing(m.ball.p, m.ball.v), off = Math.hypot(l.x - at.x, l.z - at.z); assert.ok(off < 0.6, `bend ${bend}, aim ${aim}, at ${speed}: ${off.toFixed(2)} off`);
+  }
 });
 test('the aim can be changed while holding, both ways', () => {
   const m = new Match({ practice: true }), c = place(m, 0, 0, 1, 0), B = { ...idle, left: true, right: true }; run(m, 0.4, { ...B, aim: 1 }); assert.ok(c.arms[0].q > 0.98); run(m, 0.4, { ...B, aim: 0.2 }); assert.ok(Math.abs(c.arms[0].q - 0.2) < 0.02 && m.ball.holder === c);
@@ -110,11 +116,23 @@ test('Pop Shot: hit it higher and it goes further', () => {
   console.log('pop shot range', far.map(v => v.toFixed(0)).join(' ')); for (let i = 1; i < far.length; i++) assert.ok(far[i] > far[i - 1] + 2);
 });
 test('Pop Shot: the flip that hits the ball is the shot, not a boost', () => {
-  for (const throttle of [0, 1]) for (const tyres of [B2, { ...idle, left: true }]) for (const lead of [0.15, 0.5]) { // held ball, popped, hit
+  for (const throttle of [0, 1]) for (const tyres of [B2, { ...B2, steer: 1 }]) for (const lead of [0.15, 0.5]) { // held ball, popped, hit
     const { m, c } = trick('pop', -50), go = { ...idle, throttle }; run(m, 0.8, go); m.step({ ...B2, throttle }); run(m, lead, go); const v = Math.hypot(c.v.x, c.v.z); let top = 0;
     m.step({ ...tyres, throttle }); assert.ok(m.flipping(c) && !m.owner); run(m, 0.42, go, () => { top = Math.max(top, Math.hypot(c.v.x, c.v.z)); }); assert.ok(top < v + 0.5, `${v.toFixed(1)} to ${top.toFixed(1)} during the shot`);
     run(m, 0.5, go, () => { top = Math.max(top, Math.hypot(c.v.x, c.v.z)); }); assert.ok(top < Math.max(v + 7, 22), `${v.toFixed(1)} to ${top.toFixed(1)} after it`);
     c.noCatch = 9; run(m, 0.4, idle); const w = c.speed; m.step(B2); assert.ok(c.speed > w + 10 && !c.flip.chain); } // the next flip, without the ball, is quick as ever
+});
+test('Pop Shot: turning as you hit it makes the ball fade to that side, where the ring says, and going straight it goes straight', () => {
+  const go = (steer, throttle) => { const { m, c } = trick('pop', -45), t = { ...idle, throttle }; m.step({ ...B2, throttle }); run(m, 0.35, t); run(m, 0.25, { ...t, steer }); const ring = m.landing(m.ball.p, m.preview(c)), p = { ...m.ball.p }, f = { ...c.f }; m.step({ ...B2, throttle, steer }); assert.ok(m.flipping(c) && !c.flip.side && !m.owner);
+    const v = m.ball.v, l = m.landing(m.ball.p, v), side = (l.x - p.x) * -f.z + (l.z - p.z) * f.x; assert.ok(Math.hypot(l.x - ring.x, l.z - ring.z) < 1.5, 'where the ring was'); return side; };
+  for (const throttle of [0, 1]) { const [l, s, half, r] = [-1, 0, 0.5, 1].map((q) => go(q, throttle)); console.log('pop shot fade', [l, s, half, r].map((q) => q.toFixed(1)).join(' ')); assert.ok(Math.abs(s) < 0.1 && r > 3 && r < 12 && Math.abs(l + r) < 0.5 && half > 1 && half < r); }
+});
+test('Pop Shot: one tyre only rolls the car, and the ball stays yours, on the car and up in the air', () => {
+  for (const up of [false, true]) for (const [inp, side] of [[{ left: true }, -1], [{ right: true }, 1], [{ roll: -1 }, -1], [{ roll: 1 }, 1]]) {
+    const { m, c } = trick('pop', -30, 25), go = { ...idle, throttle: 1 }; if (up) { m.step({ ...B2, throttle: 1 }); run(m, 0.3, go); } m.events.length = 0; m.step({ ...go, ...inp }); assert.ok(m.flipping(c) && c.flip.side === side && m.owner === c);
+    run(m, 0.3, { ...go, ...inp }); assert.ok(m.owner === c); run(m, 1.6, go); assert.ok(m.ball.holder === c && c.p.z * side > 3, `${c.p.z}`); assert.deepEqual(m.events.filter((e) => ['pop', 'shoot', 'throw', 'pass', 'smack'].includes(e.type)), []); assert.equal(m.events.filter((e) => e.type === 'flip').length, 1);
+  }
+  const { m, c } = trick('pop', -30); m.step({ ...idle, left: true }); run(m, 0.35, { ...idle, left: true }); m.step(B2); run(m, 0.2, idle); assert.ok(m.ball.pop === c, 'a pop pressed near the end of a roll comes right after it');
 });
 test('Pop Shot: a rival can flip into a low popped ball, but popping it under the hoop never scores from below', () => {
   const m = new Match({ size: 1, seed: 3, shot: 'pop' }), [c, o] = m.cars; m.phase = 'play'; Object.assign(c.p, { x: 0, y: CAR.rideHeight, z: 0 }); Object.assign(o.p, { x: 4, y: CAR.rideHeight, z: 0 }); Object.assign(m.ball.p, { x: 0, y: 3.2, z: 0 }); m.grab(c); m.popUp(c); c.safe = 0; m.startFlip(o, 0, 0); m.stepBall(STEP); assert.ok(!m.owner && o.stats.blocks === 1);

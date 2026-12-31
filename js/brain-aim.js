@@ -35,7 +35,7 @@ function carry(m, c, dt) {
   if (k.fire) {
     // square up, raise it and let go when the flight looks right
     drive(m, c, hoop.x, hoop.z); const want = max(a.D > 42 ? 12 : 0, a.D > 18 ? MOVE[S] : 0); out.throttle = c.speed > want + 3 ? -0.7 : c.speed < want - 2 ? PUSH[S] : 0;
-    const [q] = m.raised(c), v = m.throwOf(c, [q || 0, q || 0]), lead = 0.07, p = { x: b.p.x + c.v.x * lead, y: b.p.y, z: b.p.z + c.v.z * lead }, l = m.landing(p, v), past = l ? ((l.x - hoop.x) * (hoop.x - p.x) + (l.z - hoop.z) * (hoop.z - p.z)) / (a.D || 1) : -99;
+    const [q] = m.raised(c), v = m.throwOf(c, [q || 0, q || 0]), p = b.p, l = m.landing(p, v), past = l ? ((l.x - hoop.x) * (hoop.x - p.x) + (l.z - hoop.z) * (hoop.z - p.z)) / (a.D || 1) : -99;
     if (!up) { if (!c.was && (abs(a.ang) * a.D < 5 || late)) out.action = c.arms[0].state === 'down' && c.arms[0].rest <= 0; if (soon < 0.2 && S) k.fire = false; return; }
     const off = k.miss * MISS[S] * (0.45 + a.D / 45); out.action = !(q > 0.99 || (q > 0.12 && past > off));
     if (up && S && soon < REACT[S] && past < off - 9 && !late && !c.flip.hit && m.rand() < dt * [0, 3, 8][S]) { out.fake = true; k.fire = false; k.pl = 0; } // no time for this one: keep the ball

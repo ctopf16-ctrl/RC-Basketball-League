@@ -21,6 +21,7 @@ Locally: `npm start`, then open the address it prints.
 | Left tyre: roll left, hook left | Q | L | LB |
 | Right tyre: roll right, hook right | E | R | RB |
 | Long Shot, with the ball: roll left, roll right | tap Q, tap E (hold for a hook) | Roll | tap LB, tap RB (hold for a hook) |
+| Pop Shot, with the ball: roll left, roll right | Q, E | Roll | LB, RB |
 | Long Shot, with the ball: jump forward | R (or / beside the arrows) | Jump | LT or RT |
 | Drift | F / X | Drift | X |
 | Camera | C | Cam | Y |
@@ -64,7 +65,7 @@ The Classic and Dunk games share a court, cars and driving, with a different way
 |---|---|---|
 | **Long Shot** | Dusk, turquoise and hot pink | Hold Shoot, slide up to throw further, let go |
 | **Flip Shot** | Midnight, lime and violet neon | Just flip. The flip throws the ball, and your speed sets the distance |
-| **Pop Shot** | Sunny morning, blue and red | Tap to pop the ball up, tap again to flip up and hit it. Its height sets the distance |
+| **Pop Shot** | Sunny morning, blue and red | Tap to pop the ball up, tap again to flip up and hit it. Its height sets the distance, and turning as you hit it makes it fade to that side |
 | **Jump Slam** | Pink and purple evening; a launch pad at night | Hold to squat, let go to jump, tap above the rim to slam |
 | **Ramp Slam** | Skate park with plywood ramps; containers and floodlights at night | Drive up a ramp, flip first for more speed, tap when the rim lights up |
 | **Alley-Oop** | Wooden floor at sunset; big neon signs at night | Jump Slam with a team-mate. One button jumps, one passes, one lobs it up to the rim for them to slam |
@@ -143,7 +144,7 @@ In Long Shot:
 - **The car goes where it points.** It only slides while you hold Drift.
 - **After a basket the other side starts with the ball,** from its own end. The scorers line up in front of their own hoop, and nobody moves for a second. Only the start of the game and overtime are a race for the middle.
 - **Drive near a loose ball** and it hops on.
-- **The shot always goes up in the same high arc.** Aim up to send it further, down to keep it short. That is the only thing you set: driving faster doesn't change it, and holding longer doesn't either, so take your time. The longest shot reaches the hoop from just inside the halfway line. On a phone the height of your thumb on Shoot is the distance; slide off the bottom and the tyres drop with the ball still on board. On Rookie and in Free shoot a ring shows where the shot will land.
+- **The shot always goes up in the same high arc.** Aim up to send it further, down to keep it short. That is the only thing you set: driving faster doesn't change it (the ball comes down where it pointed when you let go), and holding longer doesn't either, so take your time. The longest shot reaches the hoop from just inside the halfway line. On a phone the height of your thumb on Shoot is the distance; slide off the bottom and the tyres drop with the ball still on board. The dotted line starts a little before the top of the arc, so it is never in the way of the hoop. If the ball is going to hit the wall, the line ends there in a bright circle. On Rookie and in Free shoot a see-through ball shows where the shot comes down.
 
 In the Dunk games:
 

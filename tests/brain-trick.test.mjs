@@ -35,9 +35,6 @@ test('Pop Shot: they pop it up on the way and hit it before it is back on the ca
   let moving = 0; for (let seed = 1; seed <= 6; seed++) { const m = setup('pop', { skill: 1, seed, cars: [[-5, 6, 1, 25], [-60, 35, -1]], people: [1] }); let up = -1, at = 0, h = 0; run(m, 6, idle, (m, t, s) => { if (up < 0 && has(s, 'pop')) { up = t; moving += m.cars[0].speed > 15; } if (has(s, 'shoot')) { at = t; h = m.ball.p.y; return true; } }); assert.ok(up >= 0 && at > up && at - up < 1.9 && h > 3.5, `up ${up} hit ${at} at ${h}`); }
   assert.ok(moving >= 4, `${moving} of 6 while driving`);
 });
-test('Pop Shot: with a rival right in the way, some shots go round them', () => {
-  let bent = 0, shots = 0; for (let seed = 1; seed <= 20; seed++) { const m = setup('pop', { seed, cars: [[22, 0, 1, 15], [32, 1, 1, 15]], people: [1] }); run(m, 4, (m) => ({ steer: 0, throttle: 0.4 }), (m, t, s) => { const e = s.find((e) => e.type === 'shoot'); shots += !!e; bent += !!e?.hook; return !!e; }); } assert.ok(shots >= 10 && bent >= 3, `${bent} of ${shots}`);
-});
 test('somebody comes straight at them and a team-mate is free by the hoop: pass', () => {
   for (const shot of ['flip', 'pop']) { let passed = 0; for (let seed = 1; seed <= 12; seed++) { const m = setup(shot, { size: 2, seed, cars: [[-2, 12, 1, 22], [22, -16, 1, 10], [17, 14, -1, 25], [-45, 20, 1, 10]] }), e = run(m, 2.5, idle, (m, t, s) => s.some((e) => ['pass', 'steal', 'shoot'].includes(e.type))).find((e) => ['pass', 'steal', 'shoot'].includes(e.type)); passed += e?.type === 'pass' && e.to === m.cars[1]; } assert.ok(passed >= 6, `${shot} ${passed} of 12`); }
 });

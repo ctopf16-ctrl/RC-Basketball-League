@@ -29,7 +29,7 @@ export const VERSIONS = {
       sky: [[0, '#2b2a6b'], [0.25, '#6a3f98'], [0.39, '#e2617e'], [0.47, '#ffa765'], [0.52, '#ffd98a'], [0.56, '#7a4a86'], [1, '#231f4d']], stars: 130, cloud: 'rgba(255,225,205,.28)',
       orb: [300, 246, '#fff6d2', '#ffe9a8', '255,214,130', 20], fog: 0xd98a86, hemi: [0xffe3d0, 0x6b4a70, 1.5], sun: [0xffe2b8, 2.6, -24, 62, 27], env: 0.75, exposure: 1.12,
       floor: 'wood', line: '#fff8ea', mark: '#ffd166', centre: '#26315f', ramp: 0x232a55, steel: 0x39406e, rail: 0xf4e3cf, roof: 0x54406b, seat: 0x4a4278, towers: 0x3a3560,
-      windows: ['#ffe08a', '#57508c', 0.42], city: [0.74, 0.12, 0.35, 0.3], ball: '#e8762c', seam: '#2a1712', dot: 0xffffff,
+      windows: ['#ffe08a', '#57508c', 0.42], city: [0.74, 0.12, 0.35, 0.3], ball: '#e8762c', seam: '#2a1712', dot: 0xffffff, hit: 0x1dffe4,
     },
   },
   flip: {
@@ -48,14 +48,15 @@ export const VERSIONS = {
     },
   },
   pop: {
-    night: pop, name: 'Pop Shot', lead: 'Tap to pop the ball up, tap again to flip up and hit it. Hit it high to go long, low to go short.',
+    night: pop, name: 'Pop Shot', lead: 'Tap to pop the ball up, tap again to flip up and hit it. Hit it high to go long, low to go short.', rolls: true, // rolls: with the ball the two side buttons roll the car, next to the one that shoots
     pads: ['Roll', 'Pop', 'Roll'],
     how: [['Shoot', 'With the ball, tap once and it pops up over your car. Tap again and you flip up and hit it at the hoop.'],
       ['Set the distance', 'The higher the ball is when you hit it, the further it goes. The ring runs out and comes back with it, so you get two chances. It turns gold on the hoop.'],
       ['Change your mind', 'Leave the ball alone and it drops back onto your car.'],
-      ['Roll shot', 'Hit it with a roll and it goes round that way, then curls back to the ring.'],
+      ['Fade', 'Turn as you hit it and the ball fades to that side. The ring shows how far.'],
+      ['Roll with the ball', 'The two Roll buttons only roll the car, to get away from somebody. The ball stays yours, on the car or up in the air. Wait a moment before the next one.'],
       ['Watch out', 'While the ball is low over your car a rival can flip and swat it. Hit it toward a team-mate to pass.']],
-    keys: [], teams: [['Splash', 0x1a86ff], ['Punch', 0xff4b5c]], css: { night: '#123a6b', sun: '#ffe14d', ink: '#123a6b' },
+    keys: [['Roll with the ball', 'Q or E', 'Roll', '<span data-pad="left"></span> or <span data-pad="right"></span>']], teams: [['Splash', 0x1a86ff], ['Punch', 0xff4b5c]], css: { night: '#123a6b', sun: '#ffe14d', ink: '#123a6b' },
     look: {
       sky: [[0, '#1c6fd0'], [0.3, '#4aa5ee'], [0.46, '#a9dcfa'], [0.52, '#e9f7ff'], [0.56, '#9ccbe6'], [1, '#5f93bd']], stars: 0, cloud: 'rgba(255,255,255,.75)',
       orb: [300, 130, '#ffffff', '#fffbe0', '255,250,215', 16], fog: 0xbfe2f5, hemi: [0xe6f4ff, 0x9a9a8c, 1.6], sun: [0xfff3d6, 2.7, -20, 62, 30], env: 0.7, exposure: 0.86,

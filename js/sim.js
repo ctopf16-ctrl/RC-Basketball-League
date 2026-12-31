@@ -98,12 +98,12 @@ export class Match {
         id: this.cars.length, team: t, slot: i, human, bot: human ? null : { mode: '', t: 0, seed: this.rand() },
         p: V(), v: V(), f: V(1), u: V(0, 1), w: 0, grounded: true, speed: 0,
         prev: { p: V(), f: V(), u: V() }, drifting: false, stun: 0,
-        noCatch: 0, safe: 0, was: false, fire: -1, aim: 0.5, back: false, bend: null, // bend: thumb steering, -1 left to 1 right, null if the tyres are worked one by one
+        noCatch: 0, safe: 0, was: false, fire: -1, aim: 0.5, back: false, bend: null, sentX: 0, sentZ: 0, // sentX, sentZ: where the ball was when the tyres were let go. bend: thumb steering, -1 left to 1 right, null if the tyres are worked one by one
          shotT: 9, tumble: 9, bumpT: 9, driftT: 9,
         flip: { t: 9, side: 0, back: false, chain: 0, buf: 0, turn: 0, hit: false, leap: 0, shot: false }, // side: -1 left, 0 both, 1 right. shot: this flip hit the ball in Pop Shot
         arms: [0, 1].map(() => ({ th: 0, prev: 0, state: 'down', q: 0, om: 0, press: 0, rest: 0, t: 9, was: false, buf: 0, thrown: false })), // left, right
         stats: { pts: 0, shots: 0, makes: 0, threes: 0, steals: 0, blocks: 0, assists: 0, dunks: 0 },
-        ...(this.dunks && { dunk: dunk.fresh() }), ...(shot === 'aim' && { dodge: { was: false, buf: 0, side: 0, rest: 0, tap: 0, t: 0 } }), // tap: the one tyre that is being pressed, t: for how long
+        ...(this.dunks && { dunk: dunk.fresh() }), ...(['aim', 'pop'].includes(shot) && { dodge: { was: false, buf: 0, side: 0, rest: 0, tap: 0, t: 0 } }), // tap: the one tyre that is being pressed, t: for how long
       });
     }
     this.ball = { ...(this.dunks && { oop: null }), p: V(0, 9), v: V(), prev: V(), holder: null, last: null, lastPass: null, shot: null, pop: null, holdT: 0, from: V(), stuck: 0, freeT: 9 }; // pop: popped up by this car and still its ball
@@ -239,20 +239,17 @@ export class Match {
     v.k = steered ? c.bend * THROW.steerCurl : both ? 0 : -side * THROW.hookCurl; // steered: leaves toward your thumb and keeps bending that way
     return v;
   }
-  // Flip Shot and Pop Shot: `way` is 1 over the nose, -1 over the tail. With a `yaw`, a one-tyre Pop Shot
-  // goes round to that side and curls back, landing where a straight one would.
-  curl(c, side, way, out, lift, yaw) {
-    const right = cross(c.f, c.u), up = norm(V(c.u.x, c.u.y + 1.001, c.u.z)), v = V(0, min(0, c.v.y) * 0.5, 0), a = side * yaw; add(v, up, lift);
-    const t = side ? this.landing(this.ball.p, v)?.t || 1.5 : 1, o = side ? out * yaw / sin(yaw) : out;
-    add(v, c.f, o * cos(a) * way); add(v, right, o * sin(a) * way); v.k = side ? -2 * a / t : 0; return v;
+  // Flip Shot and Pop Shot: straight out over the nose (way: 1) or the tail (-1).
+  toss(c, way, out, lift) {
+    const up = norm(V(c.u.x, c.u.y + 1.001, c.u.z)), v = V(0, min(0, c.v.y) * 0.5, 0); add(v, up, lift); add(v, c.f, out * way); v.k = 0; return v;
   }
   flipThrow(c, back = c.back) { // dead straight, whichever tyres you flip with
     const way = back ? -1 : 1, sp = max(0, dot(c.v, c.f) * way);
-    return this.curl(c, 0, way, FLIPSHOT.out + FLIPSHOT.outSpeed * sp, FLIPSHOT.up + FLIPSHOT.upSpeed * sp, 0);
+    return this.toss(c, way, FLIPSHOT.out + FLIPSHOT.outSpeed * sp, FLIPSHOT.up + FLIPSHOT.upSpeed * sp);
   }
-  popThrow(c, side = 0) {
-    const h = clamp((this.ball.p.y - c.p.y - 2.2) / (POPSHOT.top - 2.2), 0, 1);
-    return this.curl(c, side, 1, POPSHOT.out + POPSHOT.carry * dot(c.v, c.f), lerp(POPSHOT.low, POPSHOT.high, h), POPSHOT.yaw);
+  popThrow(c) { // leaves straight, and fades to the side the car is turning to
+    const h = clamp((this.ball.p.y - c.p.y - 2.2) / (POPSHOT.top - 2.2), 0, 1), v = this.toss(c, 1, POPSHOT.out + POPSHOT.carry * dot(c.v, c.f), lerp(POPSHOT.low, POPSHOT.high, h));
+    v.k = POPSHOT.fade * clamp(c.w / POPSHOT.fullTurn, -1, 1); return v;
   }
   // The throw this car would make right now, or null if it isn't lining one up.
   preview(c) {
@@ -281,7 +278,13 @@ export class Match {
     const b = this.ball, used = c.arms.map(a => a.thrown && a.t < 0.2 ? a.sent : null), both = used[0] !== null && used[1] !== null;
     for (const a of c.arms) a.thrown = false;
     if (both && this.size > 1 && !this.practice && max(c.arms[0].press, c.arms[1].press) < THROW.tapTime) { this.pass(c); return; }
-    this.launch(c, this.throwOf(c, used), { hook: c.bend !== null ? abs(c.bend) > 0.5 : !both });
+    const v = this.throwOf(c, used); this.settle(v, c.sentX - b.p.x, c.sentZ - b.p.z); this.launch(c, v, { hook: c.bend !== null ? abs(c.bend) > 0.5 : !both });
+  }
+  // The car drives on in the moment between letting go and the ball leaving. This moves the landing by dx, dz to make up for it, so
+  // the shot comes down where it pointed when you let go, however fast you were going.
+  settle(v, dx, dz) {
+    const l = this.landing(this.ball.p, v); if (!l) return;
+    const a = (v.k || 0) * l.t, s = a ? sin(a) / v.k : l.t, o = a ? (1 - cos(a)) / v.k : 0, q = s * s + o * o; v.x += (dx * s + dz * o) / q; v.z += (dz * s - dx * o) / q; // landing(), the other way round
   }
   launch(c, v, how) { // how: { hook, flip, back, pop }, only used to name the shot
     const b = this.ball, a = this.aim(c);
@@ -299,10 +302,10 @@ export class Match {
   }
   // Pop Shot: up it goes. It stays over the car, and drops back into the cradle if you leave it.
   popUp(c) { const b = this.ball, safe = c.safe; this.drop(0); b.pop = c; b.last = c; b.v.y = POPSHOT.up + max(0, c.v.y); b.v.k = 0; c.safe = safe; this.emit('pop', { car: c }); }
-  popShot(c, side, inp) {
-    const b = this.ball, v = this.popThrow(c, side), mate = this.mateAhead(c, v, inp), h = b.p.y - c.p.y;
-    this.startFlip(c, side, 0, true); c.flip.hit = true; c.flip.leap = max(0, h - 3);
-    if (mate) this.pass(c, mate); else this.launch(c, v, { hook: !!side, pop: true });
+  popShot(c, inp) {
+    const b = this.ball, v = this.popThrow(c), mate = this.mateAhead(c, v, inp), h = b.p.y - c.p.y;
+    this.startFlip(c, 0, 0, true); c.flip.hit = true; c.flip.leap = max(0, h - 3);
+    if (mate) this.pass(c, mate); else this.launch(c, v, { hook: abs(v.k) > POPSHOT.fade / 2, pop: true });
     this.emit('smack', { car: c, h });
   }
   // A flip that points at a team-mate and not at the hoop is a pass.
@@ -370,11 +373,13 @@ export class Match {
 
   // Long Shot, with the ball: roll to a side or jump forward and keep it. inp.roll: -1 left, 0 forward, 1 right, or nothing.
   // A quick tap of one tyre is a roll as well. Returns true at the moment such a tap ends, so that it doesn't throw the ball.
+  // Pop Shot: only the two rolls, as soon as one tyre is pressed, also while the ball is up in the air over the car.
   dodge(c, inp, dt) {
-    const D = c.dodge, F = c.flip, held = this.ball.holder === c, want = inp.roll != null, [l, r] = [!!inp.left, !!inp.right], fresh = (l && !c.arms[0].was) || (r && !c.arms[1].was); let tapped = false;
+    const D = c.dodge, F = c.flip, pop = this.shot === 'pop', held = pop ? this.owner === c : this.ball.holder === c, want = inp.roll != null && !(pop && held && !inp.roll), [l, r] = [!!inp.left, !!inp.right], fresh = (l && !c.arms[0].was) || (r && !c.arms[1].was); let tapped = false;
     D.rest = max(0, D.rest - dt); D.buf = max(0, D.buf - dt);
     if (want && !D.was) { if (held) Object.assign(D, { side: inp.roll, buf: FLIP.buffer }); else Object.assign(F, { want: inp.roll, buf: FLIP.buffer }); } D.was = want;
-    if (!held || inp.aim == null || (l && r)) D.tap = 0; else if (fresh) Object.assign(D, { tap: l ? -1 : 1, t: 0 });
+    if (pop) { if (held && fresh && l !== r) Object.assign(D, { side: l ? -1 : 1, buf: FLIP.buffer }); }
+    else if (!held || inp.aim == null || (l && r)) D.tap = 0; else if (fresh) Object.assign(D, { tap: l ? -1 : 1, t: 0 });
     else if (D.tap) { D.t += dt; if (!l && !r) { if (D.t < DODGE.tap) { Object.assign(D, { side: D.tap, buf: FLIP.buffer }); tapped = true; } D.tap = 0; } }
     if (!D.buf || D.rest || !held || c.stun > 0 || c.fire >= 0 || F.t < FLIP.time + FLIP.rest || !(c.grounded || high(c.p) < 2.6)) return tapped;
     for (const a of c.arms) if (a.state === 'up') Object.assign(a, { state: 'lower', q: 0 }); // out of a shot: the ball stays on board
@@ -402,7 +407,7 @@ export class Match {
           const to = ARM.top * (0.3 + 0.7 * c.aim); a.th += clamp(to - a.th, -9 * dt, ARM.top / ARM.ready * dt); a.om = 0; a.q = c.aim;
         } else { a.om = a.th < ARM.top ? ARM.top / ARM.raiseTime : 0; a.th = min(ARM.top, a.th + a.om * dt); a.q = a.th / ARM.top; } // computer drivers sweep from low to high
         // `sent` keeps the aim: the tyre can be round and home before the ball leaves
-        if (!want || !held) { if (inp.aim != null) a.q = c.aim; Object.assign(a, { state: 'whip', t: 0, om: ARM.whip + ARM.whipPower * a.q, thrown: held, sent: a.q }); if (held && c.fire < 0) c.fire = ARM.grace; }
+        if (!want || !held) { if (inp.aim != null) a.q = c.aim; Object.assign(a, { state: 'whip', t: 0, om: ARM.whip + ARM.whipPower * a.q, thrown: held, sent: a.q }); if (held && c.fire < 0) { c.fire = ARM.grace; c.sentX = b.p.x; c.sentZ = b.p.z; } }
       } else if (a.state === 'lower') {
         a.th = max(0, a.th - ARM.lower * dt); if (!a.th) Object.assign(a, { state: 'down', om: 0 });
       } else if (a.state === 'whip') {
@@ -410,7 +415,8 @@ export class Match {
         if (a.th >= PI) Object.assign(a, { state: 'down', th: 0, q: 0, om: 0, rest: ARM.recover }); // the car is the same either way up
       }
     });
-    if (!held && edge) {
+    if (this.shot === 'pop' && trick) { if (inp.left && inp.right && edge) { F.buf = FLIP.buffer; F.want = 0; } } // one tyre alone rolls the car, see dodge()
+    else if (!held && edge) {
       // the second tyre a moment after the first turns a side roll into a straight flip
       if (F.t < 0.09 && F.side && edge === (F.side < 0 ? 2 : 1)) { F.side = 0; F.turn = 0; this.whipFor(c); }
       else { F.buf = FLIP.buffer; F.want = edge === 3 ? 0 : edge === 1 ? -1 : 1; }
@@ -420,7 +426,7 @@ export class Match {
     if (F.buf > 0 && F.t >= FLIP.time + FLIP.rest && live) {
       if (this.dunks) dunk.press(this, c, F.want, inp); else if (!trick) this.startFlip(c, F.want, inp.throttle);
       else if (this.shot === 'flip') this.flipShot(c, F.want, inp);
-      else if (b.pop === c) this.popShot(c, F.want, inp);
+      else if (b.pop === c) this.popShot(c, inp);
       else { F.buf = 0; if (inp.pass) this.pass(c); else this.popUp(c); }
     }
     if (c.fire >= 0) { c.fire -= dt; if (!held) c.fire = -1; else if (c.fire < 0) this.fling(c); }

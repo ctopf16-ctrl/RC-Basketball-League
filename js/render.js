@@ -9,7 +9,7 @@ import { Night, nightLook, panes, giveWay, seeThrough } from '../night/stage.js'
 import { Props } from './props.js';
 import { button, flight, ahead, cutter, open } from './dunk.js';
 
-const { sin, cos, PI, max, min, abs, hypot, exp } = Math;
+const { sin, cos, PI, max, min, abs, hypot, exp, round } = Math;
 const mix = (a, b, t) => a + (b - a) * t;
 const ease = (t, len) => { const k = min(1, t / len); return k * k * (3 - 2 * k); };
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
@@ -108,6 +108,7 @@ class Sparks { // one pooled point cloud for all effects
   step(dt) { for (let i = 0; i < this.n; i++) { const d = this.d[i]; if (d.life <= 0) { this.s[i] = 0; continue; } d.life -= dt; const k = i * 3, f = exp(-d.drag * dt); d.v[1] -= d.g * dt; for (let j = 0; j < 3; j++) { d.v[j] *= f; this.p[k + j] += d.v[j] * dt; } if (this.p[k + 1] < 0.1) { this.p[k + 1] = 0.1; d.v[1] *= -0.3; } const t = max(0, d.life / d.max); this.c[i * 4 + 3] = min(1, t * 2); this.s[i] = d.size * (0.4 + 0.6 * t); } for (const a of ['position', 'aColor', 'aSize']) this.g.attributes[a].needsUpdate = true; }
 }
 
+const LINE = { from: 0.72 }; // Long Shot: where the dotted line starts, as a share of the time the ball takes to get to the top
 const WALLCAM = { near: 15, gap: 4, look: 11, out: 20 }; // the camera when you are up a wall: never closer to the car than this, this far off the wall, looking this far ahead of the car. out: how far past the wall the ball camera may go
 export class Stage {
   constructor(el, mobile, look) {
@@ -133,7 +134,9 @@ export class Stage {
     // where the ball will come down (a ring on the floor and a see-through ball at rim height), in Flip Shot and Pop Shot. Gold when that is the hoop.
     this.land = new T.Group(); const lm = this.landM = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, depthWrite: false, depthTest: false, toneMapped: false }); // drawn over everything, so the ramp and the car never hide it
     this.land.add(new T.Mesh(new T.RingGeometry(1.75, 2.35, 40).rotateX(-PI / 2), lm), new T.Mesh(new T.CircleGeometry(0.5, 20).rotateX(-PI / 2), lm)); this.land.children.forEach(q => { q.renderOrder = 5; }); this.beam = new T.Mesh(new T.CylinderGeometry(0.1, 0.1, 1, 6).translate(0, 0.5, 0), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, depthWrite: false })); this.land.add(this.beam); this.ghost = new T.Mesh(new T.SphereGeometry(BALL.radius, 20, 14).translate(0, HOOP.y, 0), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5, depthWrite: false, toneMapped: false })); this.land.add(this.ghost); this.land.visible = false; s.add(this.land);
-    const dots = this.dots = new T.InstancedMesh(new T.SphereGeometry(0.17, 8, 6), new T.MeshBasicMaterial({ color: 0xffffff }), 72); dots.frustumCulled = false; dots.visible = false; this.dotUp = new T.Color(1, 1, 1); this.dotFloor = new T.Color(0x3a1f6b); for (let i = 0; i < 72; i++) dots.setColorAt(i, this.dotUp); s.add(dots);
+    // Long Shot: a bright circle on the wall, where the shot is going to hit it
+    const hm = (opacity) => new T.MeshBasicMaterial({ color: new T.Color(k.hit || 0xffffff).multiplyScalar(k.night ? 2.4 : 1), transparent: true, opacity, depthWrite: false, depthTest: false, side: T.DoubleSide, toneMapped: false }); this.hit = new T.Group(); this.hit.add(new T.Mesh(new T.RingGeometry(1.05, 1.5, 40), hm(1)), new T.Mesh(new T.CircleGeometry(1.05, 32), hm(0.4))); this.hit.children.forEach(q => { q.renderOrder = 5; }); this.hit.visible = false; s.add(this.hit);
+    const dots = this.dots = new T.InstancedMesh(new T.SphereGeometry(0.17, 8, 6), new T.MeshBasicMaterial({ color: 0xffffff }), 72); dots.frustumCulled = false; dots.visible = false; this.dotUp = new T.Color(1, 1, 1); for (let i = 0; i < 72; i++) dots.setColorAt(i, this.dotUp); s.add(dots);
     this.arrow = new T.Mesh(new T.ConeGeometry(0.42, 0.8, 4).rotateX(PI), new T.MeshBasicMaterial({ color: 0xffffff, toneMapped: false })); this.arrow.visible = false; s.add(this.arrow);
     // a chevron round your car. Chase camera: on the floor, points at the ball, or at your hoop once you have it. Ball camera: always at the car's nose, on walls too
     const w = new T.Shape(); [[-1.15, -0.55], [0, 0.55], [1.15, -0.55], [1.15, 0.15], [0, 1.25], [-1.15, 0.15]].forEach(([x, y], i) => i ? w.lineTo(x, y) : w.moveTo(x, y)); w.closePath();
@@ -290,13 +293,25 @@ export class Stage {
     this.nets.forEach((n, i) => { if (this.kick[i] > 0.01) { this.kick[i] *= exp(-3.2 * dt); n.userData.shape(this.kick[i] * abs(cos(this.t * 11))); } });
     this.cheer = max(0, this.cheer - dt * 0.33); this.fans.forEach((g, i) => { g.position.y = abs(sin(this.t * (3 + this.cheer * 7) + i * 1.7)) * (0.12 + this.cheer * 1.0); });
     // aiming arc
-    // only the first part of the flight is drawn: judging the rest is the skill
-    // a steered shot also marks the floor under it, so the bend shows even when the arc leaves the screen
+    // only part of the flight is drawn: judging the rest is the skill. In Long Shot it starts a little before the top, so it is never in front of the hoop
+    // from right above the car, and if the ball is going to hit the wall it goes on to there and ends in a circle
     const way = m.dunks ? this.jumping(m, me, opt) : null;
     const D = this.dots, up = m.raised(me), fly = m.dunks ? null : opt.aim && !opt.menu && m.phase === 'play' ? m.preview(me) : null, trick = m.shot !== 'aim', aiming = !!fly && !(trick && b.holder === me && b.holdT < 0.2); D.visible = aiming || !!way;
-    if (aiming) { const v = { ...fly }, bend = !trick && me.bend !== null, p = { x: bx, y: by, z: bz }, o = new T.Object3D(), n = opt.line ? 36 : 26; D.count = bend ? n * 2 : n; D.material.color.set(trick || (up[0] !== null && up[1] !== null) ? this.k.dot : 0xffd166); for (let i = 0; i < n; i++) { for (let q = 0; q < 4; q++) moveBall(p, v, 1 / 60); o.position.set(p.x, p.y, p.z); o.scale.setScalar(opt.line ? 1.3 : 1.7 - i * 0.04); o.updateMatrix(); D.setMatrixAt(i, o.matrix); D.setColorAt(i, this.dotUp); if (bend) { o.position.y = 0.12 + floorAt(COURT, p.x, p.z); o.scale.set(3, 0.12, 3); o.updateMatrix(); D.setMatrixAt(n + i, o.matrix); D.setColorAt(n + i, this.dotFloor); } } D.instanceColor.needsUpdate = true; D.instanceMatrix.needsUpdate = true; }
-    // the ring where it comes back down to the rim: always in Flip Shot and Pop Shot, and in Long Shot while learning
-    const G = this.land, l = aiming && (trick || opt.line || opt.ring) ? m.landing(b.p, fly) : null; G.visible = !!l; this.good = !!way?.good;
+    this.hit.visible = false; let wall = false;
+    if (aiming) {
+      const v = { ...fly }, p = { x: bx, y: by, z: bz }, o = new T.Object3D(), last = opt.line ? 36 : 26, from = trick ? 0 : round(v.y / BALL.gravity * LINE.from * 15), l = trick ? null : m.landing(p, fly), into = this.scores(l, me), pts = [];
+      let look = !trick; // still on its way to the wall: nothing else touched yet, and not already down through the hoop
+      for (let i = 0; !wall && (i < last || (look && i < 90)); i++) {
+        for (let q = 0; q < 4 && !wall; q++) { const h = moveBall(p, v, 1 / 60); if (look && into && (i * 4 + q) / 60 > l.t) look = false; if (look && h) { if (h.hit === 'wall') wall = true; look = false; } }
+        if (i >= from && !wall) pts.push([p.x, p.y, p.z, i]);
+      }
+      if (wall) { const n = shell(p, {}), d = n.d - 0.12; this.hit.visible = true; this.hit.position.set(p.x - n.x * d, p.y - n.y * d, p.z - n.z * d); this.hit.lookAt(p.x + n.x, p.y + n.y, p.z + n.z); this.hit.scale.setScalar(1 + max(0, hypot(p.x - bx, p.z - bz) - 20) * 0.012); }
+      const n = D.count = min(72, wall ? pts.length : pts.filter((q) => q[3] < last).length); D.material.color.set(trick || (up[0] !== null && up[1] !== null) ? this.k.dot : 0xffd166);
+      for (let i = 0; i < n; i++) { const [x, y, z, at] = pts[i]; o.position.set(x, y, z); o.scale.setScalar(opt.line ? 1.3 : max(1, 1.7 - at * 0.04)); o.updateMatrix(); D.setMatrixAt(i, o.matrix); D.setColorAt(i, this.dotUp); }
+      D.instanceColor.needsUpdate = true; D.instanceMatrix.needsUpdate = true;
+    }
+    // the ring and the see-through ball where it comes back down to the rim: always in Flip Shot and Pop Shot. In Long Shot only the ball, while learning, and not if the shot hits the wall before that
+    const G = this.land, l = aiming && (trick || opt.line || opt.ring) ? m.landing(b.p, fly) : null; G.visible = !!l && !(wall && !this.scores(l, me)); G.children[0].visible = G.children[1].visible = this.beam.visible = trick; this.good = !!way?.good;
     if (l) { const { x, z } = within(COURT, l.x, l.z, 1), up = floorAt(COURT, x, z), good = this.scores(l, me); this.good = good; G.position.set(x, 0.14 + up, z); this.ghost.position.y = -up; this.landM.color.set(good ? 0xffc21a : this.k.dot); this.ghost.material.color.copy(this.landM.color); this.ghost.material.opacity = good ? 0.8 : 0.38; this.beam.material.color.copy(this.landM.color); this.beam.scale.y = HOOP.y - up; const far = 1 + max(0, hypot(x - bx, z - bz) - 15) * 0.012; G.children[0].scale.setScalar(far * (good ? 1.3 + sin(this.t * 24) * 0.12 : 1)); }
     // a marker over whoever has the ball
     const h = m.owner; this.arrow.visible = !!h && h !== me && !opt.menu; if (h) { this.arrow.position.set(h.p.x, h.p.y + 4.4 + sin(this.t * 6) * 0.2, h.p.z); this.arrow.rotation.y = this.t * 3; this.arrow.material.color.set(TEAMS[h.team].color);

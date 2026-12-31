@@ -293,26 +293,25 @@ export class Stage {
     this.nets.forEach((n, i) => { if (this.kick[i] > 0.01) { this.kick[i] *= exp(-3.2 * dt); n.userData.shape(this.kick[i] * abs(cos(this.t * 11))); } });
     this.cheer = max(0, this.cheer - dt * 0.33); this.fans.forEach((g, i) => { g.position.y = abs(sin(this.t * (3 + this.cheer * 7) + i * 1.7)) * (0.12 + this.cheer * 1.0); });
     // aiming arc
-    // only part of the flight is drawn: judging the rest is the skill. In Long Shot it starts a little before the top, so it is never in front of the hoop
-    // from right above the car, and if the ball is going to hit the wall it goes on to there and ends in a circle
+    // Flip Shot and Pop Shot: only the first part of the flight is drawn. Long Shot: it starts a little before the top, so it is never in front of the hoop from
+    // right above the car, and goes on to the first thing the ball touches: the floor, the wall (a bright circle there) or the basket
     const way = m.dunks ? this.jumping(m, me, opt) : null;
     const D = this.dots, up = m.raised(me), fly = m.dunks ? null : opt.aim && !opt.menu && m.phase === 'play' ? m.preview(me) : null, trick = m.shot !== 'aim', aiming = !!fly && !(trick && b.holder === me && b.holdT < 0.2); D.visible = aiming || !!way;
-    this.hit.visible = false; let wall = false;
+    this.hit.visible = false; let wall = false, end = null; // end: Long Shot, where the line stops
     if (aiming) {
-      const v = { ...fly }, p = { x: bx, y: by, z: bz }, o = new T.Object3D(), last = opt.line ? 36 : 26, from = trick ? 0 : round(v.y / BALL.gravity * LINE.from * 15), l = trick ? null : m.landing(p, fly), into = this.scores(l, me), pts = [];
-      let look = !trick; // still on its way to the wall: nothing else touched yet, and not already down through the hoop
-      for (let i = 0; !wall && (i < last || (look && i < 90)); i++) {
-        for (let q = 0; q < 4 && !wall; q++) { const h = moveBall(p, v, 1 / 60); if (look && into && (i * 4 + q) / 60 > l.t) look = false; if (look && h) { if (h.hit === 'wall') wall = true; look = false; } }
-        if (i >= from && !wall) pts.push([p.x, p.y, p.z, i]);
+      const v = { ...fly }, p = { x: bx, y: by, z: bz }, o = new T.Object3D(), last = trick ? (opt.line ? 36 : 26) : 90, from = trick ? 0 : round(v.y / BALL.gravity * LINE.from * 15), l = trick ? null : m.landing(p, fly), into = this.scores(l, me), pts = [];
+      for (let i = 0; i < last && !end; i++) {
+        for (let q = 0; q < 4 && !end; q++) { const h = moveBall(p, v, 1 / 60); if (trick) continue; if (h) { end = p; wall = h.hit === 'wall'; } else if (into && (i * 4 + q + 1) / 60 >= l.t) end = p; }
+        if (i >= from && !end) pts.push([p.x, p.y, p.z, i]);
       }
       if (wall) { const n = shell(p, {}), d = n.d - 0.12; this.hit.visible = true; this.hit.position.set(p.x - n.x * d, p.y - n.y * d, p.z - n.z * d); this.hit.lookAt(p.x + n.x, p.y + n.y, p.z + n.z); this.hit.scale.setScalar(1 + max(0, hypot(p.x - bx, p.z - bz) - 20) * 0.012); }
-      const n = D.count = min(72, wall ? pts.length : pts.filter((q) => q[3] < last).length); D.material.color.set(trick || (up[0] !== null && up[1] !== null) ? this.k.dot : 0xffd166);
+      const n = D.count = min(72, pts.length); D.material.color.set(trick || (up[0] !== null && up[1] !== null) ? this.k.dot : 0xffd166);
       for (let i = 0; i < n; i++) { const [x, y, z, at] = pts[i]; o.position.set(x, y, z); o.scale.setScalar(opt.line ? 1.3 : max(1, 1.7 - at * 0.04)); o.updateMatrix(); D.setMatrixAt(i, o.matrix); D.setColorAt(i, this.dotUp); }
       D.instanceColor.needsUpdate = true; D.instanceMatrix.needsUpdate = true;
     }
-    // the ring and the see-through ball where it comes back down to the rim: always in Flip Shot and Pop Shot. In Long Shot only the ball, while learning, and not if the shot hits the wall before that
+    // the ring and the see-through ball where it comes back down to the rim: always in Flip Shot and Pop Shot. In Long Shot only the ball, while learning: at the end of the line, unless that is a wall
     const G = this.land, l = aiming && (trick || opt.line || opt.ring) ? m.landing(b.p, fly) : null; G.visible = !!l && !(wall && !this.scores(l, me)); G.children[0].visible = G.children[1].visible = this.beam.visible = trick; this.good = !!way?.good;
-    if (l) { const { x, z } = within(COURT, l.x, l.z, 1), up = floorAt(COURT, x, z), good = this.scores(l, me); this.good = good; G.position.set(x, 0.14 + up, z); this.ghost.position.y = -up; this.landM.color.set(good ? 0xffc21a : this.k.dot); this.ghost.material.color.copy(this.landM.color); this.ghost.material.opacity = good ? 0.8 : 0.38; this.beam.material.color.copy(this.landM.color); this.beam.scale.y = HOOP.y - up; const far = 1 + max(0, hypot(x - bx, z - bz) - 15) * 0.012; G.children[0].scale.setScalar(far * (good ? 1.3 + sin(this.t * 24) * 0.12 : 1)); }
+    if (l) { const { x, z } = within(COURT, l.x, l.z, 1), up = floorAt(COURT, x, z), good = this.scores(l, me); this.good = good; G.position.set(x, 0.14 + up, z); this.ghost.position.y = -up; if (end && !good) { G.position.set(end.x, end.y - HOOP.y, end.z); this.ghost.position.y = 0; } this.landM.color.set(good ? 0xffc21a : this.k.dot); this.ghost.material.color.copy(this.landM.color); this.ghost.material.opacity = good ? 0.8 : 0.38; this.beam.material.color.copy(this.landM.color); this.beam.scale.y = HOOP.y - up; const far = 1 + max(0, hypot(x - bx, z - bz) - 15) * 0.012; G.children[0].scale.setScalar(far * (good ? 1.3 + sin(this.t * 24) * 0.12 : 1)); }
     // a marker over whoever has the ball
     const h = m.owner; this.arrow.visible = !!h && h !== me && !opt.menu; if (h) { this.arrow.position.set(h.p.x, h.p.y + 4.4 + sin(this.t * 6) * 0.2, h.p.z); this.arrow.rotation.y = this.t * 3; this.arrow.material.color.set(TEAMS[h.team].color);
       // it jumps and turns gold when a flip from here would take the ball

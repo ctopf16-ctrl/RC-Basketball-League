@@ -15,12 +15,12 @@ function setup(o) { const m = new Match({ size: 1, skill: 1, seed: 5, allBots: t
 function alone(o, x, z, secs = 14) { const m = setup({ practice: true, allBots: false, humans: [], ...o }), [c] = m.cars; c.bot = {}; put(c, x, z); m.grab(c); for (let t = 0; t < secs; t += STEP) { m.step(idle); for (const e of m.events.splice(0)) if (e.type === 'basket') return { t, pts: e.pts }; } return null; }
 
 test('they know beforehand when the slam will be there', () => {
-  for (const [d, n] of [[34, 0], [22, 0], [14, 0], [30, 1]]) {
-    const m = setup({ shot: 'jump', practice: true }), [c] = m.cars, h = HOOPS[0]; put(c, h.x - d, 0, 15); c.p.y = 1.1; c.v.y = JUMP.high; c.grounded = false; m.grab(c); c.bot = null;
-    const { from } = slot(d, 0, 1.1, 15, JUMP.high, n); let real = 9, left = n; for (let t = 0; t < 2 && real > 8; t += STEP) { const go = left > 0 && t > 0.1; if (go) left--; m.step({ steer: 0, throttle: 1, left: go, right: go }); if (inReach(m, c) && (!n || t > 0.58)) real = t; }
+  for (const [d, n] of [[32, 0], [22, 0], [14, 0], [30, 1]]) {
+    const m = setup({ shot: 'jump', practice: true }), [c] = m.cars, h = HOOPS[0]; put(c, h.x - d, 0, 15); c.p.y = 1.1; c.v.y = JUMP.high; c.dunk.hop = JUMP.gravity; c.grounded = false; m.grab(c); c.bot = null;
+    const { from } = slot(d, 0, 1.1, 15, JUMP.high, n, 0, JUMP.gravity); let real = 9, left = n; for (let t = 0; t < 2 && real > 8; t += STEP) { const go = left > 0 && t > 0.1; if (go) left--; m.step({ steer: 0, throttle: 1, left: go, right: go }); if (inReach(m, c) && (!n || t > 0.58)) real = t; }
     assert.ok(Math.abs(from - real) < 0.08, `from ${d} with ${n}: said ${from}, was ${real}`);
   }
-  assert.equal(slot(60, 0, 1.1, 15, JUMP.high).len, 0); assert.equal(slot(28, 0, 1.1, 15, JUMP.low).len, 0);
+  assert.equal(slot(60, 0, 1.1, 15, JUMP.high, 0, 0, JUMP.gravity).len, 0); assert.equal(slot(28, 0, 1.1, 15, JUMP.low, 0, 0, JUMP.gravity).len, 0);
 });
 test('alone with the ball every level gets a slam in soon, on every court', () => {
   for (const shot of ['jump', 'ramp']) for (const { id } of COURTS) for (const skill of [0, 2]) { const got = alone({ shot, skill, court: id, seed: 3 }, -18, 14, 20); assert.ok(got, `${shot} on ${id}, level ${skill}: nothing in 20 s`); }

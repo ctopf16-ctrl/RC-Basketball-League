@@ -1,5 +1,5 @@
 // Game simulation. No rendering in here, so it also runs in Node for tests.
-import { CAR, ARM, FLIP, DODGE, SCOOP, THROW, FLIPSHOT, POPSHOT, DUNK, JUMP, RAMPS, BALL, WORLD, RESTART, COURT, HOOP } from './config.js';
+import { CAR, ARM, FLIP, DODGE, SCOOP, THROW, FLIPSHOT, POPSHOT, DUNK, RAMPS, BALL, WORLD, RESTART, COURT, HOOP } from './config.js';
 import { think } from './bots.js';
 import { lay, surface, floorAt, free, within } from '../courts/roof.js';
 import * as dunk from './dunk.js';
@@ -480,11 +480,11 @@ export class Match {
     // most of the momentum comes round with the nose, so a turn is a turn and not a slide
     if (ground) spin(c.v, cross(c.v, c.u), t * (c.drifting && !flip ? CAR.driftFollow : CAR.follow));
 
-    c.v.y -= G * dt;
+    c.v.y -= (c.dunk ? dunk.pull(c) : G) * dt;
     if (ground) {
       const vn = dot(c.v, n); if (vn < 0) add(c.v, n, -vn);
       const climb = n.y < 0.4 ? clamp((CAR.maxHeight - c.p.y) / 4, 0, 1) : 1; // wall-riding fades out near the top
-      const top = CAR.maxSpeed * (held ? CAR.carrySpeed * (aiming ? CAR.aimSpeed : 1) * (c.dunk?.squat ? JUMP.slow : 1) : 1) * (1 - CAR.cornerSlow * abs(steer) * (c.drifting ? 0 : 1));
+      const top = CAR.maxSpeed * (held ? CAR.carrySpeed * (aiming ? CAR.aimSpeed : 1) * (c.dunk?.squat ? dunk.hopOf(this).slow : 1) : 1) * (1 - CAR.cornerSlow * abs(steer) * (c.drifting ? 0 : 1));
       let v = dot(c.v, c.f), side = V(c.v.x - c.f.x * v, c.v.y - c.f.y * v, c.v.z - c.f.z * v);
       if (flip) { // committed: the flip carries you
       } else if (thr * v < -0.5) v += sign(thr) * min(CAR.brake * dt, abs(v) + 0.5);
@@ -509,7 +509,7 @@ export class Match {
       if (D < CAR.dunkFrom && D > 0.3) { c.v.x = c.v.x * g + (h.x - c.p.x) / D * CAR.dunkPull * dt; c.v.z = c.v.z * g + (h.z - c.p.z) / D * CAR.dunkPull * dt; }
     }
     // a car never carries enough lift to rise past maxHeight
-    c.v.y = min(c.v.y, sqrt(2 * G * max(0, CAR.maxHeight - c.p.y)));
+    c.v.y = min(c.v.y, sqrt(2 * (c.dunk ? dunk.pull(c) : G) * max(0, CAR.maxHeight - c.p.y)));
     const y = c.p.y; add(c.p, c.v, dt);
     // the hoop is solid to cars too, and its net only opens downwards
     if (c.p.y > HOOP.y - 5 && out(HOOPS[endOf(c.p.x, c.p.z)], c.p.x, c.p.z) < 12) {

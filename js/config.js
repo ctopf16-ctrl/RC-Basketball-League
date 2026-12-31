@@ -135,11 +135,12 @@ export const DUNK = {
   leap: 19, leapTime: 0.36, leapPush: 34, // a flip this close to a rival in the air, or to their lob, takes you up to it, in this many seconds and no faster than this along the floor
   swat: 4.1, late: 3,    // ...and this close to the ball it is a block, or this close once they are slamming it
 };
-// Jump Slam and Alley-Oop: hold to squat, let go to jump. Longer is higher.
+// Jump Slam: hold to squat, let go to jump. Longer is higher. (Alley-Oop has its own numbers for this: OOP.hop.)
 export const JUMP = {
-  squat: 0.5,            // seconds to be all the way down
-  low: 17, high: 28.5,   // speed upwards from a tap, and from a full squat
-  carry: 0.5,            // how much of your speed goes along with you
+  squat: 0.28,           // seconds to be all the way down
+  low: 20, high: 33.7,   // speed upwards from a tap, and from a full squat
+  gravity: 42,           // how hard a jump is pulled back down. More of this and more speed upwards is just as high, but quicker
+  carry: 0.74,           // how much of your speed goes along with you: more is further forward
   slow: 0.92,            // speed while squatting
 };
 // Ramp Slam: `from` is how far the edge is from the middle of the hoop, `side` how far round from straight ahead (radians).
@@ -154,6 +155,7 @@ export const RAMPS = {
 };
 // Alley-Oop: Jump Slam with a team-mate. One button jumps, one passes, and one lobs the ball up to the rim for somebody to jump for.
 export const OOP = {
+  hop: { squat: 0.5, low: 17, high: 28.5, gravity: 30, carry: 0.5, slow: 0.92 }, // jumping with the ball: what these mean is under JUMP. The other jumps here use the ordinary gravity
   gravity: 21,           // the lob hangs: how slowly it falls
   front: 7.4, high: 13.8, // where it goes: this far in front of the middle of the hoop, this high. There it stops and hangs
   far: 74,               // a team-mate further from the hoop than this gets an ordinary pass instead

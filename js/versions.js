@@ -67,7 +67,7 @@ export const VERSIONS = {
   jump: {
     type: 'dunk', night: jump, name: 'Jump Slam', lead: 'Your car jumps. Hold to squat, let go to take off, and tap above the rim to slam it.',
     pads: ['Roll', 'Jump', 'Roll'],
-    how: [['Jump', 'With the ball, hold the button and the car squats. Let go and it jumps. A longer hold jumps higher, and your speed carries you forward.'],
+    how: [['Jump', 'With the ball, hold the button and the car squats, all the way down in about a quarter of a second. Let go and it jumps. A longer hold jumps higher, and the faster you drive the further forward you fly.'],
       ['Slam', 'The dots show where you will fly, gold when that reaches the rim. Up there, tap when the rim lights up and the car turns over and drives the ball down.'], POINTS, TRICKS, STOP_IT, PASS],
     keys: [], teams: [['Springs', 0x24cf7a], ['Rockets', 0x8a5cff]], css: { night: '#2c1a52', sun: '#ffd257', ink: '#2c1a52' },
     look: {

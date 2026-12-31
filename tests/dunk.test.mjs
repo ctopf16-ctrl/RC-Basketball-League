@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Match, STEP, HOOPS } from '../js/sim.js';
 import { DUNK, HOOP, THROW } from '../js/config.js';
-import { button, flight, ramps, cutter, open, sides, watches } from '../js/dunk.js';
+import { button, flight, ramps, cutter, open, sides } from '../js/dunk.js';
 import { pack, unpack } from '../net/state.js';
 
 const H = HOOPS[0], idle = { steer: 0, throttle: 0, drift: false, left: false, right: false };
@@ -88,32 +88,33 @@ test('Alley-Oop: both work in mid-air', () => {
 test('Alley-Oop: too far away for a lob, it is a pass', () => {
   const [m, a] = two(100), k = kinds(play(m, (t, c) => c === a ? press(t, 0.3, RIGHT) : {}, 0.6)); assert.ok(k.includes('pass') && !k.includes('lob'), k.join());
 });
-test('Alley-Oop: a rival can go up and knock a lob away, with a small jump and then a big one', () => {
-  let one = 0, two_ = 0; const [m, a, b] = two(40), d = m.cars[2]; Object.assign(d.p, { x: H.x - 12, y: 0.98, z: 3 }); const got = play(m, (t, c) => { if (c === a) return press(t, 0.3, RIGHT); const o = m.ball.oop; if (c !== d || !o) return {}; if (!one && o.t > o.T * 0.8) { assert.equal(button(m, d)[0], 'Block'); one = t; return BOTH; } if (one && !two_ && t > one + 0.12) { assert.equal(button(m, d)[0], 'Block'); two_ = t; return BOTH; } return {}; }, 3);
-  assert.ok(kinds(got).includes('block'), kinds(got).join()); assert.equal(d.stats.blocks, 1); assert.ok(!basket(got));
+test('Alley-Oop: a rival can go up and knock a lob away with one jump, the stick at rest', () => {
+  let went = false; const [m, a] = two(40), d = m.cars[2]; Object.assign(d.p, { x: H.x - 12, y: 0.98, z: 3 }); const got = play(m, (t, c) => { if (c === a) return press(t, 0.3, RIGHT); const o = m.ball.oop; if (c !== d || !o || went || o.t < o.T * 0.8) return {}; assert.equal(button(m, d)[0], 'Block'); went = true; return BOTH; }, 3);
+  assert.ok(kinds(got).includes('block'), kinds(got).join()); assert.equal(d.stats.blocks, 1); assert.ok(!basket(got)); assert.ok(!got.some((e) => e.type === 'flip' && e.car === d && !e.shot));
 });
 // somebody on defence: the other side has the ball at (far, 0), and this car stands at the middle and presses act(t)
 function defence(far, act, secs = 2.5, o = {}) {
   const [m, a] = two(H.x + 50), d = m.cars[2]; Object.assign(a.p, { x: far, y: 0.98, z: 0, ...o.at }); Object.assign(d.p, { x: 0, y: 0.98, z: 0 }); d.f = { x: 1, y: 0, z: 0 }; d.v = { x: o.v || 0, y: 0, z: 0 }; let top = 0, side = 0; const got = play(m, (t, c) => { top = Math.max(top, d.p.y); side = Math.max(side, Math.abs(d.p.z)); a.safe = 0; return c === d ? act(t) : {}; }, secs); return { m, a, d, got, top, side };
 }
-test('Alley-Oop: on defence the middle button is a double jump, straight up, small and then big, with nothing to hold', () => {
-  const tapAt = (...at) => (t) => at.some((q) => t > q && t < q + 0.05) ? BOTH : {}, small = defence(60, tapAt(0.3)), held = defence(60, (t) => t > 0.3 ? BOTH : {}), big = defence(60, tapAt(0.3, 0.6)), more = defence(60, tapAt(0.3, 0.6, 0.8, 1));
-  assert.ok(small.top > 3 && small.top < 6, small.top); assert.ok(Math.abs(held.top - small.top) < 0.01, 'holding it changes nothing'); assert.ok(big.top > HOOP.y + 1 && big.top < 18, big.top); assert.ok(Math.abs(more.top - big.top) < 0.01, 'two jumps, not three');
-  for (const q of [small, big]) { assert.ok(Math.abs(q.d.p.x) < 1 && q.side < 1, `came down at ${q.d.p.x}`); assert.ok(q.d.grounded); }
-  assert.deepEqual(kinds(big.got).filter((k) => k === 'jump' || k === 'leap'), ['jump', 'leap']);
+const tapAt = (...at) => (t) => at.some((q) => t > q && t < q + 0.05) ? BOTH : {}, flips = (q) => q.got.filter((e) => e.type === 'flip' && e.car === q.d && !e.shot);
+test('Alley-Oop: on defence with the stick at rest the middle button is one high jump, straight up, with nothing to hold', () => {
+  const one = defence(60, tapAt(0.3)), held = defence(60, (t) => t > 0.3 ? BOTH : {}); assert.ok(one.top > HOOP.y + 1 && one.top < 18, one.top); assert.ok(Math.abs(held.top - one.top) < 0.01, 'holding it changes nothing');
+  assert.ok(Math.abs(one.d.p.x) < 1 && one.side < 1 && one.d.grounded, `came down at ${one.d.p.x}`); assert.equal(flips(one).length, 0);
+  for (const again of [0.36, 0.4, 0.6, 0.9, 1.2]) { const q = defence(60, tapAt(0.3, again)); assert.ok(Math.abs(q.top - one.top) < 0.01, `again at ${again}: ${q.top}`); assert.equal(kinds(q.got).filter((k) => k === 'jump' || k === 'leap').length, 1, 'no double jump'); assert.equal(flips(q).length, 0); }
+});
+test('Alley-Oop: on defence with the stick pushed the middle button is a flip, forward or back', () => {
+  const go = (stick, v) => defence(60, (t) => ({ ...stick, ...(t > 0.3 && t < 0.35 && BOTH) }), 0.7, { v });
+  for (const stick of [{ throttle: 1 }, { throttle: 0.5 }, { steer: 1 }]) { const q = go(stick, 10); assert.equal(flips(q).length, 1); assert.ok(!flips(q)[0].back && q.d.speed > 30 && q.top < 3, JSON.stringify(stick)); assert.ok(!kinds(q.got).includes('jump')); assert.equal(button(q.m, q.d)[0], 'Flip'); }
+  const back = go({ throttle: -1 }, 0); assert.equal(flips(back).length, 1); assert.ok(flips(back)[0].back && back.d.p.x < -5 && back.top < 3 && !kinds(back.got).includes('jump'));
 });
 test('Alley-Oop: the middle button says Jump while they have it, and Flip for a loose ball or our own', () => {
   const [m, a, b] = two(40), d = m.cars[2]; assert.equal(button(m, d)[0], 'Jump'); assert.equal(button(m, b)[0], 'Flip'); m.pass(a, b); assert.equal(button(m, d)[0], 'Jump'); m.ball.lastPass = null; assert.equal(button(m, d)[0], 'Flip');
   const q = start('jump', 40, 0, { practice: false, size: 2 }); assert.equal(button(q, q.cars[2])[0], 'Flip', 'only in this game');
 });
-test('Alley-Oop: the camera is on the ball when they have it or nobody does, and behind the car when we do', () => {
-  const [m, a, b] = two(40), d = m.cars[2], see = () => [watches(m, a), watches(m, b), watches(m, d)]; assert.deepEqual(see(), [false, false, true]); m.pass(a, b); assert.deepEqual(see(), [false, false, true], 'their pass in the air');
-  m.ball.freeT = 1.3; assert.deepEqual(see(), [true, true, true], 'loose'); m.grab(d); assert.deepEqual(see(), [true, true, false]); m.drop(0.5); m.ball.lastPass = null; assert.deepEqual(see(), [true, true, true]);
+test('Alley-Oop: jumping next to somebody on the ground takes nothing, a roll or a flip takes the ball', () => {
+  const jump = defence(5, (t) => t > 0.3 && t < 0.35 ? BOTH : {}, 1.5), roll = defence(5, (t) => t > 0.3 && t < 0.35 ? RIGHT : {}, 1.5); assert.equal(jump.m.ball.holder, jump.a); assert.ok(!kinds(jump.got).some((k) => k === 'steal' || k === 'block'), kinds(jump.got).join()); assert.ok(kinds(roll.got).includes('steal'), kinds(roll.got).join()); const flip = defence(9, (t) => ({ throttle: 1, ...(t > 0.1 && t < 0.15 && BOTH) }), 1); assert.ok(kinds(flip.got).includes('steal'), kinds(flip.got).join());
 });
-test('Alley-Oop: jumping next to somebody on the ground takes nothing, a roll takes the ball', () => {
-  const jump = defence(5, (t) => t > 0.3 && t < 0.35 ? BOTH : {}, 1.5), roll = defence(5, (t) => t > 0.3 && t < 0.35 ? RIGHT : {}, 1.5); assert.equal(jump.m.ball.holder, jump.a); assert.ok(!kinds(jump.got).some((k) => k === 'steal' || k === 'block'), kinds(jump.got).join()); assert.ok(kinds(roll.got).includes('steal'), kinds(roll.got).join());
-});
-test('Alley-Oop: one tyre just after the other jumps as well, it is no way round to a flip', () => {
+test('Alley-Oop: one tyre just after the other jumps as well, with the stick at rest', () => {
   const q = defence(60, (t) => t > 0.3 && t < 0.36 ? LEFT : t >= 0.36 && t < 0.42 ? BOTH : {}, 0.6); assert.ok(kinds(q.got).includes('jump'), kinds(q.got).join());
 });
 test('Alley-Oop: a pass is flat, straight and quick, and gets there', () => {

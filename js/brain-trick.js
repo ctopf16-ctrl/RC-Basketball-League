@@ -119,7 +119,7 @@ function carryPop(m, c, dt) {
   if (job(k, 'ball') || k.miss === undefined) { roll(m, k); Object.assign(k, { since: m.time, pl: 0, go: 0, gt: 0, want: [0.8, 1.2, 1.45][S] + m.rand() * 0.35, thr: 0.9, sd: 5, off: -99 }); }
   const soon = danger(m, c), hurry = soon < REACT[S] + 0.1, held = m.time - k.since, ready = canFlip(c);
   if (up) {
-    const v = m.popThrow(c), wide = abs(ang - v.k * lift(v.y, b.p.y) / 2) * D; // turning as they hit it makes it fade that way: how far to the side it would come down
+    const wide = abs(ang) * D; // how far to the side of the hoop it would come down
     // it is up: point at the hoop, and hit it when the distance is right. If it isn't, it drops back onto the car
     drive(m, c, hoop.x, hoop.z); out.drift = false;
     if (due(k, 'pl', dt, [0.2, 0.12, 0.07][S])) { const q = look2(m, c, D, soon), now = moment(m, c, D, k.thr, soon, { v: -1 }); if (q.v > now.v + 0.2) k.thr = q.thr; } // no changing their mind for nothing

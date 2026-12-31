@@ -114,7 +114,6 @@ export const POPSHOT = {
   out: 13.5, carry: 0.35, // push forward when you hit it, plus this share of your speed
   low: 26, high: 42,     // lift when hit at the bottom, and at the very top
   top: 13,               // ball height above the car that counts as the very top
-  fade: 0.18, fullTurn: 1.9, // turning as you hit it makes the ball fade to that side: it bends this fast (radians/s) when the car turns at `fullTurn` radians/s or more, less for less
   wait: 0.25,
   after: 0.3, afterFor: 1.2, // the flip that hits it is the shot, not a boost: the car keeps its speed, and for this many seconds it only builds up again this fast (1 = as usual)
 };
@@ -156,9 +155,9 @@ export const RAMPS = {
 // Alley-Oop: Jump Slam with a team-mate. One button jumps, one passes, and one lobs the ball up to the rim for somebody to jump for.
 export const OOP = {
   hop: { squat: 0.5, low: 17, high: 28.5, gravity: 30, carry: 0.5, slow: 0.92 }, // jumping with the ball: what these mean is under JUMP. The other jumps here use the ordinary gravity
-  // the middle button on defence is a double jump, straight up: a small one off the floor, then a big one in the air. Close to a rival in the air, or to their lob, the big one goes up to the ball (DUNK.leap)
-  // swat: it knocks the ball away for this many seconds after each jump, or until it lands
-  small: { jump: 16, gravity: 36, carry: 0.6 }, big: { jump: 30, gravity: 48, carry: 0.6 }, swat: 1.5,
+  // the middle button on defence, with the stick at rest: one high jump, straight up. Close to a rival in the air, or to their lob, it goes up to the ball (DUNK.leap). With the stick pushed further than `push` it is a flip
+  // swat: the jump knocks the ball away for this many seconds, or until it lands
+  up: { jump: 35, gravity: 48, carry: 0.6 }, push: 0.3, swat: 1.5,
   pass: { wait: 0.12, speed: 68, least: 0.36 }, // a pass is flat and quick: it takes this long plus the distance at this speed, but no less than `least`
   gravity: 24,           // the lob: how hard it is pulled down. More of this is a higher arc
   front: 7.4, high: 14, // where it goes: this far in front of the middle of the hoop, this high. There it stops and hangs

@@ -75,7 +75,6 @@
     <label><input type="checkbox" data-set="music"> Music</label>
     <label><input type="checkbox" data-set="calm"> Less camera movement</label>
     <label><input type="checkbox" data-set="followBall"> Camera locks onto the ball</label>
-    <label><input type="checkbox" data-set="autoCam"> Alley-Oop: camera switches by itself</label>
     <label><input type="checkbox" data-set="line"> Longer aiming line (easier)</label>
   </div>
   <div class="line"><span>Day or night</span><div class="pick" data-look role="group" aria-label="Day or night"><button value="day">Day</button><button value="night">Night</button></div></div>
@@ -91,7 +90,7 @@
     <li><b>Get the ball</b> by driving near it. It hops onto your car.</li>
     <li><b>Take it off a rival</b> by flipping or zipping into them. Just bumping them does nothing.</li>
   </ul>
-  <ul data-type="dunk"><li><b>Alley-Oop</b> Hold to squat, let go to jump, tap above the rim to slam. Or pass it, or lob it up to the rim for a team-mate. On defence, roll into them for the ball, and tap twice to jump up and block.</li></ul>
+  <ul data-type="dunk"><li><b>Alley-Oop</b> Hold to squat, let go to jump, tap above the rim to slam. Or pass it, or lob it up to the rim for a team-mate. On defence, flip or roll into them for the ball, and tap with the stick at rest to jump up and block.</li></ul>
   <ul data-type="classic"><li><b>Pop Shot</b> Tap to pop the ball up, tap again to hit it.</li></ul>
   <ul data-type="street"><li><b>High Rise</b> Hold the button, let go when the cross is in the hoop. Your car stands up and stretches to knock their shots down.</li></ul>
   <p>Every game has its own How to play, with the controls.</p>
@@ -133,8 +132,7 @@
   <div class="sets">
     <label><input type="checkbox" id="setSound" data-set="sound"> Sound</label>
     <label><input type="checkbox" id="setMusic" data-set="music"> Music</label>
-    <label class="auto"><input type="checkbox" data-set="autoCam"> Camera switches by itself</label>
-    <label class="fixed"><input type="checkbox" id="setCam" data-set="followBall"> Camera locks onto the ball</label>
+    <label><input type="checkbox" id="setCam" data-set="followBall"> Camera locks onto the ball</label>
     <label><input type="checkbox" id="setLine" data-set="line"> Longer aiming line (easier)</label>
     <label><input type="checkbox" id="setCalm" data-set="calm"> Less camera shake</label>
   </div>
@@ -155,7 +153,7 @@
 <main data-screen="pause" class="mid" hidden>
   <h2 id="pauseName">Paused</h2>
   <button class="go" data-do="resume">Resume</button>
-  <div class="sets"><label><input type="checkbox" id="pSound" data-set="sound"> Sound</label><label><input type="checkbox" id="pMusic" data-set="music"> Music</label><label class="auto"><input type="checkbox" data-set="autoCam"> Camera switches by itself</label><label class="fixed"><input type="checkbox" id="pCam" data-set="followBall"> Camera locks onto the ball</label></div>
+  <div class="sets"><label><input type="checkbox" id="pSound" data-set="sound"> Sound</label><label><input type="checkbox" id="pMusic" data-set="music"> Music</label><label><input type="checkbox" id="pCam" data-set="followBall"> Camera locks onto the ball</label></div>
   <nav><button data-do="restart" class="alone">Restart</button><button data-do="menu">Quit</button></nav>
 </main>
 

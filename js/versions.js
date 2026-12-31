@@ -50,10 +50,9 @@ export const VERSIONS = {
   pop: {
     night: pop, name: 'Pop Shot', lead: 'Tap to pop the ball up, tap again to flip up and hit it. Hit it high to go long, low to go short.', rolls: true, // rolls: with the ball the two side buttons roll the car, next to the one that shoots
     pads: ['Roll', 'Pop', 'Roll'],
-    how: [['Shoot', 'With the ball, tap once and it pops up over your car. Tap again and you flip up and hit it at the hoop.'],
+    how: [['Shoot', 'With the ball, tap once and it pops up over your car. Tap again and you flip up and hit it. It flies straight ahead, so point the car at the hoop.'],
       ['Set the distance', 'The higher the ball is when you hit it, the further it goes. The ring runs out and comes back with it, so you get two chances. It turns gold on the hoop.'],
       ['Change your mind', 'Leave the ball alone and it drops back onto your car.'],
-      ['Fade', 'Turn as you hit it and the ball fades to that side. The ring shows how far.'],
       ['Roll with the ball', 'The two Roll buttons only roll the car, to get away from somebody. The ball stays yours, on the car or up in the air. Wait a moment before the next one.'],
       ['Watch out', 'While the ball is low over your car a rival can flip and swat it. Hit it toward a team-mate to pass.']],
     keys: [['Roll with the ball', 'Q or E', 'Roll', '<span data-pad="left"></span> or <span data-pad="right"></span>']], teams: [['Splash', 0x1a86ff], ['Punch', 0xff4b5c]], css: { night: '#123a6b', sun: '#ffe14d', ink: '#123a6b' },
@@ -100,7 +99,7 @@ export const VERSIONS = {
       ['Pass', 'The button on the left fires a quick, straight pass to a team-mate, on the ground or in mid-air. A rival in the way can cut it off.'],
       ['Finish one yourself', 'Drive at the hoop without the ball and your team-mates will lob it to you. Tap to jump when the dots turn gold. Meet the ball near the rim and the slam comes by itself.'],
       ['Points', 'Two for a slam. Three for an alley-oop, or if you took off outside the arc.'],
-      ['Tricks', 'A flip in the air before you catch it or slam it is a point more, up to two. Each one costs you some height.'], ['Camera', 'It drives behind you while your team has the ball, and locks onto the ball when they have it or nobody does. The Cam button changes that.'], ['Defend', 'While they have the ball, the middle button is a double jump, with nothing to hold. Tap for a small jump, tap again in the air for a big one. Meet the ball up there and it comes loose. When the button says Block, the big jump goes right up to the ball. On the ground, roll into them with the left or right button to take it.']],
+      ['Tricks', 'A flip in the air before you catch it or slam it is a point more, up to two. Each one costs you some height.'], ['Defend', 'While they have the ball, let go of the stick and tap the middle button for one high jump. Meet the ball up there and it comes loose. When the button says Block, the jump goes right up to the ball. With the stick pushed, the same button is a flip, forward or back. Flip or roll into them on the ground to take the ball.']],
     keys: [['Pass', 'Q', 'Pass', '<span data-pad="left"></span>'], ['Alley-oop', 'E', 'Alley-oop', '<span data-pad="right"></span>']], teams: [['Kings', 0xff4438], ['Aces', 0x35c8ff]], css: { night: '#0d3340', sun: '#ffcf6b', ink: '#0d3340' },
     look: {
       sky: [[0, '#0a2338'], [0.26, '#125164'], [0.4, '#3f9a92'], [0.48, '#f2c57e'], [0.52, '#ffe0a0'], [0.56, '#2f6a6e'], [1, '#0c2a36']], stars: 160, cloud: 'rgba(255,228,190,.25)',

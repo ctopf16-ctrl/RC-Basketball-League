@@ -26,7 +26,7 @@ nav{display:flex;flex-wrap:wrap;gap:10px}
 ul{margin:0;padding:0;list-style:none;display:grid;gap:6px;max-width:38em}li b{color:var(--sun)}
 table{border-collapse:collapse}td,th{padding:5px 14px 5px 0;text-align:left;font-weight:600}.mid td,.mid th{padding:6px 12px}thead th,tr:first-child th,.wide th{color:#cfc8ff}
 tr.t0 th{color:color-mix(in srgb,var(--volt) 55%,#fff)}tr.t1 th{color:color-mix(in srgb,var(--blaze) 55%,#fff)}tr.me{background:#ffffff1c}#final{font-size:44px}
-.sets{display:grid;gap:4px;justify-items:start}.sets label{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}body:not([data-version=oop]) .auto,body[data-version=oop] .auto:has(:checked)+.fixed{display:none}
+.sets{display:grid;gap:4px;justify-items:start}.sets label{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
 input[type=checkbox]{appearance:none;-webkit-appearance:none;width:46px;height:26px;margin:0;border-radius:13px;background:#ffffff30;position:relative;flex:none}input[type=checkbox]::after{content:"";position:absolute;inset:3px auto 3px 3px;width:20px;border-radius:50%;background:var(--chalk);transition:transform .12s}input:checked{background:var(--volt)}input:checked::after{transform:translateX(20px)}
 
 #hud{position:fixed;inset:0;pointer-events:none}#hud button{pointer-events:auto}

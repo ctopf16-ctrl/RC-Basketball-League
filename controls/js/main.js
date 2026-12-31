@@ -1,6 +1,7 @@
 // The page where the Xbox controller is set up, game by game. Changes work on this device at once.
 // "Save for everyone" sends them to GitHub as an issue, and .github/workflows/controls.yml puts them in pad/controls.json, if the issue is the owner's.
 import { GAMES, BUTTONS, MOST, OWN, all, tidy, taken, give, spell, say } from '../../pad/controls.js';
+import { pager } from '../../js/menu.js';
 import { gamepad, value, padKeys, quiet, controls, change, newest, developer, same } from '../../pad/pad.js';
 
 const $ = (id) => document.getElementById(id), REPO = 'https://github.com/ctopf16-ctrl/RC-Basketball-League', ask = new URLSearchParams(location.search);
@@ -11,8 +12,8 @@ if (Object.hasOwn(GAMES, ask.get('g'))) $('back').href = '../' + GAMES[id].page;
 $('back').addEventListener('click', (e) => { try { if (history.length > 1 && document.referrer && new URL(document.referrer).origin === location.origin) { e.preventDefault(); history.back(); } } catch { /* use the link */ } });
 $('intro').textContent = OWN ? 'Pick a game, then pick a button to change it.' : mayEdit ? 'Pick a game, then pick a button to change it. It works on this phone straight away. Save it for everyone when you like it.' : 'These are the same for everyone for now.';
 
-$('games').innerHTML = Object.entries(GAMES).map(([k, g]) => `<button value="${k}" data-type="${g.type}">${g.name}</button>`).join('');
-$('games').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { id = b.value; draw(); } });
+$('games').addEventListener('click', (e) => { const b = e.target.closest('button'), l = Object.keys(GAMES); if (b) { id = l[(l.indexOf(id) + +b.value + l.length) % l.length]; draw(); } });
+pager(document.querySelector('.read'));
 
 function draw() {
   const g = GAMES[id], c = here()[id], tag = mayEdit ? 'button' : 'span', rows = [], row = (what, l) => rows.push(`<div><span class="what">${what}</span><span class="keys">${l.join('')}</span></div>`), stick = (s) => (s === 'L' ? 'Left' : 'Right') + ' stick';
@@ -21,7 +22,7 @@ function draw() {
     row('Drive', two('move', stick('L'), stick('R'), c.move === 'L')); if ('shoot' in g.set) row('Shoot: push it, let go', two('shoot', stick(c.move === 'L' ? 'R' : 'L'), 'Buttons only', c.shoot));
   } else row('Drive', ['<span>Left stick for the left wheels, right stick for the right</span>']);
   for (const a in g.acts) row(g.acts[a], [...c[a].map((b, i) => `<${tag} class="key" data-act="${a}" data-at="${i}">${say(b)}</${tag}>`), ...(mayEdit ? (c[a].length < MOST ? [`<button data-act="${a}" data-at="${c[a].length}" aria-label="Add a button: ${g.acts[a]}">+</button>`] : []) : c[a].length ? [] : ['<span>Not used</span>'])]);
-  $('map').innerHTML = rows.join(''); $('games').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.value === id)); state();
+  $('map').innerHTML = rows.join(''); $('which').textContent = g.name; $('games').dataset.type = g.type; state();
 }
 function state() { // whose are these?
   $('send').hidden = !mayEdit; if (!mayEdit) return; const mine = !same(controls().now, controls().live); $('undo').hidden = $('publish').hidden = !mine || OWN;

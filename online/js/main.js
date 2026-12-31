@@ -185,7 +185,7 @@ const next = () => up() ? 'Next match' : 'Play again', up = () => room && !room.
 function chip(id, i) { if (id === null) return button('Computer', i); const e = document.createElement('span'); e.className = 'chip' + (id === me ? ' me' : ''); e.textContent = called(id) + (id === me ? ' (you)' : ''); return e; }
 function button(text, v) { const b = document.createElement('button'); b.className = 'chip free'; b.textContent = text; b.disabled = room.on; b.addEventListener('click', () => pick('seat', v)); return b; }
 function pick(k, v) { if (host()) change(0, k, v); else send({ t: 'ask', k, v }); }
-for (const k of ['games', 'size', 'minutes']) $(k).addEventListener('click', (e) => { const b = e.target.closest('button'); if (b?.id === 'rest') return unfold(!$('games').classList.contains('all')); if (b && !room.on) pick(k === 'games' ? 'game' : k, k === 'games' ? b.value : +b.value); });
+for (const k of ['games', 'size', 'minutes']) $(k).addEventListener('click', (e) => { const b = e.target.closest('button'); if (b?.id === 'rest') return unfold(!$('games').classList.contains('all')); if (b && !room.on) { pick(k === 'games' ? 'game' : k, k === 'games' ? b.value : +b.value); if (k === 'games') unfold(false); } });
 const drawCourt = picker($('court'), ROOFS, () => room?.court, (id) => { if (!room.on) pick('court', id); });
 function lobby(text = '') { match = null; api?.stop(); said = ''; $('lobbyText').textContent = text; draw(); show('lobby'); }
 

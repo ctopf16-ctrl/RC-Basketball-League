@@ -9,6 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="../courts/pick.css">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="../css/menu.css">
 <link rel="stylesheet" href="../css/load.css">
 </head>
 <body data-view="menu" data-rules="classic">
@@ -29,8 +30,9 @@
 </main>
 <script>if (new URLSearchParams(location.search).has('net')) document.querySelector('[data-screen=menu]').hidden = true; // no menu inside the online lobby</script>
 
-<main data-screen="how" class="sheet" hidden><div>
-  <h2>How to play</h2>
+<main data-screen="how" class="sheet read" hidden><div>
+  <nav class="edge"><button data-do="back">Back</button><h2>How to play</h2></nav>
+  <div class="pages"><div>
   <ul>
     <li><b>Drive</b> to the ball and it hops aboard.</li>
     <li><b>Zip</b> into a rival to take the ball. Only a zip takes it, and it knocks down shots too.</li>
@@ -42,7 +44,7 @@
     <li><b>Points:</b> two inside the big arc, three outside. All double in the last 20 seconds. In 2v2, tap Shoot to pass.</li>
   </ul>
   <table><tr><th></th><th>Keyboard</th><th>Touch</th><th>Mouse</th><th>Xbox controller</th></tr><tr><th>Drive</th><td>WASD, arrows</td><td>Left thumb</td><td>Pointer</td><td data-pad="move"></td></tr><tr><th>Zip, shoot</th><td>Space</td><td>Right side</td><td>Button</td><td data-pad="act"></td></tr></table>
-  <p class="row foot"><button class="go" data-do="back">Done</button><label><input type="checkbox" data-set="sound"> Sound</label><label><input type="checkbox" data-set="music"> Music</label><label><input type="checkbox" data-set="calm"> Less movement</label></p></div>
+  </div></div></div>
 </main>
 
 <section data-screen="play" id="hud" hidden>
@@ -57,6 +59,6 @@
 
 <main data-screen="pause" class="sheet" hidden><div><h2 id="pauseName">Paused</h2><button class="go" data-do="resume">Resume</button><p class="sets"><label><input type="checkbox" data-set="sound"> Sound</label><label><input type="checkbox" data-set="music"> Music</label><label><input type="checkbox" data-set="calm"> Less movement</label></p><p class="row"><button data-do="restart" class="alone">Restart</button><button data-do="menu">Quit</button></p></div></main>
 <main data-screen="over" class="sheet" hidden><div><h2 id="verdict">You win</h2><p id="final"></p><table><thead><tr><th></th><th>Points</th><th>Shots</th><th>Steals</th><th>Blocks</th><th>Slams</th></tr></thead><tbody id="box"></tbody></table><p class="row"><button class="go" data-do="again">Play again</button><button data-do="menu">Change options</button><a class="btn alone" href="../index.html">All games</a></p></div></main>
-<script src="../fresh.js?2" data-files="main app beach bots config glow kit render sim stage strip twin ../../js/carmodel ../../js/config ../../js/pages ../../courts/box ../../courts/pick ../../net/state ../../net/sync ../../net/people ../../pad/pad ../../pad/touch ../../pad/controls ../../sound/index ../../sound/desk ../../sound/band ../../sound/draw ../../sound/family ../../sound/inst ../../sound/worker ../../sound/sets/strip ../../sound/sets/strip.songs ../../sound/sets/beach ../../sound/sets/beach.songs"></script>
+<script src="../fresh.js?2" data-files="main app beach bots config glow kit render sim stage strip twin ../../js/carmodel ../../js/config ../../js/menu ../../js/pages ../../courts/box ../../courts/pick ../../net/state ../../net/sync ../../net/people ../../pad/pad ../../pad/touch ../../pad/controls ../../sound/index ../../sound/desk ../../sound/band ../../sound/draw ../../sound/family ../../sound/inst ../../sound/worker ../../sound/sets/strip ../../sound/sets/strip.songs ../../sound/sets/beach ../../sound/sets/beach.songs"></script>
 </body>
 </html>

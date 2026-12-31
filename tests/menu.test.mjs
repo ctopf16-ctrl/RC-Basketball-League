@@ -10,7 +10,7 @@ test('three main games and nine others, each once', () => {
 });
 test('every tile has its picture and opens a game that exists', () => {
   for (const { tag, name } of [...tiles('menu'), ...tiles('other')]) {
-    assert.ok(existsSync(at(tag.match(/src="(.*?)"/)[1])), name + ' picture'); const id = tag.match(/data-open="(.*?)"/)?.[1], href = tag.match(/href="(.*?)"/)?.[1].split('?')[0];
+    assert.ok(existsSync(at(tag.match(/src="(.*?)"/)[1])), name + ' picture'); for (const [, wide] of tag.matchAll(/srcset="(.*?)"/g)) assert.ok(existsSync(at(wide)), name + ' wide picture'); const id = tag.match(/data-open="(.*?)"/)?.[1], href = tag.match(/href="(.*?)"/)?.[1].split('?')[0];
     if (id) assert.equal(VERSIONS[id]?.name, name); else assert.ok(href && existsSync(at(href)), name + ' page');
   }
 });

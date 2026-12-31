@@ -6,6 +6,7 @@ import { PAINTS, TEAMS, CAR, FLIP } from './config.js';
 import { listen, read, pad } from './input.js';
 import { VERSIONS, dress } from './versions.js';
 import { pages, stored, everywhere } from './pages.js';
+import { tiles, pager } from './menu.js';
 import { Sync } from '../net/sync.js';
 import { People } from '../net/people.js';
 import { ROOFTOP } from '../net/state.js';
@@ -41,7 +42,7 @@ function build() {
   if (m) stage.setCars(m, save, mine, looks); stage.fresh = true;
 }
 const newMatch = (o) => { m = new Match(o); stage.setCars(m, save, mine, looks); stage.fresh = true; stage.tour = acc = slowly = 0; };
-const FLAT = ['menu', 'settings', 'howto', 'other']; // plain pages with no court behind them
+const FLAT = ['menu', 'settings', 'other']; // plain pages with no court behind them
 let turn = 0; // goes up with every screen, so a court that was still loading doesn't push you back to a page you have left
 function menu(v = 'setup', id = save.version) {
   const t = ++turn; paused = false; audio.scene({ rest: FLAT.includes(v) });
@@ -63,7 +64,7 @@ function words() { // everything on screen that depends on the version
   $('howShoot').innerHTML = ver.how.map(([a, b]) => `<li><b>${a}.</b> ${b}</li>`).join('');
   $('howKeys').innerHTML = ver.keys.map((r) => `<tr>${r.map((c, i) => i ? `<td>${c}</td>` : `<th>${c}</th>`).join('')}</tr>`).join('');
   $('howPad').textContent = 'Flip, ' + (save.version === 'pop' ? 'Pop, Hit it' : ver.pads[1]);
-  drawModes(); $('howName').textContent = 'How to play: ' + ver.name; $('padlink').href = 'controls/index.html?g=' + save.version; $('friends').href = 'online/index.html?game=' + save.version; game(save.version);
+  drawModes(); $('howName').textContent = ver.name; $('padlink').href = 'controls/index.html?g=' + save.version; $('friends').href = 'online/index.html?game=' + save.version; game(save.version);
 }
 // Alley-Oop needs a team-mate: 1v1 is 2v2 there, without changing what the other games remember
 const mode = () => save.mode !== '0' && +save.mode < (ver.least || 1) ? String(ver.least) : save.mode;
@@ -83,7 +84,7 @@ const pause = (v) => { if (view !== 'play' && view !== 'pause') return; paused =
 const drawLook = () => document.querySelectorAll('[data-look] button').forEach((b) => b.setAttribute('aria-pressed', b.value === dark.look));
 document.querySelectorAll('[data-look]').forEach((box) => box.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || b.value === dark.look) return; dark.look = b.value; try { localStorage.setItem('rcbl-look', b.value); } catch {} drawLook(); if (view === 'setup') loader.over({ ...about(save.version), line: b.value === 'night' ? 'Waiting for the sun to go down' : 'Waiting for the sun to come up' }, () => version(save.version)); })); drawLook();
 const picks = (box) => { const k = box.dataset.pick; const draw = () => box.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(save[k]) === b.value)); box.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; save[k] = b.value; keep(); draw(); $('rules').dataset.free = save.mode === '0'; }); draw(); if (k === 'mode') drawModes(); };
-document.querySelectorAll('[data-pick]').forEach(picks);
+document.querySelectorAll('[data-pick]').forEach(picks); tiles($('rules')); pager(document.querySelector('[data-screen=how]'));
 picker($('court'), COURTS, () => where, (id) => { where = id; try { localStorage.setItem('rcbl-court', id); } catch {} version(save.version); showroom(); stage.tour = TOUR; }); // you see the whole court for a moment
 $('rules').dataset.free = save.mode === '0';
 for (const k of ['paint', 'wheels']) {
@@ -96,7 +97,7 @@ document.querySelectorAll('[data-set]').forEach((i) => { const k = i.dataset.set
 const isOther = (id) => !!$('others').querySelector(`[data-open=${id}]`), PARENT = { get setup() { return isOther(save.version) ? 'other' : 'menu'; }, how: 'setup', garage: 'settings' }, first = { v: asked === save.version ? 'setup' : ['other', 'settings'].includes(query.get('s')) ? query.get('s') : 'menu', id: save.version };
 const nav = net ? { play() {} } : pages({ first, draw: (s) => menu(s.v === 'play' ? 'setup' : s.v, s.id), playing: () => view === 'play', hold: () => pause(true) });
 const go = (v, id = save.version, url) => nav.open({ v, id }, url), back = () => nav.back({ v: PARENT[view] || (view === 'pause' || view === 'over' ? 'setup' : 'menu'), id: save.version });
-const acts = { play, again: play, restart: play, back, menu: back, home: () => go('menu', save.version, location.pathname), settings: () => go('settings'), howto: () => go('howto'), other: () => go('other'), how: () => go('how'), garage: () => go('garage'), pause: () => pause(true), resume: () => pause(false), cam: () => tap('cam') };
+const acts = { play, again: play, restart: play, back, menu: back, home: () => go('menu', save.version, location.pathname), settings: () => go('settings'), other: () => go('other'), how: () => go('how'), garage: () => go('garage'), pause: () => pause(true), resume: () => pause(false), cam: () => tap('cam') };
 if (net) Object.assign(acts, { again: () => net.again(), menu: () => net.lobby() });
 document.addEventListener('click', (e) => { const t = e.target.closest('[data-open]'); if (t) { audio.wake(); go('setup', t.dataset.open, '?v=' + t.dataset.open); } const b = e.target.closest('[data-do]'); if (b) { audio.wake(); acts[b.dataset.do](); b.blur(); } });
 for (const t of ['pointerdown', 'touchend', 'keydown']) document.addEventListener(t, () => audio.wake()); // iPhones only count the end of a touch
@@ -195,7 +196,7 @@ if (net) {
     stop() { sync = null; crew.stop(); show('idle'); },
   });
 }
-if (!net) { const s = history.state; menu(s.v === 'play' ? 'setup' : s.v, s.id); }
+if (!net) { const s = history.state, v = s.v === 'play' ? 'setup' : s.v; menu(document.querySelector(`[data-screen="${v}"]`) ? v : 'menu', s.id); }
 // back on a page the browser kept: settings may have changed in another game meanwhile
 addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
 if (net) loader.done(); requestAnimationFrame(frame);

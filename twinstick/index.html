@@ -11,6 +11,7 @@
 <link rel="manifest" href="../manifest.json"><link rel="icon" href="../icon.svg"><link rel="apple-touch-icon" href="../icon-180.png">
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="../css/setup.css">
+<link rel="stylesheet" href="../css/menu.css">
 <link rel="stylesheet" href="../css/load.css">
 <link rel="stylesheet" href="../courts/pick.css">
 <link rel="stylesheet" href="../night/night.css">
@@ -35,25 +36,19 @@
 </main>
 <script>if (new URLSearchParams(location.search).has('net')) document.querySelector('[data-screen=menu]').hidden = true; // no menu inside the online lobby</script>
 
-<main data-screen="how" class="wide" hidden>
-  <h2 id="howName">How to play</h2>
+<main data-screen="how" class="wide read" hidden>
+  <nav class="edge"><button data-do="back">Back</button><h2 id="howName">How to play</h2></nav>
+  <div class="pages"><div>
   <ul id="howDrive"></ul>
   <ul id="howShoot"></ul>
   <ul>
-    <li><b>Pick it up.</b> Drive near a loose ball and it hops on. The arrow on the floor shows where it is. With the camera locked onto the ball, the arrow shows which way your car faces instead.</li>
-    <li><b>Block.</b> Flip at a ball in the air to bat it or block a shot.</li>
-    <li><b>Dunk.</b> Drive up the wall beside the hoop, turn across above the rim and flick both sticks. The net only opens downwards.</li>
-    <li><b>After a basket.</b> The side that was scored on starts from its own end with the ball, and the scorers line up in front of their own hoop. Only the start of the game and overtime are a race for the middle.</li>
+    <li><b>Pick it up.</b> Drive near a loose ball and it hops on. The arrow on the floor points at it.</li>
+    <li><b>Block.</b> Flip at a ball in the air to bat it away.</li>
+    <li><b>Dunk.</b> Drive up the wall beside the hoop, turn across above the rim and flick both sticks.</li>
     <li><b>Score.</b> Two inside the arc or by dunk, three from outside. Tied at the buzzer? Next basket wins.</li>
+    <li><b>After a basket.</b> The side that was scored on gets the ball.</li>
   </ul>
-  <div class="sets">
-    <label><input type="checkbox" id="setSound" data-set="sound"> Sound</label>
-    <label><input type="checkbox" id="setMusic" data-set="music"> Music</label>
-    <label><input type="checkbox" id="setCam" data-set="followBall"> Camera locks onto the ball</label>
-    <label><input type="checkbox" id="setLine" data-set="line"> Longer aiming line (easier)</label>
-    <label><input type="checkbox" id="setCalm" data-set="calm"> Less camera shake</label>
-  </div>
-  <nav><button class="go" data-do="back">Done</button></nav>
+  </div></div>
 </main>
 
 <section data-screen="play" id="hud" hidden>
@@ -77,6 +72,6 @@
   <table><thead><tr><th></th><th>Points</th><th>Shots</th><th>Steals</th><th>Blocks</th></tr></thead><tbody id="box"></tbody></table>
   <button class="go" data-do="again">Play again</button><nav><button data-do="menu">Change options</button><a class="alone" href="../index.html">All games</a></nav>
 </main>
-<script src="../fresh.js?2" data-files="main bots brain brain-quick brain-sling carmodel config input render sim twin versions ../../js/pages ../../net/state ../../net/sync ../../net/people ../../pad/pad ../../pad/touch ../../pad/controls ../../courts/roof ../../courts/draw ../../courts/pick ../../courts/box ../../night/stage ../../night/quick ../../night/sling ../../shoebox/js/glow ../../shoebox/js/kit ../../shoebox/js/stage ../../shoebox/js/config ../../shoebox/js/sim ../../shoebox/js/bots ../../sound/index ../../sound/desk ../../sound/band ../../sound/draw ../../sound/family ../../sound/inst ../../sound/worker ../../sound/sets/quick ../../sound/sets/quick.songs ../../sound/sets/sling ../../sound/sets/sling.songs"></script>
+<script src="../fresh.js?2" data-files="main bots brain brain-quick brain-sling carmodel config input render sim twin versions ../../js/menu ../../js/pages ../../net/state ../../net/sync ../../net/people ../../pad/pad ../../pad/touch ../../pad/controls ../../courts/roof ../../courts/draw ../../courts/pick ../../courts/box ../../night/stage ../../night/quick ../../night/sling ../../shoebox/js/glow ../../shoebox/js/kit ../../shoebox/js/stage ../../shoebox/js/config ../../shoebox/js/sim ../../shoebox/js/bots ../../sound/index ../../sound/desk ../../sound/band ../../sound/draw ../../sound/family ../../sound/inst ../../sound/worker ../../sound/sets/quick ../../sound/sets/quick.songs ../../sound/sets/sling ../../sound/sets/sling.songs"></script>
 </body>
 </html>

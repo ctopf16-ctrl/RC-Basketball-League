@@ -1,0 +1,34 @@
+/* Menus that fit a phone without scrolling: a game's own page, and long text in pages. js/menu.js works them. Shared by every game that has a court picker. */
+
+/* ── a game's page: its name at the top, the choices in one row and Play at the bottom, the court in between ── */
+.setup,[data-screen=menu]:has(.start){justify-content:flex-start!important;align-items:stretch!important;overflow:hidden!important}
+.setup>h1,.setup>.lead,.title{align-self:flex-start;margin:0}
+.lead{display:block!important;max-width:34em}
+#rules{margin-top:auto;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;width:100%;max-width:1000px}
+#rules .opt{display:grid;min-width:0;gap:0}#rules .opt:has(.court){grid-column:span 2}#rules .opt>span,#rules .opt>.pick{display:none}
+.tap{display:grid;justify-items:center;align-content:center;gap:1px;width:100%;min-width:0;height:72px;padding:4px 4px 7px;line-height:1.1;text-align:center}
+.tap small{font-size:15px;opacity:.8}.tap b{font-size:24px;font-weight:600;font-style:normal;white-space:nowrap}.tap i{display:flex;gap:5px;height:6px;margin-top:4px}.tap u{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.32}.tap u.on{opacity:1;width:16px;border-radius:3px}
+#rules .court{width:100%;height:72px}#rules .court small{min-height:0}
+.start{display:flex;gap:10px;width:100%;max-width:1000px;margin:0!important}.start .go{flex:1.7}.start .with{flex:1;padding-inline:10px;white-space:nowrap}
+@media(max-height:480px) and (min-aspect-ratio:1/1){.tap,#rules .court{height:58px}.tap b{font-size:20px}.tap small{font-size:13px}.tap i{margin-top:3px}#rules .court small{display:none}#rules .court button{width:38px}#rules .court .map{padding-left:6px}#rules .court svg{width:44px;height:30px}#rules .court .what{padding:2px 4px 2px 10px}#rules .court b{font-size:18px}.start .go,.start .with{min-height:50px!important;padding-block:4px}}
+@media(max-width:700px) and (max-height:480px) and (min-aspect-ratio:1/1){#rules .court .map{display:none}#rules .court .what{margin-left:0;text-align:center}}
+/* the lowest phones: the name moves up beside Back */
+@media(max-height:325px) and (min-aspect-ratio:1/1){.setup>h1{margin:-48px 0 0 84px;font-size:36px}.title{margin:-46px 0 0 84px}.title h1{font-size:28px}.title .cut{font-size:32px}.title .slip{display:none}.setup>.lead{font-size:16px}}
+@media(max-aspect-ratio:1/1){#rules{grid-auto-flow:row;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}#rules:not(:has([data-look])){grid-template-columns:repeat(3,minmax(0,1fr))}#rules .opt:has(.court){grid-column:1/-1}.tap{height:66px}.tap b{font-size:21px}#rules .court{height:62px}.start .go{align-self:auto;min-height:64px;flex:1 1 0;padding-inline:8px}.start .with{flex:0 0 34%;padding-inline:8px;white-space:normal;text-align:center;line-height:1.1;min-height:64px!important;font-size:19px!important}.read.sheet .edge h2{visibility:hidden}}
+
+/* ── Back, a name and the page arrows in one bar ── */
+.edge{align-self:stretch;display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:14px}.edge h2{flex:1;margin:0;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.turn{display:flex;align-items:center;gap:8px;margin-left:auto;white-space:nowrap}.turn button{display:grid;place-content:center;width:56px;min-width:0;min-height:44px;padding:0 0 4px;font-size:32px;line-height:1}.turn button:disabled{opacity:.3}.turn output{min-width:3.2em;text-align:center}
+
+/* ── text in pages ── */
+.read{overflow:hidden!important}main.read:not(.sheet),.read>div:has(>.pages){display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:12px}
+.read.sheet{grid-template-columns:minmax(0,1fr)}.read.sheet>div{width:100%;height:100%;max-width:1040px;max-height:640px;min-height:0;padding:18px 26px}main.read:not(.sheet)>*{width:100%;max-width:1040px;align-self:center}
+.pages{flex:1;min-height:0;overflow:hidden;touch-action:none}.pages>div{height:100%;columns:auto 470px;column-gap:36px;transition:transform .22s ease-out}
+.pages :is(ul,.map){display:block;max-width:none}.pages :is(li,tr,p,.map>div,.send){break-inside:avoid}.pages li{padding-bottom:9px;font-size:19px;line-height:1.28}.pages table{margin-top:4px}.pages table td{padding-right:12px}
+[data-input=touch] .pages table :is(th,td):is(:nth-child(2),:nth-child(4),:nth-child(5)){display:none}[data-input=touch] .pages table{width:100%}
+@media(max-height:480px){.read.sheet{padding:calc(6px + var(--T)) calc(8px + var(--R)) calc(6px + var(--B)) calc(8px + var(--L))!important}.read.sheet>div{padding:12px 20px}main.read:not(.sheet){gap:8px;padding-top:calc(10px + var(--T));padding-bottom:calc(8px + var(--B))}.pages>div{columns:auto 300px;column-gap:28px}.pages li{font-size:17px;line-height:1.24;padding-bottom:7px}.pages :is(td,th){padding-block:3px;font-size:16px}}
+@media(max-aspect-ratio:1/1){.pages>div{columns:auto 300px}.edge h2{font-size:clamp(22px,7vw,38px)}.read.sheet>div{padding:16px}.edge{gap:10px}.turn{gap:2px}.turn button{width:46px}}
+@media(prefers-reduced-motion:reduce){.pages>div{transition:none}}
+@media(max-height:325px) and (min-aspect-ratio:1/1){.line{gap:8px}.line .pick{flex-wrap:nowrap}.line>span{min-width:0;flex:1}.line :is(button,.btn){min-width:0!important;padding-inline:10px;min-height:38px;white-space:nowrap}[data-screen=settings] .sets label{font-size:16px;line-height:1.1;min-height:32px!important}}
+/* the few words under the name stay clear of the car */
+.lead{text-wrap:balance}@media(min-height:326px) and (max-height:480px) and (min-aspect-ratio:1/1){.setup>.lead{max-width:46vw!important;margin:-4px 0 -4px -10px;padding:3px 10px 5px;border-radius:8px;background:color-mix(in srgb,var(--night) 66%,#0000)}}

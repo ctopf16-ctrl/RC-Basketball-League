@@ -10,6 +10,7 @@ import { SHOEBOX } from '../../net/state.js';
 import { controller, game, buzz as knock } from '../../pad/pad.js';
 import { watch } from '../../pad/touch.js';
 import { pages, everywhere } from '../../js/pages.js';
+import { tiles, pager } from '../../js/menu.js';
 import * as audio from '../../sound/index.js';
 
 export function run({ rules, store, Stage, sounds, teams: TEAMS, words }) {
@@ -32,6 +33,7 @@ export function run({ rules, store, Stage, sounds, teams: TEAMS, words }) {
   if (net) Object.assign(acts, { again: () => net.again(), menu: () => net.lobby() });
   document.addEventListener('click', (e) => { const b = e.target.closest('[data-do]'); if (b) { audio.wake(); acts[b.dataset.do](); b.blur(); } });
   document.querySelectorAll('[data-pick]').forEach(box => { const k = box.dataset.pick, d = () => { box.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(save[k]) === b.value)); $('rules').dataset.free = save.mode === '0'; }; box.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { save[k] = b.value; keep(); d(); } }); d(); });
+  tiles($('rules')); pager(document.querySelector('[data-screen=how]'));
   if (!net) picker($('court'), { COURTS, sketch }, () => save.court, (id) => { save.court = id; keep(); clearTimeout(soon); soon = setTimeout(() => { if (m?.allBots && m.court !== save.court) demo(); }, 140); }); // somebody flicking through them only waits for the last
   document.querySelectorAll('[data-set]').forEach(i => { const k = i.dataset.set; i.checked = !!save[k]; i.addEventListener('change', () => { save[k] = i.checked; keep(); everywhere({ [k]: save[k] }); document.querySelectorAll(`[data-set=${k}]`).forEach(o => { o.checked = i.checked; }); if (k === 'sound') audio.setSound(i.checked); if (k === 'music') audio.setMusic(i.checked); if (k === 'calm') body.dataset.calm = save.calm; }); }); body.dataset.calm = !!save.calm; audio.setSound(save.sound); audio.setMusic(save.music);
 

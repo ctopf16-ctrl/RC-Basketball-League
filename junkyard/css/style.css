@@ -9,12 +9,12 @@ html,body{background:var(--navy)}
 :focus-visible,[data-screen] :focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:var(--bevel)}
 :is(.go,.sheet .go,.pick [aria-pressed=true]),:is(.go,.sheet .go,.pick [aria-pressed=true]):hover{background:var(--accent);color:var(--dark)}.go,.sheet .go{font-size:22px;min-height:58px}.with{font-size:15px}
 h1{font-size:clamp(34px,5.4vw,60px);line-height:1;text-shadow:4px 4px 0 #2a3fb8;padding-bottom:12px;border-bottom:7px solid var(--type-street)}
-.slip{background:none;padding:0;color:var(--ink);max-width:24em}.tray{background:none;border:0;padding:0}.opt{color:var(--ink)}
-[data-screen=menu]{background:linear-gradient(90deg,#10143af0,#10143ac8 34%,#10143a00 62%)}
+.slip{background:none;padding:0;color:var(--ink);max-width:24em}.opt{color:var(--ink)}.tap b{font-size:18px}.tap small{font-family:Barlow}
+[data-screen=menu]{background:linear-gradient(#10143af0,#10143aa0 26%,#10143a00 46%,#10143a00 54%,#10143af0 84%)}
 #court{--slot:#141a48e0;color:var(--ink)}#court button:hover{background:#232c70}#court button{font-size:22px}
 li b{color:var(--accent)}
 /* sheets: how to play, paused, the result */
-.sheet{background:#10143ab8}.sheet>div{background:var(--paper);box-shadow:var(--bevel);clip-path:none}.foot{background:var(--paper)}h2{font-size:clamp(26px,4vw,38px);text-shadow:3px 3px 0 #2a3fb8}h2.t0,h2.t1{color:#fff;text-shadow:3px 3px 0 #0008}#final{font-size:34px}
+.sheet{background:#10143ab8}.sheet>div{background:var(--paper);box-shadow:var(--bevel);clip-path:none}h2{font-size:clamp(26px,4vw,38px);text-shadow:3px 3px 0 #2a3fb8}h2.t0,h2.t1{color:#fff;text-shadow:3px 3px 0 #0008}#final{font-size:34px}
 input{border:0;background:#070a24;box-shadow:inset 0 0 0 3px #5a6cf0}input:checked::after{border-color:var(--dark)}
 /* while you play */
 header{border:3px solid #070a24;background:var(--paper)}header b,header b.t1{transform:none;font-size:28px;min-width:58px;padding:9px 10px 12px;color:#fff;text-shadow:2px 2px 0 #0008}#clock{background:none;color:var(--accent);margin:0;font-size:21px;padding:10px 12px;min-width:104px;text-align:center}
@@ -24,6 +24,6 @@ header{border:3px solid #070a24;background:var(--paper)}header b,header b.t1{tra
 #count{background:none;color:var(--accent);font-size:clamp(50px,9vw,104px);text-shadow:6px 6px 0 #1c2f9c}#count.on{transform:none}@keyframes stick{from{transform:scale(1.35);opacity:.3}}
 #act{clip-path:none;border:3px solid #5a6cf0;background:#10143acc;color:var(--ink);font-size:20px}#act.ball{background:#e8762c;border-color:#fff}#act.on{background:#fff8ea;color:var(--dark)}#act.now{background:var(--accent);color:var(--dark);border-color:#fff}
 #stick{border-radius:0;border:3px solid #5a6cf0;background:#10143a73}#nub{border-radius:0;background:#fff8eacc;border:0;inset:34px}
-@media(max-height:480px){h1{font-size:32px;padding-bottom:7px;border-width:5px}.go,.sheet .go,[data-screen=menu] .go{font-size:19px;min-height:48px}header b,header b.t1{font-size:21px;min-width:46px;padding:7px 8px 9px}#clock{font-size:16px;min-width:84px;padding:8px}#act{font-size:17px}h2{font-size:24px}.with{font-size:14px}.pick button{font-size:14px}}
-@media(max-aspect-ratio:1/1){h1{font-size:min(10.4vw,60px)}.pick button{font-size:14px}[data-screen=menu]{background:linear-gradient(#10143af0 0,#10143ac8 24%,#10143a00 42%,#10143a00 48%,#10143af0 70%)}.edge a,.edge button{font-size:14px}.start .with{font-size:14px}}
-@media(max-height:480px) and (max-width:780px) and (min-aspect-ratio:1/1){.pick button{font-size:12px;padding-inline:8px}.slip{max-width:17em}}
+@media(max-height:480px){h1{font-size:32px;padding-bottom:7px;border-width:5px}.go,.sheet .go,[data-screen=menu] .go{font-size:19px;min-height:48px}header b,header b.t1{font-size:21px;min-width:46px;padding:7px 8px 9px}#clock{font-size:16px;min-width:84px;padding:8px}#act{font-size:17px}h2{font-size:24px}.with{font-size:14px}.tap b{font-size:15px}}
+@media(max-aspect-ratio:1/1){h1{font-size:min(10.4vw,60px)}.tap b{font-size:16px}.edge a,.edge button{font-size:14px}.start .with{font-size:12px!important;padding-inline:6px}}
+@media(max-height:480px) and (max-width:780px) and (min-aspect-ratio:1/1){.tap b{font-size:13px}.start .with{font-size:12px;padding-inline:4px}}

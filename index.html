@@ -13,6 +13,7 @@
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon-180.png">
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/setup.css">
+<link rel="stylesheet" href="css/menu.css">
 <link rel="stylesheet" href="css/load.css">
 <link rel="stylesheet" href="courts/pick.css">
 <link rel="stylesheet" href="night/night.css">
@@ -23,11 +24,11 @@
 
 <main data-screen="menu" class="flat home">
   <h1>RC Basketball League</h1>
-  <nav class="edge"><button data-do="howto">How to play</button><button data-do="settings">Settings</button></nav>
+  <nav class="edge"><button data-do="settings">Settings</button></nav>
   <div class="tiles">
-    <button class="tile" data-type="dunk" data-open="oop"><img src="pics/oop.jpg" alt="" width="480" height="340"><span><b>Alley-Oop</b><small>Lob it to a team-mate</small></span></button>
-    <button class="tile" data-type="classic" data-open="pop"><img src="pics/pop.jpg" alt="" width="480" height="340"><span><b>Pop Shot</b><small>Pop it up, then hit it</small></span></button>
-    <a class="tile" data-type="street" href="junkyard/index.html"><img style="object-position:50% 6%" src="pics/junkyard.jpg" alt="" width="480" height="340"><span><b>High Rise</b><small>Stretch up to block</small></span></a>
+    <button class="tile" data-type="dunk" data-open="oop"><picture><source media="(max-aspect-ratio:1/1)" srcset="pics/oop-wide.webp"><img src="pics/oop.webp" alt="" width="1120" height="790"></picture><span><b>Alley-Oop</b><small>Lob it to a team-mate</small></span></button>
+    <button class="tile" data-type="classic" data-open="pop"><picture><source media="(max-aspect-ratio:1/1)" srcset="pics/pop-wide.webp"><img src="pics/pop.webp" alt="" width="1120" height="790"></picture><span><b>Pop Shot</b><small>Pop it up, then hit it</small></span></button>
+    <a class="tile" data-type="street" href="junkyard/index.html"><picture><source media="(max-aspect-ratio:1/1)" srcset="pics/rise-wide.webp"><img src="pics/rise.webp" alt="" width="1120" height="790"></picture><span><b>High Rise</b><small>Stretch up to block</small></span></a>
   </div>
   <nav class="more"><a class="go" href="online/index.html">Play with friends</a><button data-do="other">Other games</button></nav>
 </main>
@@ -68,8 +69,7 @@
 }</script>
 
 <main data-screen="settings" class="flat page" hidden>
-  <nav class="edge"><button data-do="back">Back</button></nav>
-  <h2>Settings</h2>
+  <nav class="edge"><button data-do="back">Back</button><h2>Settings</h2></nav>
   <div class="sets">
     <label><input type="checkbox" data-set="sound"> Sound</label>
     <label><input type="checkbox" data-set="music"> Music</label>
@@ -83,20 +83,6 @@
   <div class="line"><span>Xbox controller</span><a class="btn" href="controls/index.html">Buttons and sticks</a></div>
 </main>
 
-<main data-screen="howto" class="flat page" hidden>
-  <nav class="edge"><button data-do="back">Back</button></nav>
-  <h2>How to play</h2>
-  <ul>
-    <li><b>Score</b> more than the other side before time runs out. Two points, or three from outside the arc.</li>
-    <li><b>Get the ball</b> by driving near it. It hops onto your car.</li>
-    <li><b>Take it off a rival</b> by flipping or zipping into them. Just bumping them does nothing.</li>
-  </ul>
-  <ul data-type="dunk"><li><b>Alley-Oop</b> Hold to squat, let go to jump, tap above the rim to slam. Or pass it, or lob it up to the rim for a team-mate. On defence, roll into them for the ball, and tap twice to jump up and block.</li></ul>
-  <ul data-type="classic"><li><b>Pop Shot</b> Tap to pop the ball up, tap again to hit it.</li></ul>
-  <ul data-type="street"><li><b>High Rise</b> Hold the button, let go when the cross is in the hoop. Your car stands up and stretches to knock their shots down.</li></ul>
-  <p>Every game has its own How to play, with the controls.</p>
-</main>
-
 <main data-screen="garage" hidden>
   <h2>Your car</h2>
   <p>Body: <b id="paintName"></b></p><div class="swatch" id="paint"></div>
@@ -104,21 +90,20 @@
   <nav><button class="go" data-do="back">Done</button></nav>
 </main>
 
-<main data-screen="how" class="wide" hidden>
-  <h2 id="howName">How to play</h2>
-  <ul>
-    <li><b>Flip.</b> Without the ball, tap both tyres to flip forward and speed up. Flip again as you land and each one is faster, up to three.</li>
-    <li><b>Take the ball.</b> Flip into whoever has it and it is yours. Bumping them does nothing. The gold arrow means you are close enough.</li>
-    <li><b>Roll and turn back.</b> One tyre rolls you round a corner to that side. Flip while pulling back and you land facing the other way.</li>
-    <li><b>Pick it up.</b> Drive near a loose ball and it hops on. The arrow on the floor shows where it is. With the camera locked onto the ball, the arrow shows which way your car faces instead.</li>
-  </ul>
+<main data-screen="how" class="wide read" hidden>
+  <nav class="edge"><button data-do="back">Back</button><h2 id="howName">How to play</h2></nav>
+  <div class="pages"><div>
   <ul id="howShoot"></ul>
   <ul>
-    <li><b>Block.</b> Flip at a ball in the air to bat it or block a shot.</li>
-    <li><b>Drift.</b> The car only slides while you hold Drift. Use it to swing round tight corners.</li>
-    <li data-shots><b>Dunk.</b> Drive up the wall beside the hoop, turn across above the rim and let go. The net only opens downwards.</li>
-    <li><b>After a basket.</b> The side that was scored on starts from its own end with the ball, and the scorers line up in front of their own hoop. Only the start of the game and overtime are a race for the middle.</li>
+    <li><b>Flip.</b> Without the ball, flip to speed up. Flip again as you land and each one is faster, up to three.</li>
+    <li><b>Take the ball.</b> Flip into whoever has it. Bumping them does nothing. The gold arrow means you are close enough.</li>
+    <li><b>Pick it up.</b> Drive near a loose ball and it hops on. The arrow on the floor points at it.</li>
+    <li><b>Roll and turn back.</b> One tyre rolls you round a corner to that side. Flip while pulling back and you turn round.</li>
+    <li><b>Block.</b> Flip at a ball in the air to bat it away.</li>
+    <li><b>Drift.</b> Hold it to swing round tight corners.</li>
+    <li data-shots><b>Dunk.</b> Drive up the wall beside the hoop, turn across above the rim and let go.</li>
     <li data-shots><b>Score.</b> Two inside the arc or by dunk, three from outside. Tied at the buzzer? Next basket wins.</li>
+    <li><b>After a basket.</b> The side that was scored on gets the ball.</li>
   </ul>
   <table>
     <tr><th></th><th>Keyboard</th><th>Phone</th><th>Xbox controller</th></tr>
@@ -130,15 +115,7 @@
     <tr><th>Camera</th><td>C</td><td>Cam</td><td data-pad="cam"></td></tr>
     <tbody id="howKeys"></tbody>
   </table>
-  <div class="sets">
-    <label><input type="checkbox" id="setSound" data-set="sound"> Sound</label>
-    <label><input type="checkbox" id="setMusic" data-set="music"> Music</label>
-    <label class="auto"><input type="checkbox" data-set="autoCam"> Camera switches by itself</label>
-    <label class="fixed"><input type="checkbox" id="setCam" data-set="followBall"> Camera locks onto the ball</label>
-    <label><input type="checkbox" id="setLine" data-set="line"> Longer aiming line (easier)</label>
-    <label><input type="checkbox" id="setCalm" data-set="calm"> Less camera shake</label>
-  </div>
-  <nav><button class="go" data-do="back">Done</button></nav>
+  </div></div>
 </main>
 
 <section data-screen="play" id="hud" hidden>
@@ -164,6 +141,6 @@
   <table><thead><tr><th></th><th>Points</th><th>Shots</th><th>Steals</th><th>Blocks</th></tr></thead><tbody id="box"></tbody></table>
   <button class="go" data-do="again">Play again</button><nav><button data-do="menu">Change options</button><button data-do="home" class="alone">All games</button></nav>
 </main>
-<script src="fresh.js?2" data-files="main bots brain brain-aim brain-trick brain-dunk brain-oop carmodel config dunk input pages props render sim versions ../net/state ../net/sync ../net/people ../pad/pad ../pad/touch ../pad/controls ../courts/roof ../courts/draw ../courts/pick ../courts/box ../night/stage ../night/roof ../night/flip ../night/pop ../night/jump ../night/ramp ../night/oop ../shoebox/js/glow ../shoebox/js/kit ../shoebox/js/stage ../shoebox/js/config ../shoebox/js/sim ../shoebox/js/bots ../sound/index ../sound/desk ../sound/band ../sound/draw ../sound/family ../sound/inst ../sound/worker ../sound/sets/aim ../sound/sets/aim.songs ../sound/sets/flip ../sound/sets/flip.songs ../sound/sets/pop ../sound/sets/pop.songs ../sound/sets/jump ../sound/sets/jump.songs ../sound/sets/ramp ../sound/sets/ramp.songs ../sound/sets/oop ../sound/sets/oop.songs"></script>
+<script src="fresh.js?2" data-files="main bots brain brain-aim brain-trick brain-dunk brain-oop carmodel config dunk input menu pages props render sim versions ../net/state ../net/sync ../net/people ../pad/pad ../pad/touch ../pad/controls ../courts/roof ../courts/draw ../courts/pick ../courts/box ../night/stage ../night/roof ../night/flip ../night/pop ../night/jump ../night/ramp ../night/oop ../shoebox/js/glow ../shoebox/js/kit ../shoebox/js/stage ../shoebox/js/config ../shoebox/js/sim ../shoebox/js/bots ../sound/index ../sound/desk ../sound/band ../sound/draw ../sound/family ../sound/inst ../sound/worker ../sound/sets/aim ../sound/sets/aim.songs ../sound/sets/flip ../sound/sets/flip.songs ../sound/sets/pop ../sound/sets/pop.songs ../sound/sets/jump ../sound/sets/jump.songs ../sound/sets/ramp ../sound/sets/ramp.songs ../sound/sets/oop ../sound/sets/oop.songs"></script>
 </body>
 </html>

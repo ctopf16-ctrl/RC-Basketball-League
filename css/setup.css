@@ -1,18 +1,8 @@
-/* The page behind each game's tile, for the games on the big court: how many, against whom, how long, Play. The court shows behind it. */
-.edge{align-self:stretch;justify-content:space-between}.edge :is(button,a){display:grid;place-content:center;min-height:44px;padding:8px 16px;border-radius:6px;background:color-mix(in srgb,var(--night) 58%,#8f8bd066);color:inherit;text-decoration:none}.edge :is(button,a):hover{background:color-mix(in srgb,var(--night) 40%,#8f8bd0aa)}
-.setup h1{margin-top:auto;padding-bottom:10px;border-bottom:7px solid var(--type)}
-.setup .start{margin-bottom:auto}.setup .go{padding-inline:64px}
-/* a word in front of each choice, and Play with its quieter neighbour */
-.opt{display:flex;align-items:center;gap:12px}.opt>span{flex:none;width:3.6em}.start{display:flex;flex-wrap:wrap;align-items:center;gap:14px}
+/* The page behind each game's tile, for the games on the big court. The court shows in the middle; how it is laid out is in menu.css. */
+.edge :is(button,a){display:grid;place-content:center;min-height:44px;padding:8px 16px;border-radius:6px;background:color-mix(in srgb,var(--night) 58%,#8f8bd066);color:inherit;text-decoration:none}.edge :is(button,a):hover{background:color-mix(in srgb,var(--night) 40%,#8f8bd0aa)}
+.setup h1{padding-bottom:10px;border-bottom:7px solid var(--type)}
+main.setup{background:linear-gradient(color-mix(in srgb,var(--night) 92%,#0000) 0,color-mix(in srgb,var(--night) 66%,#0000) 26%,color-mix(in srgb,var(--night) 0%,#0000) 46%,color-mix(in srgb,var(--night) 0%,#0000) 52%,color-mix(in srgb,var(--night) 92%,#0000) 82%)}
 .with{display:grid;place-content:center;min-height:58px;padding:8px 26px;border-radius:6px;background:color-mix(in srgb,var(--night) 58%,#8f8bd066);color:inherit;font-size:22px;text-decoration:none}.with:hover{background:color-mix(in srgb,var(--night) 40%,#8f8bd0aa)}
 html:not([data-haspad]) #padlink{display:none!important}#padlink{margin:0 10px 0 auto}
-.setup .pick button:not([aria-pressed=true]){background:color-mix(in srgb,var(--night) 58%,#8f8bd066)}.setup .pick button:not([aria-pressed=true]):hover{background:color-mix(in srgb,var(--night) 40%,#8f8bd0aa)}
-@media(max-aspect-ratio:1/1){.setup h1{margin-top:0}.setup .start{margin-bottom:0;width:100%}.setup .start>*{flex:1 1 auto;padding-inline:14px}.opt{gap:8px}.opt>span{width:3.3em}.opt>.pick{flex:1;flex-wrap:nowrap}main.setup{background:linear-gradient(color-mix(in srgb,var(--night) 94%,#0000) 0,color-mix(in srgb,var(--night) 78%,#0000) 24%,color-mix(in srgb,var(--night) 0%,#0000) 42%,color-mix(in srgb,var(--night) 0%,#0000) 48%,color-mix(in srgb,var(--night) 94%,#0000) 70%)}}
-@media(min-height:700px) and (min-aspect-ratio:1/1){.setup .pick button{min-height:52px;min-width:92px;font-size:21px}.setup .lead{font-size:23px}}
-/* a low window: the choices go two by two */
-@media(min-height:431px) and (max-height:660px) and (min-aspect-ratio:1/1){.setup .rows{grid-template-columns:auto auto;gap:8px 20px}}
-/* a phone held sideways: the choices go two by two */
-@media(max-height:430px) and (min-aspect-ratio:1/1){main.setup{gap:8px;background:linear-gradient(90deg,color-mix(in srgb,var(--night) 92%,#0000) 0,color-mix(in srgb,var(--night) 74%,#0000) 60%,color-mix(in srgb,var(--night) 30%,#0000))}.setup h1{padding-bottom:6px;border-width:5px}.setup .lead{display:block;max-width:none}.setup .rows{grid-template-columns:auto auto;gap:8px 20px}.setup .pick button{min-width:62px;padding-inline:10px}.opt{gap:8px}.opt>span{width:3.3em}.with{min-height:48px;font-size:19px}}
-@media(max-height:480px) and (max-width:780px) and (min-aspect-ratio:1/1){.setup .pick{flex-wrap:nowrap}.setup .pick button{min-width:46px;padding-inline:9px;font-size:17px}.opt>span{width:auto;min-width:2.9em;font-size:17px}}
-/* the shortest phones: a little less of everything, so Play keeps clear of the edge */
-@media(max-height:380px) and (min-aspect-ratio:1/1){main.setup{gap:6px}.setup .rows{gap:6px 14px}.setup .pick button{min-height:38px}.setup .court{height:52px}.setup .go{min-height:48px;padding-block:2px}.setup .with{min-height:44px;padding-block:4px}}
+.setup .tap{background:color-mix(in srgb,var(--night) 76%,#8f8bd0b0)}.setup .tap:hover{background:color-mix(in srgb,var(--night) 58%,#8f8bd0)}.setup .court{--slot:color-mix(in srgb,var(--night) 76%,#8f8bd0b0)}.setup .court button{background:var(--slot)}
+@media(max-height:480px) and (min-aspect-ratio:1/1){.setup h1{padding-bottom:5px;border-width:5px}.with{min-height:50px;font-size:20px}}

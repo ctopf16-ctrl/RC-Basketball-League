@@ -49,7 +49,7 @@ The defaults and the pairs are in `pad/controls.js`, the rest in `pad/pad.js`.
 
 The start screen shows the three main games, one picture each: **Alley-Oop**, **Pop Shot** and **High Rise**. **Other games** holds the rest: Long Shot, Jump Slam, Block Party, Flip Shot, Ramp Slam, Night Court, Quick Flick, Slingshot and Big Air. The colours say what kind of game it is: orange for shooting, green for dunks, pink for one button, blue for two sticks.
 
-1. Tap a game. Its page has four short rows at most: players (or Practice), rivals (Easy, Medium, Hard), length, and day or night where there is a choice. They stay as you left them.
+1. Tap a game. Its page has one tile for each choice, four at most: players (or Practice), rivals (Easy, Medium, Hard), length, and day or night where there is one. Tap a tile to change it. They stay as you left them.
 2. Press **Play**, or **Play with friends** for that game online.
 3. After the match: **Play again**, **Change options** or **All games**.
 
@@ -223,7 +223,8 @@ Every game has its own `js/config.js` tuning sheet (High Rise shares Night Court
 - `shoebox/js/bots.js` and `bigair/js/bots.js`: the computer drivers of Night Court, Block Party and High Rise, and of Big Air. In Block Party and High Rise they defend like a person: `SEES` is how late they notice you turn, `ROOM` how far off you they stand, `HOME` and `BURST` how fast they get back
 - `tools/arena.mjs`: plays the computer drivers against each other, or against the ones from before they were redesigned, to see whether a change made them better: `node tools/arena.mjs aim new:2 new:1 size=2`
 - `js/render.js`: court, crowd, effects, camera
-- `index.html`, `css/style.css`: the start screen and Other games, a tile for each game. The four colours are `--type-classic`, `--type-dunk`, `--type-sticks` and `--type-street`, and the pictures are in `pics/`. `css/setup.css` is the page behind each rooftop game, and `js/pages.js` handles Back and the settings every game shares
+- `index.html`, `css/style.css`: the start screen and Other games, a tile for each game. The four colours are `--type-classic`, `--type-dunk`, `--type-sticks` and `--type-street`, and the pictures are in `pics/`. The three main games have a rendered poster (`oop`, `pop` and `rise`, with a `-wide` one for upright phones), the others a picture from the game. `js/pages.js` handles Back and the settings every game shares
+- `css/menu.css`, `js/menu.js`: every game's own page, made so that nothing scrolls on a phone. `tiles()` turns each row of choices into one tile you tap, and `pager()` splits long text such as How to play into pages with arrows. `css/setup.css` is the look of the page behind each rooftop game
 - `js/main.js`, `js/input.js`: menus and HUD, controls
 - `sound/`: all the sound and music. One engine for every game, and in `sound/sets/` two files for each: its sounds and its songs. `sound/README.md` explains how to write them, and `tools/listen/` records and measures them
 - `fresh.js`, `css/load.css`: the loading screen, and the check that no file is an old copy

@@ -24,7 +24,7 @@ for (const [name, Match, o, game] of GAMES) test(`${name}: the computer takes ov
     run(6); w.cut[2] = true; run(2); assert.ok(h.waiting && w.sides[1].waiting && w.sides[3].waiting, 'the others wait a moment'); const c = h.m.clock; run(1); assert.equal(h.m.clock, c);
     run(4); assert.deepEqual([...h.absent], [2]); assert.ok(h.m.cars[2].bot && !h.waiting && !w.sides[1].waiting); assert.ok(h.m.time > 8); assert.ok(w.sides[1].m.cars[2].bot && w.sides[3].absent.has(2), 'the others see the computer driving');
     if (game === TWINSTICK) assert.equal(h.m.cars[2].sticks, null);
-    const at = { ...h.m.cars[2].p }; let far = 0; for (let i = 0; i < 300; i++) { w.frame(1 / 60, go); far = Math.max(far, gap(at, h.m.cars[2].p)); } assert.ok(far > 5, 'it drives');
+    const at = { ...h.m.cars[2].p }; let far = 0; for (let i = 0; i < 300 || (i < 1200 && far <= 5); i++) { /* it may be guarding its hoop, with the ball at the other end */ w.frame(1 / 60, go); far = Math.max(far, gap(at, h.m.cars[2].p)); } assert.ok(far > 5, 'it drives');
     w.cut[2] = false; run(1.5); assert.equal(h.absent.size, 0); assert.equal(h.m.cars[2].bot, null); assert.equal(w.sides[2].m.cars[2].bot, null); if (game === TWINSTICK) assert.ok(h.m.cars[2].sticks); assert.ok(w.sides[2].mine.length < 60, String(w.sides[2].mine.length));
     // gone for good, and then back with the game loaded again
     w.asleep[2] = true; h.leave(2); run(3); assert.ok(h.m.cars[2].bot && !h.waiting); w.reload(2); h.join(2); w.asleep[2] = false; run(1.5); assert.equal(h.m.cars[2].bot, null); assert.equal(h.absent.size, 0); assert.ok(h.others.get(2).used > 100);

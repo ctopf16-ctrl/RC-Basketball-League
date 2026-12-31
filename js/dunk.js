@@ -6,9 +6,13 @@ import { rise, along, onKick } from '../courts/roof.js';
 
 const { abs, min, max, hypot, sin, cos, sqrt, sign, PI } = Math, G = WORLD.gravity, lerp = (a, b, t) => a + (b - a) * t;
 
-// What each car keeps. squat: 0 to 1 while you hold for a jump (0: not). leap: seconds since it went up for a block. tricks: flips in the air since it took off.
+// What each car keeps. squat: 0 to 1 while you hold for a jump (0: not). leap: seconds since it went up for a block. tricks: flips in the air since it took off. hop: up by its own jump, which has its own gravity
 // from: how far from the hoop it took off. slam: seconds into a slam, or -1. show: seconds since the last one started, for the camera. oop: points a lob it caught is worth
-export const fresh = () => ({ squat: 0, wait: 0, leap: 9, tricks: 0, from: 0, slam: -1, soon: 0, time: 0, x: 0, y: 0, z: 0, show: 9, oop: 0 });
+export const fresh = () => ({ squat: 0, wait: 0, leap: 9, tricks: 0, hop: false, from: 0, slam: -1, soon: 0, time: 0, x: 0, y: 0, z: 0, show: 9, oop: 0 });
+
+// how a car jumps in this game, and how hard this one is pulled down right now
+export const hopOf = (m) => m.shot === 'oop' ? OOP.hop : JUMP;
+export const pull = (c) => c.dunk?.hop || G;
 
 // ── the ramps ──
 // Both ends have the same ones. x, z: the edge you fly off. dx, dz: the way you go. They curve up to it, and slope down again behind. lay() in courts/roof.js puts them round the hoops.
@@ -20,7 +24,7 @@ export function onRamp(p, out) { for (const r of ramps) onKick(r, p, out); }
 // ── the slam ──
 export const inReach = (m, c) => { const h = HOOPS[c.team]; return !c.grounded && c.stun <= 0 && c.p.y > DUNK.low && flat(c.p, h) < DUNK.reach && !(c.p.y < HOOP.y + 0.5 && inHoop(c.p.x, c.p.z, -1.5)); };
 // is it going to be, in a moment?
-const soon = (m, c) => { for (let t = 0.04; t <= DUNK.early; t += 0.04) if (inReach(m, { ...c, p: { x: c.p.x + c.v.x * t, y: c.p.y + c.v.y * t - G * t * t / 2, z: c.p.z + c.v.z * t } })) return true; return false; };
+const soon = (m, c) => { for (let t = 0.04; t <= DUNK.early; t += 0.04) if (inReach(m, { ...c, p: { x: c.p.x + c.v.x * t, y: c.p.y + c.v.y * t - pull(c) * t * t / 2, z: c.p.z + c.v.z * t } })) return true; return false; };
 export const worth = (c) => (c.dunk.oop || (c.dunk.from > THROW.threeLine ? 3 : 2)) + min(DUNK.most, c.dunk.tricks);
 
 function slam(m, c) {
@@ -50,24 +54,24 @@ export function swing(c, p) {
 }
 // leaving the ground, and coming back to it
 export function leave(m, c, ground) {
-  const d = c.dunk; if (ground) { if (d.slam < 0 || d.slam > d.time) d.slam = -1; if (!c.grounded || d.tricks) { d.tricks = 0; d.oop = 0; } if (d.leap > 0.15) d.leap = 9; } else if (c.grounded) { d.from = flat(c.p, HOOPS[c.team]); d.tricks = 0; }
+  const d = c.dunk; if (ground) { d.hop = false; if (d.slam < 0 || d.slam > d.time) d.slam = -1; if (!c.grounded || d.tricks) { d.tricks = 0; d.oop = 0; } if (d.leap > 0.15) d.leap = 9; } else if (c.grounded) { d.from = flat(c.p, HOOPS[c.team]); d.tricks = 0; }
 }
 
 // ── jumping ──
 const hops = (m) => m.shot === 'jump' || m.shot === 'oop';
-function jump(m, c, v, carry) {
+function jump(m, c, v, carry, hop = false) { // hop: the gravity this jump has, if not the ordinary one
   const d = c.dunk, w = c.u.y > 0.9 ? { x: 0, y: 1, z: 0 } : { x: c.u.x, y: c.u.y + 1, z: c.u.z }, l = hypot(w.x, w.y, w.z);
-  d.from = flat(c.p, HOOPS[c.team]); d.tricks = 0; d.squat = 0; c.v.x = c.v.x * carry + w.x / l * v; c.v.z = c.v.z * carry + w.z / l * v; c.v.y = max(0, c.v.y) * 0.4 + w.y / l * v; c.p.y += 0.12; c.grounded = false; c.flip.buf = 0;
+  d.from = flat(c.p, HOOPS[c.team]); d.tricks = 0; d.squat = 0; d.hop = hop; c.v.x = c.v.x * carry + w.x / l * v; c.v.z = c.v.z * carry + w.z / l * v; c.v.y = max(0, c.v.y) * 0.4 + w.y / l * v; c.p.y += 0.12; c.grounded = false; c.flip.buf = 0;
   m.emit('jump', { car: c, power: v });
 }
 const both = (inp) => !!(inp.left && inp.right);
 // On the ground with the ball: hold both to squat, let go to jump. edge: something was pressed just now
 export function hold(m, c, inp, edge, dt) {
-  const d = c.dunk; if (!hops(m)) return; if (m.ball.holder !== c || c.stun > 0) { d.squat = 0; return; }
+  const d = c.dunk, J = hopOf(m); if (!hops(m)) return; if (m.ball.holder !== c || c.stun > 0) { d.squat = 0; return; }
   const passing = m.shot === 'jump' && m.size > 1 && !m.practice && (inp.pass || inp.throttle < -0.3);
   if (edge && both(inp) && !d.squat && !passing && m.ball.holdT > 0.12 && (c.grounded || high(c.p) < 2.6) && c.flip.t > FLIP.time * 0.7) { d.squat = 0.01; c.flip.buf = 0; }
   if (!d.squat) return; c.flip.buf = 0;
-  if (both(inp)) d.squat = min(1, d.squat + dt / JUMP.squat); else if (c.grounded || high(c.p) < 2.6) jump(m, c, lerp(JUMP.low, JUMP.high, d.squat), JUMP.carry); else d.squat = 0;
+  if (both(inp)) d.squat = min(1, d.squat + dt / J.squat); else if (c.grounded || high(c.p) < 2.6) jump(m, c, lerp(J.low, J.high, d.squat), J.carry, J.gravity); else d.squat = 0;
 }
 
 // ── the button ──
@@ -96,9 +100,9 @@ function trick(m, c, side) { m.startFlip(c, side, 0, true); c.flip.hit = true; c
 
 // ── going up for a block ──
 function leap(m, c, side) { // up to where they will be
-  const b = m.ball, h = b.holder, T = DUNK.leapTime, q = h || b, g = h ? G : OOP.gravity, goal = h && h.dunk.slam >= 0 ? HOOPS[h.team] : null;
+  const b = m.ball, h = b.holder, T = DUNK.leapTime, q = h || b, g = h ? pull(h) : OOP.gravity, goal = h && h.dunk.slam >= 0 ? HOOPS[h.team] : null;
   const x = goal ? goal.x : q.p.x + q.v.x * T, z = goal ? goal.z : q.p.z + q.v.z * T, y = clamp(goal ? HOOP.y + 2 : q.p.y + q.v.y * T - g * T * T / 2, 5, 15);
-  m.startFlip(c, side, 0, true); c.dunk.leap = 0; c.flip.hit = false;
+  m.startFlip(c, side, 0, true); c.dunk.leap = 0; c.dunk.hop = false; c.flip.hit = false;
   let vx = (x - c.p.x) / T, vz = (z - c.p.z) / T; const l = hypot(vx, vz), k = l > DUNK.leapPush ? DUNK.leapPush / l : 1; vx *= k; vz *= k;
   c.v.x = vx; c.v.z = vz; c.v.y = (y - c.p.y) / T + G * T / 2; c.p.y += 0.12; c.grounded = false; m.emit('leap', { car: c });
 }
@@ -160,13 +164,13 @@ export function ahead(c) {
 }
 // Where you would fly if you let go now (or off the ramp ahead): { points, good }, or null when there is nothing to show. good: that gets you to the rim
 export function flight(m, c) {
-  if (m.phase !== 'play' || !c.grounded || c.stun > 0) return null; const mine = m.ball.holder === c, p = { ...c.p }; let v = null;
-  if (mine && c.dunk.squat) { const q = lerp(JUMP.low, JUMP.high, c.dunk.squat); v = { x: c.v.x * JUMP.carry, y: q, z: c.v.z * JUMP.carry }; }
+  if (m.phase !== 'play' || !c.grounded || c.stun > 0) return null; const mine = m.ball.holder === c, p = { ...c.p }, J = hopOf(m); let v = null, g = G;
+  if (mine && c.dunk.squat) { g = J.gravity; v = { x: c.v.x * J.carry, y: lerp(J.low, J.high, c.dunk.squat), z: c.v.z * J.carry }; }
   else if (m.ball.oop?.by.team === c.team) { const q = climb(m, c); v = { x: q ? q.x : c.v.x * OOP.carry, y: OOP.jump, z: q ? q.z : c.v.z * OOP.carry }; }
   else if (mine && m.ramps) { const r = ahead(c); if (!r) return null; const [u, w] = along(r, c.p), f = c.f.x * r.dx + c.f.z * r.dz, s = c.f.z * r.dx - c.f.x * r.dz, l = hypot(f, s) || 1, sp = max(0, c.speed), wide = w - u / f * s, tilt = r.tilt; Object.assign(p, { x: r.x - r.dz * wide, y: r.high + CAR.rideHeight, z: r.z + r.dx * wide }); v = { x: (r.dx * f - r.dz * s) / l * sp * cos(tilt), y: sp * sin(tilt), z: (r.dz * f + r.dx * s) / l * sp * cos(tilt) }; }
   if (!v || hypot(v.x, v.y, v.z) < 6) return null;
-  const points = [], h = HOOPS[c.team], at = {}; let good = false;
-  for (let t = 0; t < 1.9; t += 1 / 15) { at.x = p.x + v.x * t; at.z = p.z + v.z * t; at.y = p.y + v.y * t - G * t * t / 2; if (t && shell(at, {}).d < 0.9) break; points.push({ ...at }); if (at.y > DUNK.low + 0.2 && hypot(at.x - h.x, at.z - h.z) < DUNK.reach - 0.4) { good = true; if (!m.ball.oop) break; } }
+  const points = [], h = HOOPS[c.team], at = {}; let good = false, under = m.ramps ? -1 : 0;
+  for (let t = 0; t < 1.9; t += 1 / 15) { at.x = p.x + v.x * t; at.z = p.z + v.z * t; at.y = p.y + v.y * t - g * t * t / 2; if (t && shell(at, {}).d < 0.9) break; points.push({ ...at }); if (!under && at.y > DUNK.low + 0.2) under = v.y > g * t && hypot(at.x - h.x, at.z - h.z) < 5.5 ? 1 : -1; /* up into the net from below */ if (under < 0 && at.y > DUNK.low + 0.2 && hypot(at.x - h.x, at.z - h.z) < DUNK.reach - 0.4) { good = true; if (!m.ball.oop) break; } }
   if (m.ball.oop) good = meets(m, c) >= 0; return { points, good };
 }
 // The word on the button, and whether now is the moment

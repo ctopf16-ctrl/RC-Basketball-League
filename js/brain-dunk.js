@@ -2,7 +2,7 @@
 // A good driver knows before leaving the ground whether it will get there, and whether there is time for a flip. slot() below is that sum, the same one the dots on the screen show a player.
 import { COURT, CAR, FLIP, DUNK, JUMP, THROW, WORLD, HOOP } from './config.js';
 import { PUSH, REACT, AHEAD, CARE, HOOPS, flat, clamp, out, due, job, drive, weave, danger, steal, team, person, foes, mates, lands, nearest, eta, from, wing, inside, high } from './brain.js';
-import { ramps, inReach, canBlock, toward } from './dunk.js';
+import { ramps, inReach, canBlock, toward, pull } from './dunk.js';
 import { rise, along, wallAt } from '../courts/roof.js';
 const { abs, hypot, max, min, sin, cos, atan2, sqrt } = Math, G = WORLD.gravity, REST = FLIP.time + FLIP.rest + 0.02, wall = {};
 const floor = (x, z) => -high({ x, y: 0, z }), kicks = () => COURT.bumps?.filter((q) => q.kick) || [];
@@ -24,10 +24,10 @@ const HOME  = { jump: [0.15, 0.3, 0.3], ramp: [0.5, 0.5, 0.6] };     // how ofte
 // ── the sum ──
 // Leaving at height y, with the hoop `ahead` the way it flies and `miss` to the side, at speed sp and vy upwards: when could it slam, after n flips in the air? { from, len }: len is how long that lasts, 0 for never
 const at = { from: 9, len: 0 };
-export function slot(ahead, miss, y, sp, vy, n = 0, wait = 0) {
+export function slot(ahead, miss, y, sp, vy, n = 0, wait = 0, g = G) { // g: how hard it is pulled down
   at.from = 9; at.len = 0; const R = DUNK.reach - 0.3, first = wait + 0.1; if (abs(miss) >= R - 1) return at;
-  const lift = y + (n ? DUNK.cost * (n * first + REST * n * (n - 1) / 2) : 0) - DUNK.low - 0.2, up = vy - DUNK.cost * n, q = up * up + 2 * G * lift; if (q < 0) return at;
-  const lo = max(0, (up - sqrt(q)) / G), hi = (up + sqrt(q)) / G, push = CAR.airPush * DUNK.push, when = (s) => s <= 0 ? 0 : (sqrt(sp * sp + 2 * push * s) - sp) / push, gone = (t) => sp * t + push * t * t / 2;
+  const lift = y + (n ? DUNK.cost * (n * first + REST * n * (n - 1) / 2) : 0) - DUNK.low - 0.2, up = vy - DUNK.cost * n, q = up * up + 2 * g * lift; if (q < 0) return at;
+  const lo = max(0, (up - sqrt(q)) / g), hi = (up + sqrt(q)) / g, push = CAR.airPush * DUNK.push, when = (s) => s <= 0 ? 0 : (sqrt(sp * sp + 2 * push * s) - sp) / push, gone = (t) => sp * t + push * t * t / 2;
   if (lift < 0 && ahead - gone(lo) < 6) return at; // up into the net from below
   const from = max(lo, when(ahead - sqrt(R * R - miss * miss))), last = first + REST * (n - 1); if (n && from - DUNK.early - 0.03 < last) return at; // that close to the rim the button slams it
   at.from = max(from, n ? last + REST : wait); at.len = max(0, min(hi, when(ahead + 2.5)) - at.from); return at;
@@ -54,7 +54,7 @@ export function air(m, c, dt) { // a flip if there is time, then down through th
   if (inReach(m, c)) { k.seen += dt; if (k.seen > k.slip) out.action = true; return; }
   if (!(k.show > 0) || !due(k, 'at', dt, 0.05)) return;
   const sp = hypot(c.v.x, c.v.z) || 0.01, ahead = ((h.x - c.p.x) * c.v.x + (h.z - c.p.z) * c.v.z) / sp, miss = ((h.x - c.p.x) * c.v.z - (h.z - c.p.z) * c.v.x) / sp;
-  if (slot(ahead, miss, c.p.y, sp, c.v.y, 1, -0.1).len > SURE[S] * 0.8) { k.show--; out.action = true; }
+  if (slot(ahead, miss, c.p.y, sp, c.v.y, 1, -0.1, pull(c)).len > SURE[S] * 0.8) { k.show--; out.action = true; }
 }
 
 // ── on the ground with it ──
@@ -70,7 +70,7 @@ function dodge(m, c, dt, straight) {
 const TOP = CAR.maxSpeed * CAR.carrySpeed * JUMP.slow;
 function plan(m, c, D) {
   const k = c.bot, S = m.skill, h = HOOPS[c.team], v = min(TOP * PUSH[S], max(0, c.speed) + 22), rush = hurry(m, c), left = m.overtime || m.practice ? 99 : m.clock; let best = -9, now = false;
-  const tryIt = (d, q, n, first) => { const t = first ? JUMP.squat * q : (D - d) / v, vy = JUMP.low + (JUMP.high - JUMP.low) * q, f = d / (D || 1), x = h.x + (c.p.x - h.x) * f, z = h.z + (c.p.z - h.z) * f, w = slot(d, 0, floor(x, z) + CAR.rideHeight + 0.12, v * JUMP.carry, vy, n); if (w.len <= 0) return; const pts = (d > THROW.threeLine + 0.5 ? 3 : 2) + n;
+  const tryIt = (d, q, n, first) => { const t = first ? JUMP.squat * q : (D - d) / v, vy = JUMP.low + (JUMP.high - JUMP.low) * q, f = d / (D || 1), x = h.x + (c.p.x - h.x) * f, z = h.z + (c.p.z - h.z) * f, w = slot(d, 0, floor(x, z) + CAR.rideHeight + 0.12, v * JUMP.carry, vy, n, 0, JUMP.gravity); if (w.len <= 0) return; const pts = (d > THROW.threeLine + 0.5 ? 3 : 2) + n;
     const s = price(m, c, pts) * fine(S, w.len) * (1 - risk(m, c, x, z, t, w.from + 0.3)) * crowd(m, c, x, z, t) - (t + w.from * 0.5) * rush - (t > left - 0.2 ? 3 : 0); if (s > best) { best = s; now = first; k.go = d; k.dip = q; } };
   for (let i = 0; i < 8; i++) { const d = D - v * JUMP.squat - i * 4; if (d < 11) break; for (let n = 0; n <= (S ? 2 : 1); n++) tryIt(d, 1, n, !i); }
   const d = D - v * JUMP.squat * 0.55; if (d > 11) tryIt(d, 0.55, 0, true); // a quick one, not so high
@@ -79,7 +79,7 @@ function plan(m, c, D) {
 function jumper(m, c, dt) {
   const k = c.bot, S = m.skill, h = HOOPS[c.team], D = flat(c.p, h), ang = toward(c, h), d = c.dunk;
   if (d.squat) { // down, and let go at the spot, or right now if somebody is about to take it and it would get there anyway
-    drive(m, c, h.x, h.z); if (due(k, 'dg', dt, 0.06)) k.soon = danger(m, c); const sp = hypot(c.v.x, c.v.z) * JUMP.carry, w = slot(D * cos(ang), D * sin(ang), c.p.y + 0.12, sp, JUMP.low + (JUMP.high - JUMP.low) * d.squat);
+    drive(m, c, h.x, h.z); if (due(k, 'dg', dt, 0.06)) k.soon = danger(m, c); const sp = hypot(c.v.x, c.v.z) * JUMP.carry, w = slot(D * cos(ang), D * sin(ang), c.p.y + 0.12, sp, JUMP.low + (JUMP.high - JUMP.low) * d.squat, 0, 0, JUMP.gravity);
     const there = D < k.go + k.off && d.squat > (k.dip || 1) - 0.04, scared = S && k.soon < 0.25 && w.len > SURE[S] && abs(ang) < 1; k.hold = (k.hold || 0) + dt; out.action = !(there || scared || D < 11 || k.hold > 1.3); return;
   }
   k.hold = 0; if (k.away) { k.away = D < 27; const q = from(h, 40, wing(h, c.p) > 0 ? 14 : -14); weave(m, c, q.x, q.z, dt); dodge(m, c, dt); return; } // too close: out again
@@ -143,11 +143,11 @@ export function passes(m, c, dt = 1 / 120) {
 // ── stopping them ──
 // If this car went up now, would it get to the ball? The same sum the game does: up to where they will be. But near the rim they slam it, and are gone from there
 export function meetsIt(m, c, early = 0) {
-  const b = m.ball, h = b.holder, T = DUNK.leapTime; if (!h) return flat(b.p, c.p) < 15; const goal = HOOPS[h.team], slam = h.dunk.slam >= 0, X = slam ? goal.x : h.p.x + h.v.x * T, Z = slam ? goal.z : h.p.z + h.v.z * T, Y = clamp(slam ? HOOP.y + 2 : h.p.y + h.v.y * T - G * T * T / 2, 5, 15);
+  const b = m.ball, h = b.holder, T = DUNK.leapTime; if (!h) return flat(b.p, c.p) < 15; const goal = HOOPS[h.team], slam = h.dunk.slam >= 0, X = slam ? goal.x : h.p.x + h.v.x * T, Z = slam ? goal.z : h.p.z + h.v.z * T, Y = clamp(slam ? HOOP.y + 2 : h.p.y + h.v.y * T - pull(h) * T * T / 2, 5, 15);
   let vx = (X - c.p.x) / T, vz = (Z - c.p.z) / T; const l = hypot(vx, vz), s = l > DUNK.leapPush ? DUNK.leapPush / l : 1, vy = (Y - c.p.y) / T + G * T / 2; vx *= s; vz *= s; let go = slam ? 0 : 9, D = 0, x0 = h.p.x, y0 = h.p.y, z0 = h.p.z;
   const long = () => DUNK.time + D / DUNK.speed; if (slam) D = max(0, (h.dunk.time - h.dunk.slam - DUNK.time) * DUNK.speed);
   for (let t = 0.04; t < 0.66; t += 0.05) {
-    const w = t + early; let x, y, z; if (go > 8) { x = h.p.x + h.v.x * w; y = h.p.y + h.v.y * w - G * w * w / 2; z = h.p.z + h.v.z * w; const d = hypot(x - goal.x, z - goal.z); if (y > DUNK.low && d < DUNK.reach && w > 0.12) { go = w + 0.1; D = d; } x0 = x; y0 = y; z0 = z; if (y < 1) return false; }
+    const w = t + early; let x, y, z; if (go > 8) { x = h.p.x + h.v.x * w; y = h.p.y + h.v.y * w - pull(h) * w * w / 2; z = h.p.z + h.v.z * w; const d = hypot(x - goal.x, z - goal.z); if (y > DUNK.low && d < DUNK.reach && w > 0.12) { go = w + 0.1; D = d; } x0 = x; y0 = y; z0 = z; if (y < 1) return false; }
     if (go < 8 && w > go) { const f = min(1, slam ? (h.dunk.slam + w) / h.dunk.time : (w - go) / long()); if (f >= 1) return false; x = x0 + (goal.x - x0) * f; z = z0 + (goal.z - z0) * f; y = y0 + (HOOP.y + DUNK.over - y0) * f + 1; } else { x = x0; y = y0; z = z0; }
     const ex = c.p.x + vx * t - x, ez = c.p.z + vz * t - z, ey = c.p.y + vy * t - G * t * t / 2 - y; if (min(hypot(ex, ey, ez), hypot(ex, ey - 2.2, ez)) < (go < 8 && w > go ? DUNK.late : DUNK.swat) - 0.5) return true;
   }

@@ -29,6 +29,11 @@ test('Jump Slam: a longer hold jumps higher, and a tap barely jumps', () => {
   const top = (hold) => { let y = 0; run(start('jump', 60, 20), (t) => t > 0.3 && t < 0.3 + hold, { secs: 2.5, each: (t, m, c) => { y = Math.max(y, c.p.y); } }); return y; };
   const [a, b, c] = [0.05, 0.25, 0.6].map(top); assert.ok(a < b && b < c, [a, b, c].join()); assert.ok(a < DUNK.low && c > HOOP.y);
 });
+test('Jump Slam: down and up quickly, far forward and no higher than in Alley-Oop, which keeps its own jump', () => {
+  const go = (shot) => { let full = 0, up = 0, air = 0, top = 0, x = 0, far = 0; run(start(shot, 100, 28), (t) => t > 0.2 && t < 0.9, { secs: 3.3, each: (t, m, c) => { if (!full && c.dunk.squat === 1) full = t - 0.2; if (!c.grounded) { if (!up) { up = t; x = c.p.x; } top = Math.max(top, c.p.y); } else if (up && !air) { air = t - up; far = c.p.x - x; } } }); return { full, air, top, far }; };
+  const a = go('jump'), b = go('oop'); console.log([a, b].map((q) => `squat ${q.full.toFixed(2)} s, in the air ${q.air.toFixed(2)} s, ${q.far.toFixed(0)} on, ${q.top.toFixed(1)} high`).join(' | '));
+  assert.ok(a.full < 0.32 && b.full > 0.45); assert.ok(a.air < b.air * 0.9 && a.far > b.far * 1.1); assert.ok(Math.abs(a.top - b.top) < 0.6);
+});
 test('Jump Slam: the dots say where it goes: gold means the slam is there', () => {
   let n = 0; for (const far of [30, 36, 42, 50, 60]) for (const hold of [0.25, 0.45]) { let good = null; const m = start('jump', far, 22), at = tap(slams), l = run(m, (t, m, c) => { if (t < 0.3 + hold) good = flight(m, c)?.good ?? good; return (t > 0.3 && t < 0.3 + hold) || at(t, m, c); }, { secs: 3.5 }); if (good) { n++; assert.ok(basket(l), `${far} ${hold}: gold, but no slam`); } }
   assert.ok(n >= 2);
@@ -104,7 +109,7 @@ test('Alley-Oop: run at the hoop and a computer team-mate lobs it to you', () =>
 
 test('a flip near somebody in the air goes up and knocks it loose', () => {
   const m = start('jump', 40, 22, { practice: false, size: 1, skill: 0 }), [c, d] = m.cars; c.bot = d.bot = null; c.safe = 0; let pressed = false; const got = [];
-  for (let t = 0; t < 3; t += STEP) { const b = t > 0.3 && t < 0.72; if (t < 1) { Object.assign(d.p, { x: H.x - 10, y: 0.98, z: 3 }); Object.assign(d.v, { x: 0, y: 0, z: 0 }); d.f = { x: -1, y: 0, z: 0 }; } const go = !pressed && t > 1.02 && button(m, d)[0] === 'Block'; if (go) pressed = true; m.step([{ ...idle, throttle: 1, left: b, right: b }, { ...idle, left: go, right: go }]); got.push(...m.events.splice(0)); if (got.some((e) => e.type === 'block')) break; }
+  for (let t = 0; t < 3; t += STEP) { const b = t > 0.3 && t < 0.72; if (t < 0.88) { Object.assign(d.p, { x: H.x - 10, y: 0.98, z: 3 }); Object.assign(d.v, { x: 0, y: 0, z: 0 }); d.f = { x: -1, y: 0, z: 0 }; } const go = !pressed && t > 0.9 && button(m, d)[0] === 'Block'; if (go) pressed = true; m.step([{ ...idle, throttle: 1, left: b, right: b }, { ...idle, left: go, right: go }]); got.push(...m.events.splice(0)); if (got.some((e) => e.type === 'block')) break; }
   assert.ok(pressed && kinds(got).includes('leap')); assert.ok(kinds(got).includes('block'), kinds(got).join()); assert.notEqual(m.ball.holder, c); assert.equal(d.stats.blocks, 1);
 });
 test('there is no shooting in these games: on the ground the button never throws at the hoop', () => {

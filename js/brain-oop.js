@@ -1,6 +1,6 @@
 // Alley-Oop: Jump Slam with a team-mate, so a two-man game. The one without the ball runs at the hoop, the one with it draws the rivals and lobs it up,
 // passes, or goes and slams it alone, whichever is worth most right now. Everything here is worked out from what a player sees too.
-import { CAR, DUNK, FLIP, JUMP, OOP, THROW, WORLD } from './config.js';
+import { CAR, DUNK, FLIP, OOP, THROW, WORLD } from './config.js';
 import { HOOPS, REACT, AHEAD, flat, clamp, out, due, job, drive, weave, danger, open as room, foes, mates, eta, lands, cutoff, steal, loose, person, from, wing, inside, high } from './brain.js';
 import { inReach, canBlock, meets, toward, cutter } from './dunk.js';
 const { abs, hypot, max, min, sin, cos } = Math, G = WORLD.gravity, lerp = (a, b, t) => a + (b - a) * t;
@@ -22,7 +22,7 @@ const late = (m) => m.overtime || m.practice ? 99 : m.clock; // seconds left
 // ── sums ──
 // Jumping now with this much squat (or already up there): seconds until the rim is in reach, or -1. cost: lift lost to a flip. stay: it has to stay in reach this long
 export function flight(c, q = 1, cost = 0, stay = 0) {
-  const h = HOOPS[c.team], up = c.grounded, k = up ? JUMP.carry : 1, vy = (up ? lerp(JUMP.low, JUMP.high, q) : c.v.y) - cost, push = CAR.airPush * DUNK.push / 2;
+  const h = HOOPS[c.team], up = c.grounded, k = up ? OOP.hop.carry : 1, vy = (up ? lerp(OOP.hop.low, OOP.hop.high, q) : c.v.y) - cost, push = CAR.airPush * DUNK.push / 2;
   for (let t = 0; t < 1.7; t += 0.08) { const y = c.p.y + vy * t - G * t * t / 2; if (t > 0.3 && y < 3) return -1; if (y > DUNK.low && hypot(c.p.x + c.v.x * k * t + c.f.x * push * t * t - h.x, c.p.z + c.v.z * k * t + c.f.z * push * t * t - h.z) < DUNK.reach - 0.3) return stay && c.p.y + vy * (t + stay) - G * (t + stay) ** 2 / 2 < DUNK.low ? -1 : t; }
   return -1;
 }

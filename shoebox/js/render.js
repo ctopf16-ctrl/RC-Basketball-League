@@ -1,4 +1,5 @@
 // The night court: a painted blacktop with neon rims, chain-link and a crowd, dropped into whichever town a setting builds round it.
+// plain: true in a setting (Block Party) leaves out what is only there for show: wear on the paint, the wet floor, chain-link, bulbs and most of the glow.
 // A setting (strip.js, junkyard/js/rise.js) brings the teams, the colours, the sky, the scenery and the kind of car. See the top of strip.js.
 import * as T from '../../vendor/three.min.js';
 import { BOX, HOOP, BALL } from './config.js';
@@ -57,16 +58,16 @@ export const shrink = (pts, d) => pts.map((p, i) => { // the same outline, d fur
 });
 function speckle(g, w, h, n, dark, light) { for (let i = 0; i < n; i++) { const d = rnd() < 0.55; g.fillStyle = d ? `rgba(4,5,14,${rnd() * dark})` : `rgba(210,220,255,${rnd() * light})`; const s = 0.7 + rnd() * 1.8; g.fillRect(rnd() * w, rnd() * h, s, s); } }
 function courtPaint(stage) {
-  const { teams, setting } = stage, k = setting.court, w = L * 2 * S, h = W * 2 * S, [c, g] = cv(w, h); g.fillStyle = k.base; g.fillRect(0, 0, w, h); k.mural?.(g, X, Z, S); // a setting can paint what it likes under the lines
+  const { teams, setting } = stage, k = setting.court, { plain } = setting, w = L * 2 * S, h = W * 2 * S, [c, g] = cv(w, h); g.fillStyle = k.base; g.fillRect(0, 0, w, h); k.mural?.(g, X, Z, S); // a setting can paint what it likes under the lines
   const lines = (f, width = 0.42) => { g.lineWidth = width * S; g.strokeStyle = k.line; g.lineCap = 'butt'; g.beginPath(); f(); g.stroke(); };
   if (WALLS.length) { g.save(); path(g, FLOOR); g.clip(); } g.save(); g.setTransform(S, 0, 0, S, L * S, W * S); art(g, k, teams); g.restore(); // each court's own pattern, measured from the middle
   for (const [i, t] of [[1, teams[0]], [0, teams[1]]]) { // the paint round a hoop, drawn as if the middle of its ring was 0, with the wall behind it at +x
-    const h = HOOPS[i], wall = h.back - h.x * h.nx - h.z * h.nz + 1.6, key = -13.6; g.save(); g.translate(X(h.x), Z(h.z)); g.rotate(atan2(h.nz, h.nx)); g.save(); g.globalAlpha = 0.2; g.fillStyle = t.css; g.beginPath(); g.arc(0, 0, HOOP.three * S, 0, 7); g.fill(); g.restore();
-    g.save(); g.globalAlpha = 0.86; g.fillStyle = t.dark; g.fillRect(key * S, -7.5 * S, (wall - key) * S, 15 * S); g.globalAlpha = 0.5; g.fillStyle = t.css; g.fillRect(key * S, -7.5 * S, (wall - key) * S, 15 * S); g.restore();
+    const h = HOOPS[i], wall = h.back - h.x * h.nx - h.z * h.nz + 1.6, key = -13.6; g.save(); g.translate(X(h.x), Z(h.z)); g.rotate(atan2(h.nz, h.nx)); g.save(); g.globalAlpha = plain ? 0.08 : 0.2; g.fillStyle = t.css; g.beginPath(); g.arc(0, 0, HOOP.three * S, 0, 7); g.fill(); g.restore();
+    g.save(); g.globalAlpha = 0.86; g.fillStyle = t.dark; g.fillRect(key * S, -7.5 * S, (wall - key) * S, 15 * S); g.globalAlpha = plain ? 0.3 : 0.5; g.fillStyle = t.css; g.fillRect(key * S, -7.5 * S, (wall - key) * S, 15 * S); g.restore();
     lines(() => { g.moveTo(wall * S, -7.5 * S); g.lineTo(key * S, -7.5 * S); g.lineTo(key * S, 7.5 * S); g.lineTo(wall * S, 7.5 * S); }); lines(() => g.arc(0, 0, HOOP.three * S, 0, 7)); lines(() => g.arc(key * S, 0, 5.4 * S, PI / 2, PI * 1.5)); lines(() => g.arc(0, 0, HOOP.R * S, 0, 7), 0.5); g.fillStyle = t.css; g.beginPath(); g.arc(0, 0, 1.5 * S, 0, 7); g.fill(); g.restore(); }
   { const { ux, uz } = HOOPS[0], r = L + W; lines(() => { g.moveTo(X(uz * r), Z(-ux * r)); g.lineTo(X(-uz * r), Z(ux * r)); }); } if (WALLS.length) { g.restore(); const o = shrink(FLOOR, 0.5); lines(() => { path(g, o); }); } else lines(() => g.strokeRect(0.5 * S, 0.5 * S, w - S, h - S));
   g.fillStyle = k.line; g.beginPath(); g.arc(X(0), Z(0), 7.1 * S, 0, 7); g.fill(); g.fillStyle = k.spot; g.beginPath(); g.arc(X(0), Z(0), 6.6 * S, 0, 7); g.fill();
-  g.save(); g.translate(X(0), Z(0)); k.badge ? k.badge(g, S) : null; g.restore();
+  g.save(); g.translate(X(0), Z(0)); k.badge ? k.badge(g, S) : null; g.restore(); if (plain) return tex(c);
   // years of weather: tyre marks, tar in the cracks, grit
   g.lineCap = 'round'; for (let i = 0; i < 16; i++) { const x = rnd() * w, y = rnd() * h, r = (4 + rnd() * 9) * S, a = rnd() * 7, l = 0.5 + rnd() * 1.1; for (const o of [0, 2.2 * S]) { g.strokeStyle = `rgba(6,7,16,${0.12 + rnd() * 0.16})`; g.lineWidth = 0.5 * S; g.beginPath(); g.arc(x, y, r + o, a, a + l); g.stroke(); } }
   for (let i = 0; i < 9; i++) { let x = rnd() * w, y = rnd() * h, a = rnd() * 7; g.strokeStyle = 'rgba(6,7,16,.5)'; g.lineWidth = 3 + rnd() * 3; g.beginPath(); g.moveTo(x, y); for (let j = 0; j < 9; j++) { a += jit(1.3); x += cos(a) * 34; y += sin(a) * 34; g.lineTo(x, y); } g.stroke(); } speckle(g, w, h, 26000, 0.35, 0.11); return tex(c);
@@ -84,9 +85,9 @@ export class Night extends Stage {
   get tilt() { return { flat: 0.68, up: 0.94, crowd: 13, short: 9, aim: -0.12, aimShort: -0.09 }; }
   constructor(el, mobile) { super(el, mobile, { antialias: false }); this.swoop = 1; this.slow = 0; this.shine = new T.Vector3(); this.aim = new T.Quaternion(); }
   get shared() { return [painted, this.links]; }
-  build() { L = BOX.halfL; W = BOX.halfW; S = min(24, 1050 / L); super.build(); this.bits.m.material = new T.MeshBasicMaterial({ side: T.DoubleSide, toneMapped: false }); this.bits.rate = 0; } // a big court gets coarser paint instead of a bigger picture
+  build() { L = BOX.halfL; W = BOX.halfW; S = min(24, 1050 / L); super.build(); this.bits.m.material = new T.MeshBasicMaterial({ side: T.DoubleSide, toneMapped: false }); this.bits.rate = 0; this.bits.few = this.setting.plain ? 0.5 : 1; } // a big court gets coarser paint instead of a bigger picture
   lights() {
-    const s = this.scene, k = this.setting; if (this.mirror) this.mirror.clear(); else { this.mirror = new Mirror(this.r); this.glow = new Glow(this.r, this.mobile); } s.background = new T.Color(k.sky.low); this.sky(); const q = { sky: 0x8fa4e8, ground: 0x3a3558, amount: 1.9, lamp: 0xffe2b8, power: 2.9, ...k.light }; s.add(new T.HemisphereLight(q.sky, q.ground, q.amount)); const lamp = new T.DirectionalLight(q.lamp, q.power); lamp.position.set(-34, 84, 34); return lamp;
+    const s = this.scene, k = this.setting; if (this.mirror) this.mirror.clear(); else { this.mirror = new Mirror(this.r); this.glow = new Glow(this.r, this.mobile); this.glow.gain = k.bloom ?? this.glow.gain; this.mirror.on = !k.plain; } s.background = new T.Color(k.sky.low); this.sky(); const q = { sky: 0x8fa4e8, ground: 0x3a3558, amount: 1.9, lamp: 0xffe2b8, power: 2.9, ...k.light }; s.add(new T.HemisphereLight(q.sky, q.ground, q.amount)); const lamp = new T.DirectionalLight(q.lamp, q.power); lamp.position.set(-34, 84, 34); return lamp;
   }
   sky() { // a dome, with stars and a moon
     const k = { top: 0x070a1e, mid: 0x1a2050, low: 0x4a2f5a, moon: [-0.55, 0.32, -0.75], moonSize: 0.035, moonColor: 0xfff0d0, stars: 1, ...this.setting.sky }, m = new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, uniforms: { top: { value: new T.Color(k.top) }, mid: { value: new T.Color(k.mid) }, low: { value: new T.Color(k.low) }, moon: { value: new T.Vector3(...k.moon).normalize() }, mc: { value: hot(k.moonColor, 1.9) }, ms: { value: k.moonSize }, stars: { value: k.stars }, t: { value: 0 } },
@@ -98,7 +99,7 @@ export class Night extends Stage {
   }
   desk() { const w = new World(this.setting.skin); this.move = this.setting.build(this, w); }
   floor() {
-    const mask = puddles(1024, 624, 26, 46), m = mat(0xffffff, courtPaint(this), { roughness: 0.8 }); this.mirror.wet(m, mask, { dry: 0.12, wet: 0.6 }); this.sheet(m); if (HILLS.length) this.hill(mat(0xffffff, m.map, { roughness: 0.85 }));
+    const m = mat(0xffffff, courtPaint(this), { roughness: 0.8 }); if (!this.setting.plain) this.mirror.wet(m, puddles(1024, 624, 26, 46), { dry: 0.12, wet: 0.6 }); this.sheet(m); if (HILLS.length) this.hill(mat(0xffffff, m.map, { roughness: 0.85 }));
   }
   // the floor in the shape of the court, with one picture over all of it
   sheet(m) {
@@ -112,9 +113,10 @@ export class Night extends Stage {
   }
   // Kerb, fence and crowd, low on whichever side you look over. up = portrait, where the court runs away from you.
   box(up) {
-    const G = new T.Group(), k = this.setting, w = new World({ ...k.skin, ambient: k.skin.crowd ?? 0x4a5080 }), f = new World(k.skin), low = 2, tall = up ? 11 : 9.5, trim = k.fence; this.scene.add(G); this.links ||= lace(chainlink());
+    const G = new T.Group(), k = this.setting, w = new World({ ...k.skin, ambient: k.skin.crowd ?? 0x4a5080 }), f = new World(k.skin), low = 2, tall = up ? 11 : 9.5, trim = k.fence, { plain } = k; this.scene.add(G); this.links ||= lace(chainlink());
     const wall = (len, x, z, ry, h, far) => { // local x runs along it, local z points out of the court
-      const o = { within: place(x, 0, z, ry) }; w.box(trim.kerb, [len + 1.6, low, 0.9], [0, low / 2 - 0.05, 0.47], undefined, o); w.neon([[-len / 2, 1.35, -0.06], [len / 2, 1.35, -0.06]], trim.neon, { r: 0.1, glow: 2.4, ...o }); w.box(trim.cap, [len + 1.8, 0.16, 1.1], [0, low, 0.47], undefined, o);
+      const o = { within: place(x, 0, z, ry) }; w.box(trim.kerb, [len + 1.6, low, 0.9], [0, low / 2 - 0.05, 0.47], undefined, o); if (!plain) w.neon([[-len / 2, 1.35, -0.06], [len / 2, 1.35, -0.06]], trim.neon, { r: 0.1, glow: 2.4, ...o }); w.box(trim.cap, [len + 1.8, 0.16, 1.1], [0, low, 0.47], undefined, o);
+      if (plain) { if (far) this.stand(w, len, o); return; }
       if (h <= low) return; for (let a = -len / 2; a <= len / 2 + 0.1; a += len / Math.round(len / 10)) w.bar(0x9aa3b8, [a, low, 0.5], [a, h, 0.5], 0.17, o); for (const y of [h, (h + low) / 2]) w.bar(0x9aa3b8, [-len / 2, y, 0.5], [len / 2, y, 0.5], 0.12, o);
       const g = new T.PlaneGeometry(len, h - low).translate(0, (h + low) / 2, 0.5), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * len / 3.6, uv.getY(i) * (h - low) / 3.6); const q = g.toNonIndexed(), v = q.attributes.uv; f.uv = [...(f.uv || []), ...v.array]; f.put(q, 0x8d98b8, undefined, undefined, undefined, o);
       if (far) { // the crowd, on a couple of steps behind the fence
@@ -127,6 +129,11 @@ export class Night extends Stage {
       wall(len, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2, atan2(nx, nz), away > 0.01 ? tall : low + side, away > 0.99);
     });
     w.mesh(G); if (f.p.length) { const uv = f.uv, m = f.mesh(G, null, this.links); m.geometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); } G.userData.fans = []; return G;
+  }
+  // The plain crowd: one row on one step, and nothing in front of it
+  stand(w, len, o) {
+    const { crowd: P, fence } = this.setting, n = Math.round(len / 4), pick = (a) => a[(rnd() * a.length) | 0]; w.box(fence.step, [len, 2.4, 4], [0, 1.2, 3.4], undefined, o);
+    for (let i = 0; i < n; i++) w.person(o.within.clone().multiply(place((i + 0.5 - n / 2) * len / n + jit(0.6), 2.4, 3.2, PI + jit(0.3))), { shirt: pick(P.shirts), skin: pick(P.skin), hair: pick(P.hair), pose: rnd() < 0.25 ? 2 : 0 });
   }
   kickers() {
     this.chev = []; const w = new World(this.setting.skin), k = { glow: 2.8, ...this.setting.ramp }; w.lamp([0, 26, 10], 0xffe2b8, 1.3, 70);

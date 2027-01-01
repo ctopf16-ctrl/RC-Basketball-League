@@ -125,7 +125,7 @@ export function poseCar(stage, o, c, i, { m, L, alpha, dt }) {
   o.arms.instanceMatrix.needsUpdate = o.wheels.instanceMatrix.needsUpdate = true;
 
   // lights. The glow under it stays on the ground and fades as the car goes up. High Rise's arms are lit only when they are ready to go again
-  const g = c.grounded ? 1 : max(0, 1 - y / 7); o.low.position.y = c.grounded ? 0 : (HILLS.length ? ground(o.root.position.x, o.root.position.z) : 0) - y; o.low.rotation.set(c.grounded ? o.side : 0, 0, c.grounded ? c.pitch : 0); if (o.side) o.low.position.y += 0.2; o.light.material.color.setScalar(1.25 * g * (c.flop > 0 ? 0.55 : 1)); o.light.visible = g > 0.01; o.skin.userData.brake.value = 1.3 + o.brk * 5; o.gear.userData.brake.value = o.tubes && c.reel > 0 ? 0.12 : 2.2; if (o.ring) o.ring.rotation.y = t * 0.8 + way;
+  const g = c.grounded ? 1 : max(0, 1 - y / 7); o.low.position.y = c.grounded ? 0 : (HILLS.length ? ground(o.root.position.x, o.root.position.z) : 0) - y; o.low.rotation.set(c.grounded ? o.side : 0, 0, c.grounded ? c.pitch : 0); if (o.side) o.low.position.y += 0.2; o.light.material.color.setScalar((stage.setting.plain ? 0.45 : 1.25) * g * (c.flop > 0 ? 0.55 : 1)); o.light.visible = g > 0.01; o.skin.userData.brake.value = 1.3 + o.brk * 5; o.gear.userData.brake.value = o.tubes && c.reel > 0 ? 0.12 : 2.2; if (o.ring) o.ring.rotation.y = t * 0.8 + way;
   o.lines.visible = zip > 0; if (zip) o.lines.scale.x = min(1, (ZIP.time - c.zip) / 0.08 + 0.25);
   const f = o.flame; f.visible = o.lit > 0.02 || zip > 0; if (f.visible) { const u = f.material.uniforms; u.t.value = t + i * 3.7; u.wind.value = o.wind; u.lit.value = o.lit; u.jet.value = zip; }
 }

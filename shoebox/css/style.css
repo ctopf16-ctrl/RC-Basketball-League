@@ -3,7 +3,6 @@
 /* Cut paper over a night court: cream labels, a flat navy sheet, the two team colours and one accent for each game */
 :root{color-scheme:light;--type-street:#ff7d9c;--ink:#2a1e1a;--paper:#fbf3df;--tan:#f3dfb9;--navy:#1a2148;--accent:#ff9a3d;--leaf:#14d6c4;--tomato:#ff4338;--leafink:#0b5f66;--tomatoink:#b3241d;--sh:drop-shadow(0 3px 2px #05081c88);--L:env(safe-area-inset-left,0px);--R:env(safe-area-inset-right,0px);--T:env(safe-area-inset-top,0px);--B:env(safe-area-inset-bottom,0px);
 --cutA:polygon(1% 5%,30% 0,64% 4%,99% 1%,100% 50%,98% 97%,60% 100%,28% 96%,0 99%,2% 48%);--cutB:polygon(0 2%,40% 5%,100% 0,98% 46%,100% 96%,55% 98%,22% 100%,2% 95%,1% 60%)}
-[data-rules=blocks]{--accent:#5fe0d6;--leaf:#2f9bff;--tomato:#ff4fa3;--leafink:#1457a6;--tomatoink:#ad1c64}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
 html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:#0e1430}
 body{color:var(--ink);font:600 19px/1.3 Barlow,"Arial Narrow",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}

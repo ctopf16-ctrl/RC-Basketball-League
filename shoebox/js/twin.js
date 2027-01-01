@@ -24,7 +24,6 @@ const ahead = (g) => g.clone().rotateY(PI / 2), box = (w, h, d, x = 0, y = 0, z 
 // ── what each game paints it like: k = 1 for a team-mate, me: your own car, with a white stripe, white rims and white lights ──
 const RIGS = {
   street: { tyre: (t, k) => (k ? t.color : 0x2b2e3c), rim: (t) => t.light, arm: 0x1b1e2a, strip: (t) => t.color },
-  beach: { tyre: (t, k) => (k ? t.color : 0xfff3dc), rim: (t) => t.dark, arm: 0x1b1e2a, strip: (t) => t.color },
   stretch: { tyre: (t, k) => (k ? t.color : 0x2b2e3c), rim: (t) => t.color, lit: 1.1, arm: 0xffb52e, strip: () => 0xffd23e },
 };
 const shell = (t, me) => { const g = parts(); return weld([[ahead(g.body), t.css, PAINT], ...(me ? [[ahead(g.stripe), 0xffffff, FLAT]] : []), [ahead(g.glass), 0x0b0e18, GLASS], [ahead(g.trim), 0x14161f, FLAT], [ahead(g.cradle), 0xff7a1c, shine(1.7)], [ahead(g.lamp), 0xfff0cc, shine(3)], [ahead(g.tail), 0xff2010, SIGNAL]]); };

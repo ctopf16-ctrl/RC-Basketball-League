@@ -49,7 +49,7 @@ The defaults and the pairs are in `pad/controls.js`, the rest in `pad/pad.js`.
 
 ## The games
 
-The start screen shows the three main games, one picture each: **Alley-Oop**, **Pop Shot** and **High Rise**. **Other games** holds the rest: Long Shot, Jump Slam, Block Party, Flip Shot, Ramp Slam, Night Court, Quick Flick, Slingshot and Big Air. The colours say what kind of game it is: orange for shooting, green for dunks, pink for one button, blue for two sticks.
+The start screen shows the three main games, one picture each: **Alley-Oop**, **Pop Shot** and **Block Party**. **Other games** holds the rest: Long Shot, Jump Slam, High Rise, Flip Shot, Ramp Slam, Night Court, Quick Flick, Slingshot and Big Air. The colours say what kind of game it is: orange for shooting, green for dunks, pink for one button, blue for two sticks.
 
 1. Tap a game. Its page has one tile for each choice, four at most: players (or Practice), rivals (Easy, Medium, Hard), length, and day or night where there is one. Tap a tile to change it. They stay as you left them.
 2. Press **Play**, or **Play with friends** for that game online.
@@ -74,7 +74,7 @@ The Classic and Dunk games share a court, cars and driving, with a different way
 | **Quick Flick** (`/twinstick/`) | City roof at sunrise, teal and orange | A stick for the wheels on each side. Let go of a stick and that side flips, let go of both and the flip throws the ball |
 | **Slingshot** (`/twinstick/?v=sling`) | City roof on a hot red evening | The same two sticks. Pull both back to aim, let go to shoot |
 | **Night Court** (`/shoebox/`) | Street court in the desert at night under one neon sign, seen from above. Coyotes against Rattlers | Point and go, one button. Zip into a rival to take the ball, hold and let go to shoot, drive up a ramp to slam. Play never stops |
-| **Block Party** (`/shoebox/?v=blocks`) | Beach court at night, palms and a moon. Sharks against Flamingos | Night Court with an easier defence: zips take the ball from further away, and a ramp throws you up to block shots and slams |
+| **Block Party** (`/shoebox/?v=blocks`) | Night Court's desert court, with its own name on the sign. Coyotes against Rattlers | Night Court with an easier defence: zips take the ball from further away, and a ramp throws you up to block shots and slams |
 | **High Rise** (`/junkyard/`) | The top deck of an unfinished tower at night, in Flip Shot's arcade style: flat colours, block letters, a crane and the lit city below. Cranes against Towers | Night Court rules with a taller block. When a rival's shot goes over you, the button stands the car's arms upright and stretches them, and the front wheels knock the ball down |
 
 **Day or Night.** Every Classic, Dunk and Two sticks game has a night version: pick **Night** on the game's page or under Settings (or put `look=night` on the address). It is one switch for all five, the rules don't change, and online each of you sees your own choice.
@@ -226,7 +226,7 @@ Every game has its own `js/config.js` tuning sheet (High Rise shares Night Court
 - `shoebox/js/bots.js` and `bigair/js/bots.js`: the computer drivers of Night Court, Block Party and High Rise, and of Big Air. In Block Party and High Rise they defend like a person: `SEES` is how late they notice you turn, `ROOM` how far off you they stand, `HOME` and `BURST` how fast they get back
 - `tools/arena.mjs`: plays the computer drivers against each other, or against the ones from before they were redesigned, to see whether a change made them better: `node tools/arena.mjs aim new:2 new:1 size=2`
 - `js/render.js`: court, crowd, effects, camera
-- `index.html`, `css/style.css`: the start screen and Other games, a tile for each game. The four colours are `--type-classic`, `--type-dunk`, `--type-sticks` and `--type-street`, and the pictures are in `pics/`. The three main games have a rendered poster (`oop`, `pop` and `rise`, with a `-wide` one for upright phones), the others a picture from the game. `js/pages.js` handles Back and the settings every game shares
+- `index.html`, `css/style.css`: the start screen and Other games, a tile for each game. The four colours are `--type-classic`, `--type-dunk`, `--type-sticks` and `--type-street`, and the pictures are in `pics/`. The three main games have a rendered poster (`oop`, `pop` and `blocks`, with a `-wide` one for upright phones), the others a picture from the game. `js/pages.js` handles Back and the settings every game shares
 - `css/menu.css`, `js/menu.js`: every game's own page, made so that nothing scrolls on a phone. `tiles()` turns each row of choices into one tile you tap, and `pager()` splits long text such as How to play into pages with arrows. `css/setup.css` is the look of the page behind each rooftop game
 - `js/main.js`, `js/input.js`: menus and HUD, controls
 - `sound/`: all the sound and music. One engine for every game, and in `sound/sets/` two files for each: its sounds and its songs. `sound/README.md` explains how to write them, and `tools/listen/` records and measures them
@@ -236,7 +236,7 @@ Every game has its own `js/config.js` tuning sheet (High Rise shares Night Court
 - `pad/touch.js`: the thumb stick, for every game with one, and what notices a finger that was lifted without the phone saying so
 - `pad/pad.js`: the controller, for every game: sticks, menus, rumble. `pad/controls.js` is what each button does, `pad/controls.json` what has been changed for everybody, and `controls/` the page that changes it
 - `net/`: online play. `link.js` finds the friends and connects, `sync.js` keeps everybody's copy of a match together, `state.js` turns a match into data, `people.js` puts names over the cars and lets people watch
-- `shoebox/`: Night Court and Block Party, and the engine High Rise runs on. `strip.js`, `beach.js` and `junkyard/js/rise.js` (with `junkyard/css/style.css`) are the places, `twin.js` is the car they share, the dual-axle stunt car from Long Shot
+- `shoebox/`: Night Court and Block Party, and the engine High Rise runs on. `strip.js` (the desert court both of them play on) and `junkyard/js/rise.js` (with `junkyard/css/style.css`) are the places, `twin.js` is the car they share, the dual-axle stunt car from Long Shot
 - `online/`: the lobby. It holds the connection and runs the games in a frame inside it
 
 `npm test` checks the turning, the flips and steals, the pick-up, all three ways to shoot, all three ways to dunk, the Twin Stick flicks, dunks, the arena limits, full bot matches, online matches over a poor connection, and every game's sounds and songs.

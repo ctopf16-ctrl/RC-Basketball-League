@@ -16,10 +16,10 @@ const ROOF = '../index.html?net', TWIN = '../twinstick/index.html?net';
 const GAMES = { // the three main games, then the others. max: cars on each side. min: the fewest, if one is not enough
   oop: { name: 'Alley-Oop', type: 'dunk', min: 2, max: 3, page: ROOF, teams: ['Kings', 'Aces'] },
   pop: { name: 'Pop Shot', type: 'classic', max: 3, page: ROOF, teams: ['Splash', 'Punch'] },
-  junkyard: { name: 'High Rise', type: 'street', max: 2, page: '../junkyard/index.html?net', teams: ['Cranes', 'Towers'] },
+  blocks: { name: 'Block Party', type: 'street', max: 2, page: '../shoebox/index.html?v=blocks&net', teams: ['Coyotes', 'Rattlers'] },
   aim: { name: 'Long Shot', type: 'classic', max: 3, page: ROOF, teams: ['Volts', 'Blaze'] },
   jump: { name: 'Jump Slam', type: 'dunk', max: 3, page: ROOF, teams: ['Springs', 'Rockets'] },
-  blocks: { name: 'Block Party', type: 'street', max: 2, page: '../shoebox/index.html?v=blocks&net', teams: ['Sharks', 'Flamingos'] },
+  junkyard: { name: 'High Rise', type: 'street', max: 2, page: '../junkyard/index.html?net', teams: ['Cranes', 'Towers'] },
   flip: { name: 'Flip Shot', type: 'classic', max: 3, page: ROOF, teams: ['Limes', 'Violets'] },
   ramp: { name: 'Ramp Slam', type: 'dunk', max: 3, page: ROOF, teams: ['Grinders', 'Rollers'] },
   shoebox: { name: 'Night Court', type: 'street', max: 2, page: '../shoebox/index.html?net', teams: ['Coyotes', 'Rattlers'] },

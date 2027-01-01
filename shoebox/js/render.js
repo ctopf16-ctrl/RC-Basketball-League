@@ -1,5 +1,5 @@
 // The night court: a painted blacktop with neon rims, chain-link and a crowd, dropped into whichever town a setting builds round it.
-// A setting (strip.js, beach.js, junkyard/js/rise.js) brings the teams, the colours, the sky, the scenery and the kind of car. See the top of strip.js.
+// A setting (strip.js, junkyard/js/rise.js) brings the teams, the colours, the sky, the scenery and the kind of car. See the top of strip.js.
 import * as T from '../../vendor/three.min.js';
 import { BOX, HOOP, BALL } from './config.js';
 import { HOOPS, RAMPS, HILLS, BUMPERS, WALLS, FLOOR, KICK, ground, laid } from './sim.js';

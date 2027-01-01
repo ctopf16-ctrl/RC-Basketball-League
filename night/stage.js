@@ -26,7 +26,7 @@ export const LOOK = {
   wall: { color: 0x20263c, tint: 0.3, edge: 'team', edgeGlow: 2.2, edgeHeight: 0.3, seam: 0xffa53a, seamGlow: 2, seamWidth: 0.22, glass: 0.012, panes: null, posts: 0x4a5272, rail: 0x7a86b0, railGlow: 0 }, // the curved wall. panes: a colour for glass you can clearly see above it, as strong as `glass`. edge: the light along its top, seam: the one along its foot. 'team', a colour, or null for none
   hoop: { frame: 'team', frameGlow: 2.6, inner: 0xfff3d8, innerGlow: 1.6, rim: 0xff7a22, rimGlow: 0.9, steel: 0x3a4262, net: 0.85, board: 0.16 },
   car: { // the lights on every car
-    ring: null, ringGlow: 1.8, ringAt: 0.8, ringThick: 0.035, // a thin hoop of light on both sides of each tyre. 'team', 'paint', a colour, or null. ringAt: 0.6 is the wheel rim, 0.95 the tread
+    ring: null, ringGlow: 1.8, ringAt: 0.8, ringThick: 0.035, // a thin hoop of light on both sides of each tyre. 'team', a colour, or null. ringAt: 0.6 is the wheel rim, 0.95 the tread
     spot: null, spotGlow: 0.6, spotSize: 3.4,                  // a soft pool of light on the floor under each tyre
     under: 'team', underGlow: 0.4, underSize: 7.6,             // one big pool under the whole car
     beam: null, beamGlow: 0.35, beamLong: 15,                  // headlights on the floor ahead
@@ -101,7 +101,7 @@ export class Night {
     this.glow.out.uniforms.edge.value = k.edge; stage.r.toneMapping = T.NoToneMapping; stage.r.toneMappingExposure = 1;
   }
   dispose() { for (const o of this.bin) o.dispose(); }
-  colour(c, team, paint) { return c === 'team' ? this.TEAMS[team].color : c === 'paint' ? paint : c; }
+  colour(c, team) { return c === 'team' ? this.TEAMS[team].color : c; }
   put(geo, m, mirrored = false, p = this.scene) { const o = new T.Mesh(geo, m); p.add(o); if (mirrored) this.mirror.add(o); return o; }
 
   // ── sky and light ──
@@ -167,14 +167,15 @@ export class Night {
   }
 
   // ── the lights on a car. m: what makeCar returned ──
-  car(m, team, paint) {
-    const k = this.k.car, { ARM } = this, mat = m.mat, r = ARM.tyre; const floor = (w, d, map, c, g) => { const geo = new T.PlaneGeometry(w, d).rotateX(-PI / 2), q = add(map, this.colour(c, team, paint), g); m.own.push(geo); this.nth = (this.nth || 0) + 1; mat['glow' + this.nth] = q; return new T.Mesh(geo, q); };
-    m.under.material.map = softTex(); if (k.under === null) m.under.material.opacity = 0; else { m.under.material.color.copy(hot(this.colour(k.under, team, paint), k.underGlow)); m.under.material.opacity = 1; } m.under.scale.setScalar(k.underSize / 7.6);
+  car(m, team, mine = false) {
+    const light = (c) => mine && c !== null ? 0xffffff : this.colour(c, team); // the rings on the tyres and the trim: white on your own car
+    const k = this.k.car, { ARM } = this, mat = m.mat, r = ARM.tyre; const floor = (w, d, map, c, g) => { const geo = new T.PlaneGeometry(w, d).rotateX(-PI / 2), q = add(map, this.colour(c, team), g); m.own.push(geo); this.nth = (this.nth || 0) + 1; mat['glow' + this.nth] = q; return new T.Mesh(geo, q); };
+    m.under.material.map = softTex(); if (k.under === null) m.under.material.opacity = 0; else { m.under.material.color.copy(hot(this.colour(k.under, team), k.underGlow)); m.under.material.opacity = 1; } m.under.scale.setScalar(k.underSize / 7.6);
     const pools = new T.Group(); pools.scale.setScalar(7.6 / k.underSize); m.under.add(pools);
     if (k.spot !== null) for (const x of [-1, 1]) for (const z of [-1, 1]) { const o = floor(k.spotSize, k.spotSize, softTex(), k.spot, k.spotGlow); o.position.set(x * ARM.track, 0.02, z * ARM.length); pools.add(o); }
     if (k.beam !== null) { const o = floor(k.beamLong * 0.8, k.beamLong, rayTex(), k.beam, k.beamGlow); o.rotation.y = PI; o.position.set(0, 0.03, 2 + k.beamLong / 2); pools.add(o); }
-    if (k.ring !== null) { const id = k.ringAt + ' ' + k.ringThick, g = ring[id] || (ring[id] = new T.TorusGeometry(k.ringAt * r, k.ringThick, 6, 40).rotateY(PI / 2)), q = mat.ring = new T.MeshBasicMaterial({ color: hot(this.colour(k.ring, team, paint), k.ringGlow), fog: false }), x = 0.4 - max(0, k.ringAt - 0.76) * 0.45; for (const w of m.spin) for (const s of [-1, 1]) { const o = new T.Mesh(g, q); o.position.x = s * x; w.add(o); } }
-    mat.lamp.color.copy(hot(k.lamp, k.lampGlow)); mat.tail.color.copy(hot(k.tail, k.tailGlow)); if (k.trim !== null) mat.light.color.copy(hot(this.colour(k.trim, team, paint), k.trimGlow)); mat.wheel.color.multiplyScalar(k.tyre); mat.stud.color.multiplyScalar(k.tyre);
+    if (k.ring !== null) { const id = k.ringAt + ' ' + k.ringThick, g = ring[id] || (ring[id] = new T.TorusGeometry(k.ringAt * r, k.ringThick, 6, 40).rotateY(PI / 2)), q = mat.ring = new T.MeshBasicMaterial({ color: hot(light(k.ring), k.ringGlow), fog: false }), x = 0.4 - max(0, k.ringAt - 0.76) * 0.45; for (const w of m.spin) for (const s of [-1, 1]) { const o = new T.Mesh(g, q); o.position.x = s * x; w.add(o); } }
+    mat.lamp.color.copy(hot(k.lamp, k.lampGlow)); mat.tail.color.copy(hot(k.tail, k.tailGlow)); if (k.trim !== null) mat.light.color.copy(hot(light(k.trim), k.trimGlow)); mat.wheel.color.multiplyScalar(k.tyre); mat.stud.color.multiplyScalar(k.tyre);
     m.body.traverse((o) => { if (o.isSprite) { o.material.color.set(k.lamp); o.material.opacity = 0.4; } });
   }
 

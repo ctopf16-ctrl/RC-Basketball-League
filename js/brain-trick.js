@@ -1,6 +1,7 @@
 // Flip Shot: the flip throws the ball dead straight, and your speed sets how far. So the art is to be at the right place at the right speed.
 // Pop Shot: tap to pop the ball up, tap again to flip up and hit it. Its height sets how far, so the art is when to pop and when to hit.
 import { THROW, FLIPSHOT, POPSHOT, FLIP, CAR, BALL, HOOP } from './config.js';
+import { swats } from './dunk.js';
 import { PUSH, REACT, HOOPS, flat, clamp, out, due, job, canFlip, drive, weave, danger, strike, team, foes, mates, eta, lands, nearest, flip, from, front, wing, at, inside, high } from './brain.js';
 const { abs, hypot, min, max, sqrt, exp, PI } = Math, G = BALL.gravity, REST = 0.6 + BALL.radius; // REST: how high the ball sits on a car
 
@@ -12,6 +13,7 @@ export const WIDE  = [4.2, 3.2, 2.4];     // how far to the side of the middle t
 const BACK  = [0.3, 0.7, 0.95];    // how often they think of throwing it over their shoulder
 const SPOT  = [0.4, 0.7, 0.9];     // how often they see a pass that is on
 const HURRY = [0.3, 0.5, 0.6];     // with a rival close, points they think another second with the ball costs them
+const LEAP  = [0.2, 0.35, 0.5];    // Pop Shot: how often they jump for a ball in the air that they could get to
 const KEEP  = [0, 5.004, 8.004];          // ahead with this many seconds left, they keep the ball instead of shooting
 
 // ── how good is a shot ──
@@ -147,6 +149,10 @@ function carryPop(m, c, dt) {
 const loading = (m, h) => { const a = m.aim(h); return abs(a.ang) * a.D < 7 && a.D < 52 && abs(reach(max(0, h.speed), h.p.y) - a.D) < max(3, h.speed * 0.25); };
 function guard(m, c, dt) {
   const k = c.bot, S = m.skill, h = m.owner;
+  if (m.shot === 'pop') { // their ball is up in the air, popped or shot: one jump for it, if it gets there
+    const by = m.ball.pop || m.ball.shot?.by; if (!by || by.team === c.team) k.js = 0; else if (!k.js) { k.js = m.time + 0.1 + REACT[S] * (0.8 + m.rand() * 0.6); k.jg = m.rand() < LEAP[S]; }
+    else if (k.jg && m.time > k.js && c.grounded && high(c.p) < 3 && canFlip(c) && swats(m, c) >= 0) { team(m, c, dt, { want: 26 }); k.jg = false; out.action = true; out.throttle = out.steer = out.side = 0; return; } // the stick at rest, or it is a flip
+  }
   if (h && h.team !== c.team) {
     if (m.shot === 'flip' && k.mode === 'def' && flat(c.p, h.p) < 18 && loading(m, h)) k.near = (k.near || 0) + dt * [0.3, 1, 1.6][S];
     // popped up: high in the air nobody reaches the ball, but the car under it can be knocked over, and a low ball can be swatted

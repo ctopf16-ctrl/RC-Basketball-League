@@ -115,8 +115,19 @@ export const POPSHOT = {
   low: 26, high: 42,     // lift when hit at the bottom, and at the very top
   top: 13,               // ball height above the car that counts as the very top
   wait: 0.25,
+  block: 5,              // a jump that gets this close to their ball knocks it away
   after: 0.3, afterFor: 1.2, // the flip that hits it is the shot, not a boost: the car keeps its speed, and for this many seconds it only builds up again this fast (1 = as usual)
 };
+
+// Pop Shot and Alley-Oop: the middle button on defence, with the stick at rest. One high jump, straight up. With the stick pushed further than `push` it is a flip.
+export const HOP = {
+  jump: 38, gravity: 50, carry: 0.6, // speed upwards, how hard it is pulled back down, and how much of your speed goes along: about 15 high
+  push: 0.3,
+  swat: 1.5,             // it knocks the ball away for this many seconds, or until it lands
+  shift: 13, most: 2,    // up in the air a roll or a flip is a short hop to that side: this fast, for as long as a flip lasts, and this many before you land
+};
+// ...and their passes: flat and quick. One takes this long plus the distance at this speed, but no less than `least`
+export const PASS = { wait: 0.12, speed: 68, least: 0.36 };
 
 // The three dunk games: Jump Slam, Ramp Slam and Alley-Oop. Nobody shoots. You get up above the rim with the ball and slam it.
 export const DUNK = {
@@ -155,10 +166,7 @@ export const RAMPS = {
 // Alley-Oop: Jump Slam with a team-mate. One button jumps, one passes, and one lobs the ball up to the rim for somebody to jump for.
 export const OOP = {
   hop: { squat: 0.5, low: 17, high: 28.5, gravity: 30, carry: 0.5, slow: 0.92 }, // jumping with the ball: what these mean is under JUMP. The other jumps here use the ordinary gravity
-  // the middle button on defence, with the stick at rest: one high jump, straight up. Close to a rival in the air, or to their lob, it goes up to the ball (DUNK.leap). With the stick pushed further than `push` it is a flip
-  // swat: the jump knocks the ball away for this many seconds, or until it lands
-  up: { jump: 35, gravity: 48, carry: 0.6 }, push: 0.3, swat: 1.5,
-  pass: { wait: 0.12, speed: 68, least: 0.36 }, // a pass is flat and quick: it takes this long plus the distance at this speed, but no less than `least`
+  // the jump on defence and the pass are under HOP and PASS. Close to a rival in the air, or to their lob, that jump goes up to the ball (DUNK.leap)
   gravity: 24,           // the lob: how hard it is pulled down. More of this is a higher arc
   front: 7.4, high: 14, // where it goes: this far in front of the middle of the hoop, this high. There it stops and hangs
   far: 74,               // a team-mate further from the hoop than this gets an ordinary pass instead
@@ -209,9 +217,4 @@ export const HOOP = {
 export const TEAMS = [
   { name: 'Volts', color: 0x16d9c5, css: '#16d9c5' },
   { name: 'Blaze', color: 0xff3f7d, css: '#ff3f7d' },
-];
-
-export const PAINTS = [
-  ['Pool blue', 0x1583f0], ['Lagoon', 0x10bfae], ['Lime', 0x9bd61b], ['Mango', 0xffb01f],
-  ['Punch', 0xf4385f], ['Grape', 0x7d49e8], ['Chalk', 0xf2f0ea], ['Coal', 0x2b2d36],
 ];

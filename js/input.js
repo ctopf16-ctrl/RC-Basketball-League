@@ -29,7 +29,7 @@ export function listen({ onKind, onTap }) {
   addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse' || !pad.mouse.on) return; const y = ma + (my - e.clientY) / AIM.mouse, x = (e.clientX - mx) / 260; pad.aim = Math.max(0, Math.min(1, y)); if (y !== pad.aim) { ma = pad.aim; my = e.clientY; } pad.mouse.bend = Math.sign(x) * Math.max(0, Math.min(1, Math.abs(x)) - 0.15) / 0.85; });
   addEventListener('pointerup', (e) => { if (e.pointerType === 'mouse') pad.mouse.on = false; });
 
-  // the drift button, and the three that roll with the ball. quick: a tap that starts and ends between two frames still counts
+  // the drift button, the three that roll with the ball, and Pass. quick: a tap that starts and ends between two frames still counts
   document.querySelectorAll('[data-hold]').forEach((b) => {
     const k = b.dataset.hold; let by = null; const off = () => { by = null; pad.touch[k] = false; b.classList.remove('on'); }; watch(b, (id) => { if (id === by) off(); });
     b.addEventListener('pointerdown', (e) => { e.preventDefault(); kind(e.pointerType === 'mouse' ? pad.kind : 'touch'); try { b.setPointerCapture(e.pointerId); } catch {} by = e.pointerId; pad.touch[k] = true; if (k !== 'drift') pad.touch.quick = k; b.classList.add('on'); });
@@ -79,7 +79,7 @@ export function read(dt = 0) {
   const w = g ? drive(g, pad.wheel, dt, aiming) : { steer: 0, throttle: 0, aim: 0 };
   if (shot.on) pad.aim = shot.aim; else if (aiming && !t.both) pad.aim = Math.max(0, Math.min(1, pad.aim + ((pad.arrows ? wasd : arr) + w.aim + (g ? g.look.y : 0)) * AIM.rate * dt));
   const c = { steer: (has('right') ? 1 : 0) - (has('left') ? 1 : 0) + w.steer, throttle: (aiming ? (pad.arrows ? arr : wasd) : (has('up') ? 1 : 0) - (has('down') ? 1 : 0)) + w.throttle, drift: has('drift') || !!t.drift || b('drift'), left: has('left2') || hit('left') || both || b('left'), right: has('right2') || hit('right') || both || b('right'), direct: false, aim: pad.slide ? pad.aim : undefined };
-  const quick = t.quick, roll = (k) => !!t[k] || quick === k; t.quick = null; c.roll = has('jump') || b('jump') || roll('rollF') ? 0 : roll('rollL') ? -1 : roll('rollR') ? 1 : null; // Long Shot only
+  const quick = t.quick, roll = (k) => !!t[k] || quick === k; t.quick = null; c.roll = has('jump') || b('jump') || roll('rollF') ? 0 : roll('rollL') ? -1 : roll('rollR') ? 1 : null; c.pass = roll('pass') || b('pass'); // the rolls: Long Shot only. pass: Pop Shot only, where the key that jumps in Long Shot passes as well
   // Drift while you aim puts the ball back down. Let go of everything before you can aim again.
   if (!c.left && !c.right) pad.cancel = false; else if (aiming && c.drift && !pad.drifted) pad.cancel = true; pad.drifted = c.drift;
   if (pad.cancel) { c.left = c.right = c.drift = false; c.fake = true; return stick(c); }

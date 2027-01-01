@@ -22,6 +22,8 @@ Locally: `npm start`, then open the address it prints.
 | Right tyre: roll right, hook right | E | R | RB |
 | Long Shot, with the ball: roll left, roll right | tap Q, tap E (hold for a hook) | Roll | tap LB, tap RB (hold for a hook) |
 | Pop Shot, with the ball: roll left, roll right | Q, E | Roll | LB, RB |
+| Pop Shot, with the ball: pass | R (or / beside the arrows) | Pass | LT or RT |
+| Pop Shot and Alley-Oop, on defence: jump, then hop in the air | Space with nothing held to drive, then Q, E or Space | Jump, then L, R or Flip | LB and RB together with the stick at rest, then LB, RB or both |
 | Long Shot, with the ball: jump forward | R (or / beside the arrows) | Jump | LT or RT |
 | Drift | F / X | Drift | X |
 | Camera | C | Cam | Y |
@@ -55,7 +57,7 @@ The start screen shows the three main games, one picture each: **Alley-Oop**, **
 
 Block Party, High Rise and Night Court go up to 2v2, and Alley-Oop starts there.
 
-**Settings** (sound, music, camera, aiming line, day or night, your car's colours) count for every game. The browser's Back button takes you back a screen, and pauses a match. The Controller link on a game's page only shows when a controller is in use.
+**Settings** (sound, music, camera, aiming line, day or night) count for every game. The browser's Back button takes you back a screen, and pauses a match. The Controller link on a game's page only shows when a controller is in use.
 
 **Loading.** While a game loads, its name is on screen and a ball rolls to a hoop as the files come in. If something doesn't arrive, it says so and offers Try again.
 
@@ -112,7 +114,7 @@ The Classic and Dunk games share a court, cars and driving, with a different way
 
 In Pop Shot the wall above the ramp is glass you can see, day and night, up to a rail along its top.
 
-In Flip Shot and Pop Shot a ring on the floor and a see-through ball show where the shot comes down. They turn gold on the hoop, and so does the button on a phone. A flip toward a team-mate is a pass. In Flip Shot the ball always flies straight along the one line, whichever tyres you flip with. Back up and flip to throw it over your shoulder. In Pop Shot, a roll (one tyre) sends the ball round that side and back to the same spot. Leave the ball alone and it drops back onto the car. The flip that hits it is the shot and nothing else: it gives you no speed.
+In Flip Shot and Pop Shot a ring on the floor and a see-through ball show where the shot comes down. They turn gold on the hoop, and so does the button on a phone. A flip toward a team-mate is a pass. In Flip Shot the ball always flies straight along the one line, whichever tyres you flip with. Back up and flip to throw it over your shoulder. In Pop Shot, a roll (one tyre) sends the ball round that side and back to the same spot. Leave the ball alone and it drops back onto the car. The flip that hits it is the shot and nothing else: it gives you no speed. With team-mates there is also a Pass button: a quick, flat ball to the one you point at, who lights up green while you have the ball. It works with the ball popped up too. On defence Pop Shot has the same jump as Alley-Oop (below), high enough to block a shot.
 
 ## Play with friends online
 
@@ -141,6 +143,7 @@ In Long Shot:
 - **Flips are your speed.** There is no boost. Flip again as you land and each one is faster, up to three. One tyre rolls you round a corner. Flip while pulling back and you land facing the other way.
 - **Only a flip takes the ball.** Bumps just shove. The arrow over the carrier turns gold when you are close enough.
 - **Steering is from the car's point of view**, with the camera behind it, so holding a direction always keeps turning. `C` locks the camera onto the ball instead: it looks straight through the wall when you are up one, and the arrow at the car's nose shows which way is forward.
+- **Cars are in the colour of their team,** in every game. Yours is the one with the white on it: a stripe over the roof, the wheels and the lights, or in Big Air a white edge all round.
 - **The car goes where it points.** It only slides while you hold Drift.
 - **After a basket the other side starts with the ball,** from its own end. The scorers line up in front of their own hoop, and nobody moves for a second. Only the start of the game and overtime are a race for the middle.
 - **Drive near a loose ball** and it hops on.
@@ -153,7 +156,7 @@ In the Dunk games:
 - **Gold means yes.** The dots of your flight, the arrows on the ramps and the rim turn gold when you are going to get there. A tap a little too soon still counts.
 - **Blocking.** A flip close to a rival in the air takes you up to them and knocks the ball loose. (Alley-Oop has a jump for it.)
 - **Ramp Slam** has three ramps at each hoop: one on each side, worth two, and a big one outside the arc, worth three.
-- **Alley-Oop** is Jump Slam with a team-mate, so it starts at 2v2, and in Free play a computer driver practises with you. With the ball, the left button (Q, LB) passes and the right one (E, RB) lobs it up to the rim, on the ground or in mid-air. The arrow shows who the lob is for, gold when they are ready. A finished alley-oop is three points. Without the ball, run at the hoop and your team-mates lob it to you: tap when the dots turn gold, and the jump leans toward the ball. The pass is flat and quick, so a rival in the way can cut it off. While the other side has the ball, the middle button depends on the stick. At rest it is one high jump, with nothing to hold and no second one in the air; when the button says Block, it goes up to the ball. With the stick pushed it is a flip, forward or back. Flips and rolls take the ball off somebody on the ground.
+- **Alley-Oop** is Jump Slam with a team-mate, so it starts at 2v2, and in Free play a computer driver practises with you. With the ball, the left button (Q, LB) passes and the right one (E, RB) lobs it up to the rim, on the ground or in mid-air. The arrow shows who the lob is for, gold when they are ready. A finished alley-oop is three points. Without the ball, run at the hoop and your team-mates lob it to you: tap when the dots turn gold, and the jump leans toward the ball. The pass is flat and quick, so a rival in the way can cut it off. While the other side has the ball, the middle button depends on the stick. At rest it is one high jump, with nothing to hold and no second one in the air; when the button says Block, it goes up to the ball. With the stick pushed it is a flip, forward or back. Flips and rolls take the ball off somebody on the ground. Up in the air without the ball, a roll or a flip is a short hop left, right, forward or back, to get in front of the ball, and there are two of them in a jump. The team-mate who lights up green is the one who gets the pass.
 - **Passing** in Jump Slam and Ramp Slam: pull back and tap.
 
 In Night Court (it used to be called Shoebox, and the address still is):

@@ -21,15 +21,15 @@ function weld(list) { // [shape, colour, finish] joined into one
 }
 const ahead = (g) => g.clone().rotateY(PI / 2), box = (w, h, d, x = 0, y = 0, z = 0) => new T.BoxGeometry(w, h, d).translate(x, y, z);
 
-// ── what each game paints it like: k = 1 for a team-mate ──
+// ── what each game paints it like: k = 1 for a team-mate, me: your own car, with a white stripe, white rims and white lights ──
 const RIGS = {
   street: { tyre: (t, k) => (k ? t.color : 0x2b2e3c), rim: (t) => t.light, arm: 0x1b1e2a, strip: (t) => t.color },
   beach: { tyre: (t, k) => (k ? t.color : 0xfff3dc), rim: (t) => t.dark, arm: 0x1b1e2a, strip: (t) => t.color },
   stretch: { tyre: (t, k) => (k ? t.color : 0x2b2e3c), rim: (t) => t.color, lit: 1.1, arm: 0xffb52e, strip: () => 0xffd23e },
 };
-const shell = (t, k) => { const g = parts(); return weld([[ahead(g.body), k ? t.light : t.css, PAINT], [ahead(g.glass), 0x0b0e18, GLASS], [ahead(g.trim), 0x14161f, FLAT], [ahead(g.cradle), 0xff7a1c, shine(1.7)], [ahead(g.lamp), 0xfff0cc, shine(3)], [ahead(g.tail), 0xff2010, SIGNAL]]); };
-const tyre = (rig, t, k) => { const g = parts(), rubber = rig.tyre(t, k), soft = rubber === 0x2b2e3c ? RUBBER : [0.6, 0.21, 0, 0]; return weld([[ahead(g.smooth), rubber, soft], [ahead(g.tyre), C.set(rubber).multiplyScalar(0.72).getHex(), soft], [ahead(g.hub), 0xc9cfdd, CHROME], [ahead(g.rim), rig.rim(t), rig.lit ? shine(rig.lit) : PAINT], [ahead(g.dish), 0x11131b, FLAT]]); };
-const swing = (rig, t) => { const g = parts(); return weld([[ahead(g.arm), rig.arm, PAINT], [ahead(g.armLight), rig.strip(t), SIGNAL]]); };
+const shell = (t, me) => { const g = parts(); return weld([[ahead(g.body), t.css, PAINT], ...(me ? [[ahead(g.stripe), 0xffffff, FLAT]] : []), [ahead(g.glass), 0x0b0e18, GLASS], [ahead(g.trim), 0x14161f, FLAT], [ahead(g.cradle), 0xff7a1c, shine(1.7)], [ahead(g.lamp), 0xfff0cc, shine(3)], [ahead(g.tail), 0xff2010, SIGNAL]]); };
+const tyre = (rig, t, k, me) => { const g = parts(), rubber = rig.tyre(t, k), soft = rubber === 0x2b2e3c ? RUBBER : [0.6, 0.21, 0, 0]; return weld([[ahead(g.smooth), rubber, soft], [ahead(g.tyre), C.set(rubber).multiplyScalar(0.72).getHex(), soft], [ahead(g.hub), 0xc9cfdd, CHROME], [ahead(g.rim), me ? 0xffffff : rig.rim(t), rig.lit ? shine(rig.lit) : PAINT], [ahead(g.dish), 0x11131b, FLAT]]); };
+const swing = (rig, t, me) => { const g = parts(); return weld([[ahead(g.arm), rig.arm, PAINT], [ahead(g.armLight), me ? 0xffffff : rig.strip(t), SIGNAL]]); };
 const tube = () => weld([[box(1, 0.3, 0.2, 0.5), 0xdfe5f0, CHROME], [box(0.09, 0.4, 0.3, 0.955), 0xffc21f, PAINT]]); // one length of telescope, 1 long
 
 // ── paint ──
@@ -77,10 +77,10 @@ function ringShape() { const o = []; for (let i = 0; i < 4; i++) o.push([new T.R
 
 const TAIL = [[-2.05, HUB, 0.34, 0.75, 0], [-1.7, 1.5, 1.62, 1, 1]], FLING = 0.34;
 export function makeCar(stage, team, slot, human) {
-  const t = stage.teams[team], name = stage.setting.rig, rig = RIGS[name], k = slot ? 1 : 0, key = `${name}.${team}.${slot}`, skin = paint(key), gear = paint(key + 'arms');
+  const t = stage.teams[team], name = stage.setting.rig, rig = RIGS[name], k = slot ? 1 : 0, key = `${name}.${team}.${slot}${human ? '.me' : ''}`, skin = paint(key), gear = paint(key + 'arms');
   const root = new T.Group(), tip = new T.Group(), low = new T.Group(); root.add(tip, low); tip.scale.setScalar(BIG); stage.scene.add(root);
   const add = (g, m, p, cast = true) => { const o = new T.Mesh(g, m); o.castShadow = cast; p.add(o); return o; }, many = (g, m, n) => { const o = new T.InstancedMesh(g, m, n); o.castShadow = true; o.frustumCulled = false; tip.add(o); return o; };
-  const body = add(once('shell' + key, () => shell(t, k)), skin, tip), wheels = many(once('tyre' + key, () => tyre(rig, t, k)), skin, 4), arms = many(once('swing' + key, () => swing(rig, t)), gear, 2), tubes = name === 'stretch' ? many(once('tube', tube), gear, 7) : null;
+  const body = add(once('shell' + key, () => shell(t, human)), skin, tip), wheels = many(once('tyre' + key, () => tyre(rig, t, k, human)), skin, 4), arms = many(once('swing' + key, () => swing(rig, t, human)), gear, 2), tubes = name === 'stretch' ? many(once('tube', tube), gear, 7) : null;
   const light = add(once('ground', () => new T.PlaneGeometry(20, 12).rotateX(-PI / 2).translate(4, 0.09, 0)), once('light' + key, () => new T.MeshBasicMaterial({ map: once('lightmap' + name + team, () => floorLight(t)), ...seen })), low, false); light.renderOrder = 1;
   const ring = human ? add(once('ring', ringShape), once('ringpaint', () => new T.MeshBasicMaterial({ color: hot(0xfff0cc, 1.25), toneMapped: false })), low, false) : null; if (ring) ring.position.y = 0.11;
   const flame = add(once('jets', () => jets(TAIL)), fire(key, t), tip, false); flame.frustumCulled = false; flame.visible = false; flame.renderOrder = 2;

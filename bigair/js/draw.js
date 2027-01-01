@@ -30,6 +30,7 @@ export class Poster {
   car(x, y, a, look, team, o = {}) {
     const g = this.g, col = TEAMS[team].css, sq = o.squash || 0; g.save(); g.translate(x, y); g.rotate(a); g.scale(1 + sq * 0.4, look.m * (1 - sq * 0.8)); const y0 = -0.14;
     if (o.jets) { const f = 2.2 + (this.t * 31 % 1) * 1.6; this.poly(WHITE, -2.3, 0.75, -2.5 - f, 0.2, -2.3, -0.3); this.poly(INK, -2.3, 0.5, -2.4 - f * 0.5, 0.2, -2.3, -0.05); }
+    if (o.mine) { g.lineJoin = 'round'; g.lineWidth = 0.9; g.strokeStyle = WHITE; g.beginPath(); [[-2.6, -0.35], [-2.95, 1.75], [-1.7, 1.45], [-0.75, 1.85], [0.55, 1.85], [1.3, 1], [2.75, 0.62], [2.95, -0.1], [2.6, -0.45]].forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.stroke(); } // a white edge: this one is you
     this.poly(INK, -2.95, 1.75, -1.7, 1.45, -1.75, 1.1, -2.95, 1.35); this.poly(INK, -2.3, 0.6, -1.9, 0.6, -2.1, 1.5, -2.45, 1.55); // wing
     this.poly(col, -2.6, -0.35, -2.55, 0.85, -1.35, 1.05, -0.75, 1.85, 0.55, 1.85, 1.3, 1, 2.75, 0.62, 2.95, -0.1, 2.6, -0.45);
     this.poly(WHITE, -0.95, 1.05, -0.55, 1.55, 0.4, 1.55, 0.9, 1.02); this.poly(col, -0.18, 1, 0.02, 1, 0.02, 1.6, -0.18, 1.6);
@@ -93,7 +94,7 @@ export class Poster {
     this.ball(bx, by, b.a, b.squash, b.sx, b.sy);
     [0, 1].forEach((t) => { const x = hoopX(t), col = TEAMS[1 - t].css; g.fillStyle = col; g.fillRect(x - HOOP.half, HOOP.y - 0.36, HOOP.half * 2 + 0, 0.72); this.circle(x - HOOP.half, HOOP.y, 0.62, INK); this.circle(x + HOOP.half, HOOP.y, 0.62, INK); });
     g.restore(); world();
-    m.cars.map((c, i) => [c, i]).reverse().forEach(([c, i]) => this.car(mix(c.prev.x, c.p.x, alpha), mix(c.prev.y, c.p.y, alpha), mix(c.prev.a, c.a, abs(c.a - c.prev.a) > 2 ? 1 : alpha), this.looks[i], c.team, { jets: c.jetting, squash: c.squash }));
+    m.cars.map((c, i) => [c, i]).reverse().forEach(([c, i]) => this.car(mix(c.prev.x, c.p.x, alpha), mix(c.prev.y, c.p.y, alpha), mix(c.prev.a, c.a, abs(c.a - c.prev.a) > 2 ? 1 : alpha), this.looks[i], c.team, { jets: c.jetting, squash: c.squash, mine: c === me }));
     if (!m.menu) { const y = me.p.y + 3.3 + sin(this.t * 5) * 0.15; this.poly(INK, me.p.x - 0.95, y + 1.3, me.p.x + 0.95, y + 1.3, me.p.x, y); }
     // where bodies met: a flat burst of bars
     this.marks = this.marks.filter(q => (q.t += dt / 0.34) < 1); for (const q of this.marks) { const r = ease(q.t) * (2.5 + q.p * 0.13), n = 10; for (let i = 0; i < n; i++) { g.save(); g.translate(q.x, q.y); g.rotate(i / n * TAU + 0.3); g.fillStyle = i % 2 ? WHITE : q.c; const l = r * (1 - q.t) + 0.1; g.fillRect(r, -0.24 * (1 - q.t), l, 0.48 * (1 - q.t)); g.restore(); } }

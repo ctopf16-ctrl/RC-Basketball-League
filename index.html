@@ -78,15 +78,7 @@
     <label><input type="checkbox" data-set="line"> Longer aiming line (easier)</label>
   </div>
   <div class="line"><span>Day or night</span><div class="pick" data-look role="group" aria-label="Day or night"><button value="day">Day</button><button value="night">Night</button></div></div>
-  <div class="line"><span>Your car</span><button data-do="garage">Change colours</button></div>
   <div class="line"><span>Xbox controller</span><a class="btn" href="controls/index.html">Buttons and sticks</a></div>
-</main>
-
-<main data-screen="garage" hidden>
-  <h2>Your car</h2>
-  <p>Body: <b id="paintName"></b></p><div class="swatch" id="paint"></div>
-  <p>Tyres: <b id="wheelsName"></b></p><div class="swatch" id="wheels"></div>
-  <nav><button class="go" data-do="back">Done</button></nav>
 </main>
 
 <main data-screen="how" class="wide read" hidden>
@@ -125,7 +117,7 @@
   <div id="count"></div>
   <div id="dial" hidden><i id="needle"></i><span id="range"></span></div>
   <div id="stick"><i id="nub"></i></div>
-  <div id="pads"><button data-hold="drift" id="drift">Drift</button><div id="tyres" role="group" aria-label="Second axle tyres"><span id="padL">L</span><span id="mid">Flip</span><span id="padR">R</span></div><div id="dodge" role="group" aria-label="Move with the ball"><button data-hold="rollL"><i>▲</i>Roll</button><button data-hold="rollF"><i>▲</i>Jump</button><button data-hold="rollR"><i>▲</i>Roll</button></div></div>
+  <div id="pads"><button data-hold="drift" id="drift">Drift</button><div id="tyres" role="group" aria-label="Second axle tyres"><span id="padL">L</span><span id="mid">Flip</span><span id="padR">R</span></div><button data-hold="pass" id="pass" hidden>Pass</button><div id="dodge" role="group" aria-label="Move with the ball"><button data-hold="rollL"><i>▲</i>Roll</button><button data-hold="rollF"><i>▲</i>Jump</button><button data-hold="rollR"><i>▲</i>Roll</button></div></div>
 </section>
 
 <main data-screen="pause" class="mid" hidden>

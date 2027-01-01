@@ -163,8 +163,3 @@ export const TEAMS = [
   { name: 'Volts', color: 0x16d9c5, css: '#16d9c5' },
   { name: 'Blaze', color: 0xff3f7d, css: '#ff3f7d' },
 ];
-
-export const PAINTS = [
-  ['Pool blue', 0x1583f0], ['Lagoon', 0x10bfae], ['Lime', 0x9bd61b], ['Mango', 0xffb01f],
-  ['Punch', 0xf4385f], ['Grape', 0x7d49e8], ['Chalk', 0xf2f0ea], ['Coal', 0x2b2d36],
-];

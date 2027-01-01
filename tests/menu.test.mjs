@@ -5,8 +5,8 @@ const at = (f) => new URL('../' + f, import.meta.url), read = (f) => readFileSyn
 const tiles = (s) => [...html.split(`data-screen="${s}"`)[1].split('</main>')[0].matchAll(/<(?:a|button) class="tile".*?<b>(.*?)<\/b>/g)].map((m) => ({ tag: m[0], name: m[1] }));
 
 test('three main games and nine others, each once', () => {
-  assert.deepEqual(tiles('menu').map((t) => t.name).sort(), ['Alley-Oop', 'High Rise', 'Pop Shot']);
-  assert.deepEqual(tiles('other').map((t) => t.name).sort(), ['Big Air', 'Block Party', 'Flip Shot', 'Jump Slam', 'Long Shot', 'Night Court', 'Quick Flick', 'Ramp Slam', 'Slingshot']);
+  assert.deepEqual(tiles('menu').map((t) => t.name).sort(), ['Alley-Oop', 'Block Party', 'Pop Shot']);
+  assert.deepEqual(tiles('other').map((t) => t.name).sort(), ['Big Air', 'Flip Shot', 'High Rise', 'Jump Slam', 'Long Shot', 'Night Court', 'Quick Flick', 'Ramp Slam', 'Slingshot']);
 });
 test('every tile has its picture and opens a game that exists', () => {
   for (const { tag, name } of [...tiles('menu'), ...tiles('other')]) {

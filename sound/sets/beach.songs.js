@@ -1,4 +1,4 @@
-// Block Party's music: a disco-funk band on the boardwalk by day, an old-school swing with cowbell and organ once the neon is on.
+// Block Party's music: a disco-funk band in the afternoon, an old-school swing with cowbell and organ once the neon is on.
 import { song } from '../band.js';
 import * as F from '../family.js';
 import * as I from '../inst.js';

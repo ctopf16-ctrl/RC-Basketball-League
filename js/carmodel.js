@@ -50,6 +50,8 @@ function build() {
   // shell: long low nose, raked cabin, ducted tail
   const body = [shape(slab([[2.2, 0.06], [1.95, 0.2], [1.2, 0.36], [0.55, 0.5], [-0.9, 0.56], [-1.6, 0.46], [-1.95, 0.24]], 1.46, 0.09), 0.3, 0.12, 0.12)];
   body.push(shape(slab([[0.6, 0.5], [0.05, 0.78], [-0.65, 0.8], [-1.35, 0.55]], 0.92, 0.06), 0.1, 0.2, 0.34)); // roof
+  // your own car: a white stripe from nose to tail over the roof, a hair above the paint
+  const stripe = [shape(slab([[2.2, 0.085], [1.95, 0.225], [1.2, 0.385], [0.55, 0.525], [-0.9, 0.585], [-1.6, 0.485], [-1.95, 0.265]], 0.3, 0.09), 0.3, 0.12, 0), shape(slab([[0.6, 0.525], [0.05, 0.805], [-0.65, 0.825], [-1.35, 0.575]], 0.3, 0.06), 0.1, 0.2, 0)];
   const trim = [], glass = [shape(slab([[1.02, 0.42], [0.62, 0.56], [0.08, 0.8], [-0.1, 0.8]], 0.8, 0.05), 0.12, 0, 0.3)];
   for (const s of [-1, 1]) for (const k of [-1, 1]) {
     glass.push(box(0.05, 0.17, 0.72, s * 0.415, k * 0.66, -0.42, k * 0.1, 0, s * k * 0.42)); // side windows
@@ -70,7 +72,7 @@ function build() {
   for (const s of [-1, 1]) { arm.push(new T.CylinderGeometry(0.13, 0.13, 0.8, 10).rotateZ(Math.PI / 2).translate(0, 0, s * L)); armLight.push(box(0.34, 0.05, 0.5, 0, 0, s * 0.8)); }
   const lamp = [], tail = [];
   for (const s of [-1, 1]) for (const k of [-1, 1]) { lamp.push(box(0.34, 0.07, 0.34, s * 0.52, k * 0.2, 1.86, k * 0.42, s * -0.35, 0)); tail.push(box(0.4, 0.07, 0.08, s * 0.42, k * 0.16, -2.05)); }
-  geo = { tyre: merge([...studs]), smooth, hub: merge(hub), rim: merge(rim), dish, body: merge(body), glass: merge(glass), trim: merge(trim), cradle: merge(cradle), arm: merge(arm), armLight: merge(armLight), lamp: merge(lamp), tail: merge(tail) };
+  geo = { tyre: merge([...studs]), smooth, hub: merge(hub), rim: merge(rim), dish, body: merge(body), stripe: merge(stripe), glass: merge(glass), trim: merge(trim), cradle: merge(cradle), arm: merge(arm), armLight: merge(armLight), lamp: merge(lamp), tail: merge(tail) };
 }
 
 let glowTex;
@@ -82,14 +84,14 @@ export function glow() {
 }
 
 export const parts = () => { if (!geo) build(); return geo; }; // the bare shapes, z forward and the hub at 0. Shoebox paints them its own way
-export function makeCar(paint, wheels, team) {
+// team: its colour, and the car is painted in that. mine: your own car, with a white stripe, white rims and white lights
+export function makeCar(team, mine = false) {
   if (!geo) build();
   const std = (color, rough, metal = 0) => new T.MeshStandardMaterial({ color, roughness: rough, metalness: metal });
-  const studs = new T.Color(wheels).multiplyScalar(0.55);
-  const mat = { paint: std(paint, 0.22, 0.15), wheel: std(wheels, 0.5), stud: std(studs, 0.8), dark: std(0x15161b, 0.45, 0.3), hub: std(0x2a2d35, 0.3, 0.7), rim: std(0x4b505c, 0.25, 0.8), glass: std(0x0a0d14, 0.06, 0.5), trim: std(0x17191f, 0.5, 0.2), light: new T.MeshBasicMaterial({ color: team }), lamp: new T.MeshBasicMaterial({ color: 0xffb3f4 }), tail: new T.MeshBasicMaterial({ color: 0xff3324 }) };
+  const mat = { paint: std(team, 0.22, 0.15), stripe: std(0xffffff, 0.3), wheel: std(0x2b2d36, 0.5), stud: std(0x17181d, 0.8), dark: std(0x15161b, 0.45, 0.3), hub: mine ? std(0xffffff, 0.35) : std(0x2a2d35, 0.3, 0.7), rim: mine ? std(0xffffff, 0.3) : std(0x4b505c, 0.25, 0.8), glass: std(0x0a0d14, 0.06, 0.5), trim: std(0x17191f, 0.5, 0.2), light: new T.MeshBasicMaterial({ color: mine ? 0xffffff : team }), lamp: new T.MeshBasicMaterial({ color: 0xffb3f4 }), tail: new T.MeshBasicMaterial({ color: 0xff3324 }) };
   const root = new T.Group(), tilt = new T.Group(), body = new T.Group();
   const put = (g, m, p, shadow = true) => { const o = new T.Mesh(g, m); o.castShadow = shadow; p.add(o); return o; };
-  put(geo.body, mat.paint, body); put(geo.glass, mat.glass, body, false); put(geo.trim, mat.trim, body, false); put(geo.cradle, mat.light, body, false);
+  put(geo.body, mat.paint, body); if (mine) put(geo.stripe, mat.stripe, body, false); put(geo.glass, mat.glass, body, false); put(geo.trim, mat.trim, body, false); put(geo.cradle, mat.light, body, false);
   put(geo.lamp, mat.lamp, body, false); put(geo.tail, mat.tail, body, false);
   const spin = [], arm = [1, -1].map((s) => { // left, right. Each one turns on its own hub.
     const a = new T.Group(); a.position.x = s * 1.02; put(geo.arm, mat.dark, a); put(geo.armLight, mat.light, a, false);

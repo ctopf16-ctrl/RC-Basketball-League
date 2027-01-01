@@ -2,7 +2,7 @@ import { Match, STEP, court } from './sim.js';
 import * as COURTS from '../../courts/roof.js';
 import { picker } from '../../courts/pick.js';
 import { Stage } from './render.js';
-import { PAINTS, TEAMS, CAR, FLIP } from './config.js';
+import { TEAMS, CAR, FLIP } from './config.js';
 import { listen, read, pad } from './input.js';
 import { VERSIONS, DRIVE, dress } from './versions.js';
 import { twin } from './twin.js';
@@ -16,14 +16,13 @@ import { buzz, game } from '../../pad/pad.js';
 
 const $ = (id) => document.getElementById(id), body = document.body, TOUR = 5; // seconds
 const coarse = matchMedia('(pointer: coarse)').matches, calmOS = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const save = { version: 'quick', mode: '1', skill: '0', minutes: '3', paint: 0, wheels: 0, sound: true, music: true, followBall: false, line: false, calm: calmOS };
+const save = { version: 'quick', mode: '1', skill: '0', minutes: '3', sound: true, music: true, followBall: false, line: false, calm: calmOS };
 try { // the car is the one you chose under Settings on the main page
-  const { paint = 0, wheels = 0, sound = true, music = true } = JSON.parse(localStorage.getItem('rcbl') || '{}'); Object.assign(save, { paint, wheels, sound, music }, JSON.parse(localStorage.getItem('rcbl-twin') || '{}'));
+  const { sound = true, music = true } = JSON.parse(localStorage.getItem('rcbl') || '{}'); Object.assign(save, { sound, music }, JSON.parse(localStorage.getItem('rcbl-twin') || '{}'));
 } catch {}
 const query = new URLSearchParams(location.search), asked = query.get('v'), net = query.has('net') && parent !== window ? parent.rcnet : null; // net: this page is inside the online lobby
 if (asked && Object.hasOwn(VERSIONS, asked)) save.version = asked; // ?v=sling opens that one
 if (!Object.hasOwn(VERSIONS, save.version)) save.version = 'quick';
-if (!PAINTS[save.paint]) save.paint = 0; if (!PAINTS[save.wheels]) save.wheels = 0;
 const keep = () => { try { localStorage.setItem('rcbl-twin', JSON.stringify(save)); } catch {} };
 
 audio.setSound(save.sound); audio.setMusic(save.music);
@@ -33,19 +32,19 @@ const dark = { look: 'day' }; try { dark.look = localStorage.getItem('rcbl-look'
 let where = 'home'; try { if (!net) where = COURTS.known(query.get('court') || localStorage.getItem('rcbl-court')); } catch {} court(where);
 const look = () => dark.look === 'night' ? ver.night : ver.look;
 let ver = dress(save.version, dark.look === 'night');
-let stage, m, crew = null, sync = null, mine = 0, looks = null, acc = 0, last = 0, paused = false, view = 'menu', toastT = 0;
+let stage, m, crew = null, sync = null, mine = 0, acc = 0, last = 0, paused = false, view = 'menu', toastT = 0;
 try { stage = new Stage($('view'), coarse, look()); } catch (e) { console.error(e); loader.fail('This game needs WebGL. Try an up-to-date browser, or turn on hardware acceleration.'); throw e; }
 
 // ── screens ──
 const show = (v) => { view = v; body.dataset.view = v; document.querySelectorAll('[data-screen]').forEach(s => { s.hidden = s.dataset.screen !== v; }); };
-const newMatch = (o) => { m = new Match(o); stage.setCars(m, save, mine, looks); stage.fresh = true; stage.tour = acc = 0; };
+const newMatch = (o) => { m = new Match(o); stage.setCars(m, mine); stage.fresh = true; stage.tour = acc = 0; };
 function menu(v = 'menu') {
   if (!m || !m.showroom || m.court !== where) { newMatch({ practice: true, court: where }); m.showroom = true; const c = m.cars[0]; Object.assign(c.p, { x: 14, z: 0 }); Object.assign(c.prev.p, c.p); m.phase = 'play'; m.grab(c); for (let i = 0; i < 40; i++) m.step({ steer: 0, throttle: 0 }); m.events.length = 0; }
   paused = false; show(v);
 }
 // swap to another way of shooting: new rules, new time of day
 function version(id) {
-  save.version = id; if (!net) keep(); ver = dress(id, dark.look === 'night'); court(where); stage.build(look()); stage.resize(); stage.setCars(m, save, mine, looks); stage.fresh = true; words();
+  save.version = id; if (!net) keep(); ver = dress(id, dark.look === 'night'); court(where); stage.build(look()); stage.resize(); stage.setCars(m, mine); stage.fresh = true; words();
 }
 function words() { // everything on screen that depends on the version
   document.title = ver.name + ' · RC Basketball League'; $('title').textContent = ver.name; twin.sling = false; audio.station(save.version); audio.scene({ look: dark.look, ear: audio.ear(stage.camera) });
@@ -155,9 +154,9 @@ if (net) {
   newMatch({ practice: true }); show('idle');
   crew = new People($('hud'), (c) => { mine = c; stage.fresh = true; });
   net.attach({ // last, as the match may start right here when the others are ready first
-    look: () => ({ paint: save.paint, wheels: save.wheels }),
+    look: () => ({}),
     start(o) {
-      audio.wake(); mine = o.me ?? -1; looks = o.looks; const at = COURTS.known(o.options.court); if (save.version !== o.options.shot || where !== at) { where = at; version(o.options.shot); } newMatch({ ...o.options, shot: ver.shot }); sync = new Sync(m, { ...o.sync, game: TWINSTICK, send: net.send }); mine = crew.start(m, o, TEAMS.map((t) => t.css));
+      audio.wake(); mine = o.me ?? -1; const at = COURTS.known(o.options.court); if (save.version !== o.options.shot || where !== at) { where = at; version(o.options.shot); } newMatch({ ...o.options, shot: ver.shot }); sync = new Sync(m, { ...o.sync, game: TWINSTICK, send: net.send }); mine = crew.start(m, o, TEAMS.map((t) => t.css));
       const t = m.cars[mine].team; if (crew.watch) delete body.dataset.team; else body.dataset.team = t; enter(false); if (!crew.watch) toast('You are ' + TEAMS[t].name, crew.mates(), `t${t} small`, 2.2);
     },
     receive: (d, car) => sync?.receive(d, car), leave: (car) => sync?.leave(car), join: (car) => sync?.join(car), fresh: () => sync?.fresh(),

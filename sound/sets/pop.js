@@ -106,6 +106,7 @@ export default {
     inbound(d, e, x) { d.hit('grab', 0.16 * x.near, { rate: 0.8 }); },
     flip(d, e, x) { const c = min(3, e.chain || 0), pan = x.own ? (e.side || 0) * 0.3 : undefined, how = pan === undefined ? {} : { pan }; if (e.shot) { d.hit('flip', 0.28 * x.near, { at: 0.04, rate: 1.2 }); return; }
       d.hit('flip', (0.58 + c * 0.03) * x.near, { rate: (e.back ? 0.84 : 1) * (1 + c * 0.09), vary: 0.08, wet: 0.15, ...how }); if (c || Math.random() < 0.55) d.hit('push', 0.15 * x.near, { rate: 1 + c * 0.14, ...how }); if (c && x.own) stick(d, d.tones(c + 1, 72)[c], 0.1 + c * 0.03, { at: 0.03, wet: 0.5 }); }, // flips in a row climb the chord on bamboo
+    jump(d, e, x) { d.hit('push', 0.42 * x.near, { rate: 0.8, wet: 0.2 }); d.hit('tub', 0.24 * x.near, { rate: 0.78, vary: 0.06 }); },
     land(d, e, x) { d.hit('land', 0.3 * x.near, { vary: 0.08 }); d.hit('tub', 0.12 * x.near, { rate: 1.3, vary: 0.1 }); },
     bump(d, e, x) { const v = x.power; if (v < 0.3) return d.hit(any('foam', 'tub'), 0.1 + v * 0.55, { rate: 1.1, vary: 0.1 }); d.hit('tub', 0.1 + v * 0.32, { vary: 0.12, wet: 0.15 }); if (v > 0.5 || Math.random() < 0.4) d.hit('foam', 0.1 + v * 0.35, { at: 0.004, vary: 0.1 }); if (v > 0.8) d.hit('tub', 0.2, { at: 0.07, rate: 0.72, wet: 0.3 }); },
     wreck(d, e, x) { d.hit('tumble', 0.5 * x.near, { wet: 0.3 }); d.hit('foam', 0.5 * x.near, { rate: 0.8 }); if (x.near > 0.5) d.hit('ooh', 0.18, { at: 0.15 }); },

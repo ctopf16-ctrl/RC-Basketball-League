@@ -21,7 +21,6 @@ nav{display:flex;flex-wrap:wrap;gap:10px}
 .rows{display:grid;gap:8px}.pick{display:flex;flex-wrap:wrap;gap:4px}
 .pick button{min-width:76px}.pick [aria-pressed=true]{background:var(--volt);color:#0c2430}
 [data-free=true] .vs{opacity:.35;pointer-events:none}
-.swatch{display:flex;flex-wrap:wrap;gap:8px;max-width:232px}.swatch button{width:50px;height:50px;padding:0;background:var(--c);border:3px solid #ffffff40}.swatch [aria-pressed=true]{border-color:var(--chalk);box-shadow:0 0 0 3px var(--night),0 0 0 6px var(--sun)}
 .wide,.mid{background:color-mix(in srgb,var(--night) 91%,#0000)}.mid{align-items:center;text-align:center}
 ul{margin:0;padding:0;list-style:none;display:grid;gap:6px;max-width:38em}li b{color:var(--sun)}
 table{border-collapse:collapse}td,th{padding:5px 14px 5px 0;text-align:left;font-weight:600}.mid td,.mid th{padding:6px 12px}thead th,tr:first-child th,.wide th{color:#cfc8ff}
@@ -59,6 +58,8 @@ header b{min-width:66px;padding:8px 10px;color:#141236;transform:skewX(-9deg)}he
 /* Pop Shot, with the ball: one button to pop and hit it, and the two that roll the car look like buttons of their own */
 #tyres.rolls span:not(#mid){background:color-mix(in srgb,var(--night) 82%,#0000);color:#fff}#tyres.rolls.rest span:not(#mid){color:#ffffff66}#tyres.rolls[data-on=both] span:not(#mid){background:color-mix(in srgb,var(--night) 82%,#0000);color:#fff}#tyres.rolls[data-on=left] span:nth-child(1),#tyres.rolls[data-on=right] span:nth-child(3){background:#fff8ea;color:var(--ink)}
 #drift{right:calc(20px + var(--R));bottom:calc(162px + var(--B));width:72px;height:72px;font-size:17px!important}
+/* Pop Shot, with the ball and a team-mate: a pass, beside Drift */
+#pads #pass{right:calc(104px + var(--R));bottom:calc(162px + var(--B));width:84px;height:84px;font-size:22px;border-color:#7dff6a;background:color-mix(in srgb,#2f8f2a 62%,#0000)}
 /* Long Shot, with the ball: roll left, jump forward, roll right. In a row with Drift, or above it on an upright phone. Out of the way while you aim */
 #dodge{display:none}#tyres.slide~#dodge{display:block}#tyres[data-on=aim]~#dodge,#tyres[data-on=fake]~#dodge{visibility:hidden}#dodge.rest{opacity:.45}
 #pads #dodge button{bottom:calc(165px + var(--B));width:66px;height:66px;font-size:16px;line-height:1.05;border-color:var(--sun)}#dodge i{display:block;font-style:normal;font-size:17px}
@@ -66,11 +67,10 @@ header b{min-width:66px;padding:8px 10px;color:#141236;transform:skewX(-9deg)}he
 @media(max-aspect-ratio:1/1){#pads #dodge button{bottom:calc(244px + var(--B))}#dodge button:nth-child(1){right:calc(160px + var(--R))}#dodge button:nth-child(2){right:calc(90px + var(--R))}#dodge button:nth-child(3){right:calc(20px + var(--R))}}
 #pads button.on{background:#fff8ea!important;color:var(--ink);transform:scale(.95)}
 @media(max-height:430px){main{gap:9px}h1{font-size:44px;max-width:none}.lead{font-size:17px}.go{min-height:48px;font-size:26px;padding:8px 36px}header{font-size:27px}header b{min-width:52px;padding:6px 8px}#clock{font-size:23px;padding:8px 10px;min-width:78px}#toast{top:20%}.wide li{font-size:16px}}
-@media(max-aspect-ratio:1/1){main[data-screen=garage]{justify-content:space-between;background:linear-gradient(color-mix(in srgb,var(--night) 88%,#0000) 0,color-mix(in srgb,var(--night) 0%,#0000) 38%,color-mix(in srgb,var(--night) 0%,#0000) 46%,color-mix(in srgb,var(--night) 94%,#0000) 70%)}main[data-screen=garage] h2{margin-bottom:auto}h1{font-size:clamp(46px,14vw,84px)}.go{align-self:stretch}.pick button{flex:1 1 auto;min-width:0;padding:8px 6px;white-space:nowrap}.rows{width:100%}main nav .go{flex:1}header{left:calc(12px + var(--L));transform:none}.wide td,.wide th{padding-right:9px;font-size:16px}#dial{left:18px;top:24%}.corner button{padding:6px 10px}}
+@media(max-aspect-ratio:1/1){h1{font-size:clamp(46px,14vw,84px)}.go{align-self:stretch}.pick button{flex:1 1 auto;min-width:0;padding:8px 6px;white-space:nowrap}.rows{width:100%}main nav .go{flex:1}header{left:calc(12px + var(--L));transform:none}.wide td,.wide th{padding-right:9px;font-size:16px}#dial{left:18px;top:24%}.corner button{padding:6px 10px}}
 @media(max-height:430px) and (min-aspect-ratio:1/1){#dial{top:27%;height:88px}#range{top:auto;bottom:calc(100% + 6px)}}
 @media(prefers-reduced-motion:reduce){#toast.on,#count.on{animation:none}}
-@media(max-height:430px){main{padding-top:calc(12px + var(--T));padding-bottom:calc(12px + var(--B))}.swatch{max-width:none}.swatch button{width:44px;height:44px}}
-@media(max-aspect-ratio:1/1){main[data-screen=garage]{background:linear-gradient(color-mix(in srgb,var(--night) 88%,#0000) 0,color-mix(in srgb,var(--night) 0%,#0000) 16%,color-mix(in srgb,var(--night) 0%,#0000) 30%,color-mix(in srgb,var(--night) 95%,#0000) 46%)}.swatch{max-width:none}}
+@media(max-height:430px){main{padding-top:calc(12px + var(--T));padding-bottom:calc(12px + var(--B))}}
 
 @media(max-aspect-ratio:1/1){#tyres{width:53vw}[data-input=touch] #stick{left:calc(80px + var(--L))}}
 
@@ -103,4 +103,3 @@ header b{min-width:66px;padding:8px 10px;color:#141236;transform:skewX(-9deg)}he
 @media(max-height:480px) and (min-aspect-ratio:1/1){[data-screen=settings]{gap:8px 28px;display:grid;grid-template-columns:1fr 1fr;align-content:safe center;padding-block:calc(8px + var(--T)) calc(8px + var(--B))}[data-screen=settings] :is(.edge,.sets){grid-column:1/-1}[data-screen=settings] .sets{grid-template-columns:1fr 1fr;gap:0 28px}[data-screen=settings] .sets label{min-height:clamp(32px,12vh,44px)}}
 /* a link that looks like a button */
 .btn{display:grid;place-content:center;min-height:44px;padding:8px 16px;border-radius:6px;background:#ffffff24;color:inherit;text-decoration:none}.btn:hover{background:#ffffff3a}
-@media(max-aspect-ratio:1/1) and (max-height:620px){[data-screen=garage] p{width:fit-content;align-self:flex-start;padding:1px 8px 3px;margin-left:-8px;border-radius:6px;background:color-mix(in srgb,var(--night) 82%,#0000)}}

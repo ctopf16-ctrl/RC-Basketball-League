@@ -51,7 +51,7 @@ export function past(p, x, z) {
 
 // ── driving ──
 export const canFlip = (c) => !c.was && c.stun <= 0 && c.flip.t > FLIP.time + FLIP.rest;
-export function flip(m, c) { if (!canFlip(c)) return false; out.action = true; if (guards(m, c) && abs(out.throttle) < 0.4) out.throttle = 1; // on defence in Alley-Oop it only flips with the stick pushed
+export function flip(m, c) { if (!canFlip(c)) return false; out.action = true; if (guards(m, c) && abs(out.throttle) < 0.4) out.throttle = 1; // on defence in Alley-Oop and Pop Shot it only flips with the stick pushed
   c.bot.cool = COOL[m.skill] * (0.8 + m.rand() * 0.4); return true; }
 // Go to a spot. stop: ease off this close to it. dash: flips for speed are fine (never with the ball). late: seconds until it matters, so there is no need to rush
 export function drive(m, c, x, z, { stop = 0, dash = false, late = 0 } = {}) {
@@ -111,7 +111,7 @@ export function weave(m, c, x, z, dt) {
 // ── passing ──
 // Where a pass to this team-mate would come down (the same sum as in sim.js), and whether they get there before anybody else: { x, z, t, ok, room }
 export function lands(m, c, o) {
-  const b = m.ball, t = m.passTime(o), to = inside(o.p.x + o.v.x * t, o.p.z + o.v.z * t), rival = min(9, ...foes(m, c).map((e) => m.shot === 'oop' ? lane(e, b.p, to, t) : eta(e, to.x, to.z, 5)));
+  const b = m.ball, t = m.passTime(o), to = inside(o.p.x + o.v.x * t, o.p.z + o.v.z * t), rival = min(9, ...foes(m, c).map((e) => m.flat ? lane(e, b.p, to, t) : eta(e, to.x, to.z, 5)));
   return { ...to, t, room: rival - t, ok: t < 1.7 && rival > t + 0.1 && eta(o, to.x, to.z, 4) < t - 0.05 && hypot(o.v.x, o.v.z) < 38 && high(o.p) < 3 && o.stun <= 0 };
 }
 

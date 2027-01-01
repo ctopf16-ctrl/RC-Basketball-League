@@ -1,6 +1,6 @@
 // Everything you see: court, sky, crowd, hoops, cars, particles and camera.
 import * as T from '../vendor/three.min.js';
-import { COURT, HOOP, TEAMS, BALL, PAINTS, THROW, ARM, CAR, FLIP } from './config.js';
+import { COURT, HOOP, TEAMS, BALL, THROW, ARM, CAR, FLIP } from './config.js';
 import { shell, HOOPS, moveBall, inHoop, endOf, high as above } from './sim.js';
 import { around, floorAt, within } from '../courts/roof.js';
 import { place, lean, ground, poles, fence, stands, raise, over as clear, art, scale } from '../courts/draw.js';
@@ -138,6 +138,8 @@ export class Stage {
     const hm = (opacity) => new T.MeshBasicMaterial({ color: new T.Color(k.hit || 0xffffff).multiplyScalar(k.night ? 2.4 : 1), transparent: true, opacity, depthWrite: false, depthTest: false, side: T.DoubleSide, toneMapped: false }); this.hit = new T.Group(); this.hit.add(new T.Mesh(new T.RingGeometry(1.05, 1.5, 40), hm(1)), new T.Mesh(new T.CircleGeometry(1.05, 32), hm(0.4))); this.hit.children.forEach(q => { q.renderOrder = 5; }); this.hit.visible = false; s.add(this.hit);
     const dots = this.dots = new T.InstancedMesh(new T.SphereGeometry(0.17, 8, 6), new T.MeshBasicMaterial({ color: 0xffffff }), 72); dots.frustumCulled = false; dots.visible = false; this.dotUp = new T.Color(1, 1, 1); for (let i = 0; i < 72; i++) dots.setColorAt(i, this.dotUp); s.add(dots);
     this.arrow = new T.Mesh(new T.ConeGeometry(0.42, 0.8, 4).rotateX(PI), new T.MeshBasicMaterial({ color: 0xffffff, toneMapped: false })); this.arrow.visible = false; s.add(this.arrow);
+    // Pass goes to this team-mate: a ring of light on the floor round their car, which glows too. Seen through everything
+    this.mate = new T.Mesh(new T.RingGeometry(3.5, 4.4, 48).rotateX(-PI / 2), new T.MeshBasicMaterial({ color: new T.Color(0x7dff6a).multiplyScalar(k.night ? 1.6 : 1), transparent: true, opacity: 0.95, depthWrite: false, depthTest: false, toneMapped: false })); this.mate.renderOrder = 4; this.mate.visible = false; s.add(this.mate);
     // a chevron round your car. Chase camera: on the floor, points at the ball, or at your hoop once you have it. Ball camera: always at the car's nose, on walls too
     const w = new T.Shape(); [[-1.15, -0.55], [0, 0.55], [1.15, -0.55], [1.15, 0.15], [0, 1.25], [-1.15, 0.15]].forEach(([x, y], i) => i ? w.lineTo(x, y) : w.moveTo(x, y)); w.closePath();
     this.way = new T.Mesh(new T.ShapeGeometry(w).rotateX(PI / 2), new T.MeshBasicMaterial({ color: 0xffd166, side: T.DoubleSide, transparent: true, opacity: 0.95, depthWrite: false, toneMapped: false })); this.way.visible = false; s.add(this.way);
@@ -216,13 +218,10 @@ export class Stage {
     });
   }
 
-  setCars(match, look, me = 0, looks = null) { // look = { paint, wheels } for the player's car. Online, looks has one for each person's car
+  setCars(match, me = 0) { // every car in the colour of its team. Yours has the white on it
     for (const c of this.cars) { this.scene.remove(c.root); c.own.forEach(g => g.dispose()); Object.values(c.mat).forEach(m => m.dispose()); }
     this.cars = match.cars.map((c) => {
-      const friend = looks && c.id !== me && c.human && PAINTS[looks[c.id]?.paint] && looks[c.id].paint !== look.paint ? looks[c.id] : null, own = c.id === me && c.human ? look : friend, mine = !!own, t = TEAMS[c.team].color; // a friend with your paint gets the team's, so you can tell them apart
-      const paint = mine ? PAINTS[own.paint][1] : c.team ? [t, 0xf6efe2, 0x2b2d36][c.slot] : [0x10bfae, 0xf6efe2, 0x2b2d36][c.slot];
-      const m = makeCar(paint, mine ? (PAINTS[own.wheels] || PAINTS[0])[1] : c.team ? [0x2b2d36, t, t][c.slot] : [0x2b2d36, t, t][c.slot], t);
-      this.night?.car(m, c.team, paint); m.roll = 0; this.scene.add(m.root); return m;
+      const mine = c.human && c.id === me, m = makeCar(TEAMS[c.team].color, mine); this.night?.car(m, c.team, mine); m.roll = 0; this.scene.add(m.root); return m;
     });
   }
 
@@ -277,9 +276,9 @@ export class Stage {
       const w = c.tumble < 0.75 ? ease(c.tumble, 0.75) : 0; o.root.rotateZ(w * PI * 2);
       // in a Pop Shot it leaps up to the ball first (F.leap)
       // a flip turns the whole car over: nose over tail, sideways, or half a turn backwards
-      const F = c.flip, p = F.t / FLIP.time, fl = p < 1; if (fl) { const e = p - sin(p * 2 * PI) * 0.09; o.root.position.addScaledVector(Y, sin(p * PI) * (c.dunk?.slam >= 0 ? 0 : 2.1) + F.leap * (p < 0.22 ? sin(p / 0.22 * PI / 2) : cos((p - 0.22) / 0.78 * PI / 2) ** 1.5)); if (F.back) o.root.rotateX((e - 1) * PI); else if (F.side) o.root.rotateZ(F.side * e * 2 * PI); else o.root.rotateX(e * 2 * PI); }
+      const F = c.flip, p = F.t / FLIP.time, fl = p < 1; if (fl) { const e = p - sin(p * 2 * PI) * 0.09; o.root.position.addScaledVector(Y, sin(p * PI) * (c.dunk?.slam >= 0 || F.hop ? 0 : 2.1) + F.leap * (p < 0.22 ? sin(p / 0.22 * PI / 2) : cos((p - 0.22) / 0.78 * PI / 2) ** 1.5)); if (F.back) o.root.rotateX((e - 1) * PI); else if (F.side) o.root.rotateZ(F.side * e * 2 * PI); else o.root.rotateX(e * 2 * PI * (F.rev ? -1 : 1)); }
       if (c.dunk) { const q = c.dunk.squat; o.sink = (o.sink || 0) + (q - (o.sink || 0)) * min(1, dt * 20); o.body.position.y = -0.5 * o.sink + (q === 1 ? sin(this.t * 70) * 0.035 : 0); } // down on its tyres before a jump, trembling when it is all the way
-      const quick = (fl && (!F.shot || m.dunks)) || abs(c.speed) > CAR.maxSpeed + 3; o.under.visible = w === 0 && c.grounded && !fl && !(this.behind && c.u.y < 0.97); // seen from behind the wall, the light under a climbing car would stick out through it
+      const quick = (fl && (!F.shot || m.dunks || F.hop)) || abs(c.speed) > CAR.maxSpeed + 3; o.under.visible = w === 0 && c.grounded && !fl && !(this.behind && c.u.y < 0.97); // seen from behind the wall, the light under a climbing car would stick out through it
       const lateral = c.w * c.speed * 0.0025; o.body.rotation.z += (max(-0.16, min(0.16, lateral)) - o.body.rotation.z) * min(1, dt * 9);
       for (const q of o.flames) { q.visible = quick; if (quick) q.scale.set(1, 1, 0.5 + F.chain * 0.25 + Math.random() * 0.6); }
       if (quick && dt) for (const s of [-1.5, 1.5]) S.add(c.p.x + X.x * s, c.p.y + X.y * s, c.p.z + X.z * s, 0, 0.4, 0, F.chain > 1 ? 0xffd166 : TEAMS[c.team].color, 0.75, 0.3 + F.chain * 0.05); // tyre streaks
@@ -318,9 +317,18 @@ export class Stage {
       const near = h.team !== me.team && h.safe <= 0 && hypot(h.p.x - me.p.x, h.p.z - me.p.z) < 11; this.arrow.scale.setScalar(near ? 2 + sin(this.t * 22) * 0.4 : 1.3); if (near) this.arrow.material.color.set(0xffc21a); }
     // your ball in Alley-Oop: a marker over whoever a lob would go to, gold when they are ready for it
     const to = h === me && m.shot === 'oop' && !opt.menu && m.phase === 'play' && me.dunk.slam < 0 ? cutter(m, me) : null; if (to) { const ok = open(m, me, to), A = this.arrow; A.visible = true; A.position.set(to.p.x, to.p.y + 4.4 + sin(this.t * 6) * 0.2, to.p.z); A.rotation.y = this.t * 3; A.scale.setScalar(ok ? 2 + sin(this.t * 14) * 0.25 : 1.4); A.material.color.set(ok ? 0xffc21a : 0xffffff); }
+    this.light(m, me, opt, h === me && m.flat && !to ? this.arrow : null, L);
     const W = this.way, q = h === me ? HOOPS[me.team] : b.p, mx = L(me.prev.p.x, me.p.x), mz = L(me.prev.p.z, me.p.z), wd = hypot(q.x - mx, q.z - mz); W.visible = !opt.menu && m.phase === 'play' && !(aiming && !trick) && wd > 9 && above(me.p) < 3;
     if (opt.followBall) this.nose(me, L, !opt.menu && m.phase !== 'over'); else if (W.visible) { const wx = (q.x - mx) / wd, wz = (q.z - mz) / wd, r = 5.6 + sin(this.t * 7) * 0.25; W.position.set(mx + wx * r, 0.12 + floorAt(COURT, mx + wx * r, mz + wz * r), mz + wz * r); W.rotation.set(0, Math.atan2(wx, wz), 0); W.scale.setScalar(1.35); W.material.color.set(h === me ? 0xff8a3c : h ? TEAMS[h.team].color : 0xffd166); }
     this.sparks.step(dt); this.view(m, me, dt, opt, bx, by, bz); if (this.night) { this.night.step(this.t, dt, this.cheer, opt.calm); this.night.paint(this.camera); } else this.r.render(this.scene, this.camera);
+  }
+
+  // Lights up whoever a pass would go to right now. A: the marker over their head, unless it is busy showing who a lob is for
+  light(m, me, opt, A, L) {
+    const to = m.flat && m.owner === me && opt.aim && !opt.menu && m.phase === 'play' && !(me.dunk.slam >= 0) ? m.target(me) : null, beat = 0.5 + 0.5 * sin(this.t * 9), R = this.mate; R.visible = !!to;
+    this.cars.forEach((o, i) => { const on = to === m.cars[i]; if (on || o.lit) { o.mat.paint.emissive.set(on ? 0x7dff6a : 0); o.mat.paint.emissiveIntensity = on ? 0.35 + 0.45 * beat : 1; } o.lit = on; }); if (!to) return;
+    const x = L(to.prev.p.x, to.p.x), y = L(to.prev.p.y, to.p.y), z = L(to.prev.p.z, to.p.z); R.position.set(x, 0.16 + floorAt(COURT, x, z), z); R.scale.setScalar(1 + 0.12 * beat);
+    if (A) { A.visible = true; A.position.set(x, y + 4.4 + sin(this.t * 6) * 0.2, z); A.rotation.y = this.t * 3; A.scale.setScalar(2); A.material.color.set(0x7dff6a); }
   }
 
   // The dunk games: the dots show where you would fly, gold when that gets you to the rim. The rim itself lights up when a press slams it.
@@ -352,7 +360,7 @@ export class Stage {
     const C = this.camera, p = this.cars[opt.me || 0].root.position, tall = innerHeight > innerWidth, sh = {};
     if (opt.menu) { // showroom orbit
       const a = 0.62 + sin(this.t * 0.22) * 0.42, d = tall ? 17 : 10.4; C.position.set(p.x + cos(a) * d, tall ? 5 : 3.2, p.z + sin(a) * d); C.fov = tall ? 58 : 46; C.updateProjectionMatrix();
-      const s = tall ? 0 : opt.garage ? 2.2 : 2.7; C.lookAt(p.x - sin(a) * s, tall ? (opt.garage ? -1.4 : 0.9) : 1.9, p.z + cos(a) * s); this.tour = max(0, (this.tour || 0) - dt); { // a court was just picked: up in the air first, to show all of it
+      const s = tall ? 0 : 2.7; C.lookAt(p.x - sin(a) * s, tall ? 0.9 : 1.9, p.z + cos(a) * s); this.tour = max(0, (this.tour || 0) - dt); { // a court was just picked: up in the air first, to show all of it
         const k = min(1, this.tour / 1.4), e = k * k * (3 - 2 * k); if (e) { const r = 1.1 + this.tour * 0.05, D = COURT.halfL * (tall ? 1.75 : 1.5), at = new T.Vector3(cos(r) * D, COURT.halfL * (tall ? 1.25 : 0.85), sin(r) * D), to = new T.Vector3(tall ? 0 : -sin(r) * D * -0.32, tall ? -14 : -4, tall ? 0 : cos(r) * D * -0.32), q = C.quaternion.clone(); C.position.lerp(at, e); C.lookAt(to); q.slerp(C.quaternion, e); C.quaternion.copy(q); }
       }
       this.behind = seeThrough(C.position, shell, COURT); this.dir.set(me.f.x, 0, me.f.z); this.cam.copy(C.position); this.look.copy(p); this.fresh = true; return;

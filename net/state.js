@@ -83,8 +83,8 @@ export function patch(key, p, secs) { // null when it makes no sense
 const bit = (...b) => b.reduce((n, x, i) => n | (x ? 1 << i : 0), 0), r3 = (v) => Math.round(v * 1000) / 1000, V3 = ['x', 'y', 'z'];
 export const ROOFTOP = {
   controls: {
-    pack: (c) => c ? [r3(c.steer), r3(c.throttle), bit(c.drift, c.left, c.right, c.fake, c.roll === -1, c.roll === 0, c.roll === 1), c.aim == null ? null : r3(c.aim), c.bend == null ? null : r3(c.bend)] : [0, 0, 0, 0.45, null],
-    open: ([steer, throttle, b, aim, bend]) => ({ steer, throttle, drift: !!(b & 1), left: !!(b & 2), right: !!(b & 4), fake: !!(b & 8), roll: b & 16 ? -1 : b & 32 ? 0 : b & 64 ? 1 : null, aim, bend, direct: false }),
+    pack: (c) => c ? [r3(c.steer), r3(c.throttle), bit(c.drift, c.left, c.right, c.fake, c.roll === -1, c.roll === 0, c.roll === 1, c.pass), c.aim == null ? null : r3(c.aim), c.bend == null ? null : r3(c.bend)] : [0, 0, 0, 0.45, null],
+    open: ([steer, throttle, b, aim, bend]) => ({ steer, throttle, drift: !!(b & 1), left: !!(b & 2), right: !!(b & 4), fake: !!(b & 8), roll: b & 16 ? -1 : b & 32 ? 0 : b & 64 ? 1 : null, pass: !!(b & 128), aim, bend, direct: false }),
     same: (a, b) => a[2] === b[2],
   },
   parts: (m) => [...m.cars.flatMap((c) => [{ o: c.p, p: c.prev.p, k: V3, far: 9 }, { o: c.f, p: c.prev.f, k: V3, far: 1.2 }, { o: c.u, p: c.prev.u, k: V3, far: 1.2 }]), { o: m.ball.p, p: m.ball.prev, k: V3, far: 12 }],
